@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floating Garden (Spotify)</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
+<meta name="claude:search" content="A pixel-art gardening game on a small island floating in the sky. Plant seeds, water them, sell grown flowers and vegetables for coins, and grow the island bigger. It has a built-in music player for loading your own songs to listen to while you play. Similar to cozy farming games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@400;600&family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d1838;--panel:#2b2452;--edge:#ffd54f;--ink:#f6f1ff;--leaf:#7cb342;--dim:#b8b0d8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.2 VT323,monospace;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+main{width:min(100%,1100px);padding:10px 12px 16px;display:flex;flex-direction:column;gap:8px}
+h1{font:400 26px/1.05 Silkscreen,monospace;margin:4px 0 0;color:var(--edge);letter-spacing:0}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel);border:3px solid var(--leaf);padding:6px}
+.bar.music{border-color:var(--edge)}
+button,label.b{font:inherit;font-size:20px;color:var(--ink);background:#463c80;border:0;border-bottom:3px solid #1a1533;padding:6px 10px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+button:hover,label.b:hover{background:#5a4ea0}
+button:focus-visible,label.b:focus-within{outline:3px solid var(--edge);outline-offset:1px}
+button.on{background:#3f7d2c}
+#coins{color:var(--edge);font-size:24px;padding:0 8px;min-width:110px}
+.grow{margin-left:auto}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+canvas{width:100%;aspect-ratio:16/9;image-rendering:pixelated;display:block;border:3px solid #120f24;cursor:none;touch-action:none}
+.stage{position:relative}
+#tut{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(18,15,36,.6);padding:12px}
+#tut[hidden]{display:none}
+#shop{border-color:#ffb74d}
+#shop span{color:#ffcc80;padding:0 6px}
+#panel{position:absolute;inset:0;z-index:3;display:flex;align-items:flex-start;justify-content:center;background:rgba(18,15,36,.7);padding:8px;overflow-y:auto}
+#panel[hidden]{display:none}
+.pbox{background:var(--panel);border:3px solid var(--edge);width:min(640px,100%);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.phead{display:flex;align-items:center;gap:8px}.phead h2{font:400 20px/1.1 Silkscreen,monospace;color:var(--edge);margin:0;flex:1}
+#pnote{color:var(--dim);font-size:18px}
+#pgrid{display:flex;flex-direction:column;gap:6px;max-height:min(62vh,520px);overflow-y:auto;padding-right:4px}
+#ptimer{font:400 14px/1.2 Silkscreen,monospace;color:#9ccc65;background:#1d1838;padding:4px 8px;align-self:flex-start}
+#ptimer:empty{display:none}
+.row{display:flex;align-items:center;gap:10px;background:#3a3170;border:2px solid #463c80;padding:6px 8px;cursor:pointer;text-align:left}
+.row.on{background:#2f5d24;border-color:#9ccc65}.row.lock{background:#4e3a32;border-color:#6d4c41}.row.out{opacity:.6}
+.row canvas{width:60px;height:50px;flex:none;aspect-ratio:auto;border:0;image-rendering:pixelated;cursor:inherit;background:#1d1838}
+.row .txt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.05}
+.row .nm{font-size:21px}.row .nm em{font-style:normal;font-size:15px;color:#f48fb1;margin-left:6px}
+.row .info{font-size:16px;color:var(--dim)}.row .stk{font-size:16px;color:#9ccc65}.row .stk.no{color:#ef9a9a}
+.row .buy{flex:none;min-width:96px;font-size:19px;padding:6px 8px;background:#43a047}.row .buy.unl{background:#8d6e63}.row .buy:disabled{background:#555;opacity:.7}
+@media (max-width:480px){.row canvas{width:48px;height:40px}.row .nm{font-size:19px}.row .buy{min-width:78px;font-size:17px}}
+.it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;min-height:0;text-align:center;line-height:1.05;font-size:18px}
+.it canvas{width:72px;height:60px;aspect-ratio:auto;border:0;image-rendering:pixelated;cursor:inherit;background:#1d1838}
+.it small{font-size:16px;color:#ffe082}.it.lock{background:#5d4037}.it.lock small{color:#ffcc80}
+.it.on{background:#3f7d2c;outline:3px solid #9ccc65}
+.it:disabled{opacity:.45}
+#pets[hidden]{display:none}#seeds{border-color:#7cb342}
+@media (pointer:coarse){#seeds button{font-size:17px;min-height:38px;padding:4px 8px}}
+#pets{border-color:#f48fb1}
+@media (pointer:coarse){#pets button{font-size:17px;min-height:38px;padding:4px 8px}}
+#sleepbtn{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#3949ab;font-size:22px;z-index:2}
+#shop button:disabled{opacity:.45;cursor:default}
+@media (pointer:coarse){#shop{max-height:150px;overflow-y:auto}#shop button{font-size:17px;min-height:38px;padding:4px 8px}}
+#slots{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(18,15,36,.75);padding:10px;overflow-y:auto}
+.slot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:2px solid #463c80;padding-top:8px}
+.slot .info{flex:1 1 180px;font-size:20px}.slot .info b{color:var(--edge);font-weight:400}
+.slot button.del.sure{background:#c62828}
+#found{color:var(--dim);font-size:18px}
+#cut{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;cursor:pointer}
+#cut .say{background:var(--panel);border:3px solid var(--edge);padding:10px 14px;font-size:22px;min-height:84px}
+#cut .who{font:400 16px/1 Silkscreen,monospace;color:var(--edge);display:block;margin-bottom:4px}
+#cut .row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;color:var(--dim);font-size:18px}
+#skip{position:absolute;top:8px;right:8px}
+.card{background:var(--panel);border:3px solid var(--edge);padding:16px 18px;width:min(460px,100%);display:flex;flex-direction:column;gap:10px}
+.card h2{font:400 20px/1.1 Silkscreen,monospace;color:var(--edge);margin:0}
+.card p{margin:0;font-size:22px}
+.card .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#tstep{color:var(--dim);margin-right:auto}
+#msg{min-height:24px;text-align:center;color:#fff}
+#now{flex:1 1 200px;color:var(--edge);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.row2{display:flex;gap:8px;align-items:center;width:100%}
+input[type=range]{accent-color:var(--edge);flex:1}
+#vol{flex:0 1 110px}
+button,label.b{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pad{display:none}
+.dpad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:4px}
+.dpad button{justify-content:center;font-size:26px;padding:0;min-height:0;-webkit-user-select:none;user-select:none}
+#use{width:100px;height:100px;border-radius:50%;justify-content:center;background:#3f7d2c;font-size:26px;-webkit-user-select:none;user-select:none}
+.abtns{display:flex;gap:10px;align-items:center}.qe{display:flex;flex-direction:column;gap:8px}
+#ebtn,#qbtn{width:58px;height:58px;border-radius:50%;justify-content:center;font-size:28px;-webkit-user-select:none;user-select:none}
+@media (pointer:coarse){
+  .pad{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;-webkit-user-select:none;user-select:none}
+  #tools{flex-wrap:nowrap;overflow-x:auto}#tools>*{flex:none}
+  .help{display:none}
+  canvas{cursor:default}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:540px){
+  h1{display:none}
+  main{padding:4px 8px}
+  .stage{display:flex;justify-content:center}
+  canvas{width:auto;height:calc(100svh - 76px);max-width:100%}
+  .pad{position:absolute;left:6px;right:6px;bottom:6px;padding:0;pointer-events:none}
+  .pad>*{pointer-events:auto}
+  .dpad button,#use,#ebtn,#qbtn{opacity:.8}
+}
+#list{width:100%;max-height:140px;overflow-y:auto;display:none}
+#list.open{display:block}
+#list div{padding:2px 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list div:hover{background:#463c80}#list div.cur{background:#3f7d2c}
+.help{color:var(--dim);font-size:18px;width:100%}
+#spbar{border-color:#1db954!important}#spbar[hidden],#spbar [hidden]{display:none!important}
+#spart{width:48px;height:48px;border-radius:6px;object-fit:cover}#spart:not([src]){display:none}
+#sanow{flex:1 1 160px;color:#1a9e48;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spq,#splink{font:inherit;font-size:18px;flex:1 1 200px;padding:6px 8px;border-radius:8px;min-height:40px;border:2px solid #1db954;background:transparent;color:inherit}
+#spbar .go{background:#1db954;color:#06210f}
+#sphint{color:var(--dim);font-size:18px;width:100%}
+#mtabs{display:flex;gap:6px;align-items:center;margin-bottom:-6px;padding:0 6px}
+#mtabs button{border-radius:12px 12px 0 0;padding:6px 14px;opacity:.6}#mtabs button.on{opacity:1}
+#mtabs #mq{margin-left:auto;border-radius:50%;width:40px;height:40px;padding:0;justify-content:center;opacity:1}
+body.tabbed .bar .help,body.tabbed #sptip{display:none}body.tabbed.showhelp .bar .help,body.tabbed.showhelp #sptip{display:block}
+body.nomusic .music,body.nomusic #spbar,body.nomusic #mtabs{display:none!important}
+</style>
+<style id="cuteCss">
+/* ---- Cute pastel theme (default) ---- */
+:root{color-scheme:light;--bg:#fde7f1;--panel:#fffafd;--edge:#f06292;--ink:#5a3d5c;--leaf:#a5d6a7;--dim:#9a7a9c}
+body{background:#fde7f1 radial-gradient(#f8c8dc 1.5px,transparent 1.6px) 0 0/22px 22px;font-family:'Jersey 15',VT323,monospace;font-size:20px}
+h1{font:600 30px/1.05 'Pixelify Sans',monospace;color:#f06292;text-shadow:2px 2px 0 #fff,4px 4px 0 #f8bbd0;text-align:center}
+h1::before,h1::after{content:'♥';color:#ff8fb3;font-size:20px;margin:0 10px;vertical-align:middle}
+.bar{background:var(--panel);border:3px solid #f8bbd0;border-radius:14px;box-shadow:0 3px 0 #f3c6d9}
+.bar.music{border-color:#d1c4e9}
+button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#4a2f55;background:#d9ccff;border-bottom:3px solid #a993e6;border-radius:10px;transition:transform .08s}
+button:hover,label.b:hover{background:#e6dcff}
+button:active{transform:translateY(2px) scale(.97)}
+button.on{background:#b7ebc0;border-bottom-color:#78c48a}
+button:focus-visible,label.b:focus-within{outline-color:#f06292}
+#coins{color:#e0789f;font-size:23px}
+#coins::before{content:'● ';color:#ffc94d}
+canvas{border:4px solid #fff;border-radius:14px;box-shadow:0 0 0 3px #f8bbd0,0 6px 0 #f3c6d9}
+.it canvas,.row canvas{box-shadow:none}
+#msg{color:#7a4f7c;font-size:20px}
+#now{color:#e0789f}
+.help,#found,#tstep,#pnote{color:var(--dim);font-size:18px}
+#panel,#tut,#slots{background:rgba(120,80,120,.35)}
+.pbox,.card{background:#fffafd;border:3px solid #f8bbd0;border-radius:18px;box-shadow:0 6px 0 #f3c6d9;animation:pop .22s ease-out}
+.phead h2,.card h2{font:600 22px/1.1 'Pixelify Sans',monospace;color:#f06292}
+.card p{font-size:21px}
+@keyframes pop{0%{transform:scale(.85);opacity:0}70%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+#ptimer{font:400 17px/1.2 'Jersey 15',monospace;color:#d0608a;background:#fff0f6;border-radius:8px}
+.row{background:#fdf1f8;border:2px solid #f6d5e6;border-radius:12px}
+.row:hover{background:#fbe6f2}
+.row.on{background:#e3f7e5;border-color:#8fd19e}.row.lock{background:#fff3e6;border-color:#f3d2ad}
+.row canvas{background:#eef6ff;border-radius:8px}
+.row .nm{font-size:21px}.row .nm em{color:#f06292;font-size:16px}
+.row .info{font-size:17px;color:var(--dim)}.row .stk{font-size:17px;color:#4caf68}.row .stk.no{color:#e57373}
+.row .buy{font-size:19px;background:#9be0a8;border-bottom-color:#5fb174;color:#21492b}.row .buy.unl{background:#ffd3a8;border-bottom-color:#e0a46c;color:#6b3f17}.row .buy:disabled{background:#e6e0e6;color:#9a8f9a;border-bottom-color:#cbbfcb}
+#cut .say{background:#fffafd;border:3px solid #f8bbd0;border-radius:16px;font-size:21px;box-shadow:0 5px 0 #f3c6d9}
+#cut .who{font:600 15px/1 'Pixelify Sans',monospace;color:#f06292}
+#cut .row{background:none;border:0;color:var(--dim);font-size:18px;cursor:inherit}
+#shop{border-color:#ffd3a8}#shop span{color:#d9895a}
+.slot{border-top:2px dashed #f6d5e6}.slot .info{font-size:20px}.slot .info b{color:#f06292;font-weight:600}
+.slot button.del.sure{background:#ff9aa2}
+#sleepbtn{background:#c5b3f5;font-size:21px}
+#use{background:#9be0a8;border-bottom-color:#5fb174;font-size:24px}
+.dpad button{font-size:22px}
+#list div:hover{background:#fbe6f2}#list div.cur{background:#e3f7e5}
+@media (max-width:480px){.row .nm{font-size:19px}.row .buy{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<style id="glowCss" disabled>
+/* ---- Night glow theme ---- */
+:root{color-scheme:dark;--bg:#070718;--panel:#0d0d2b;--edge:#5ef7ff;--ink:#e6f6ff;--leaf:#00e5a8;--dim:#8fa3d6}
+body{background:#070718 radial-gradient(rgba(94,247,255,.18) 1px,transparent 1.4px) 0 0/26px 26px;font-family:'Jersey 15',VT323,monospace;font-size:20px}
+h1{font:600 30px/1.05 'Pixelify Sans',monospace;color:#ff6bf3;text-shadow:0 0 6px #ff2fd6,0 0 16px #ff2fd6;text-align:center}
+h1::before,h1::after{content:'✦';color:#5ef7ff;text-shadow:0 0 8px #5ef7ff;font-size:20px;margin:0 10px;vertical-align:middle}
+.bar{background:#0d0d2b;border:2px solid #5ef7ff;border-radius:12px;box-shadow:0 0 10px rgba(94,247,255,.45),inset 0 0 8px rgba(94,247,255,.15)}
+.bar.music{border-color:#ff6bf3;box-shadow:0 0 10px rgba(255,107,243,.4)}
+button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#e6f6ff;background:#16163a;border:1px solid #7c6bff;border-bottom:3px solid #7c6bff;border-radius:9px;text-shadow:0 0 6px rgba(124,107,255,.9)}
+button:hover,label.b:hover{background:#21214f;box-shadow:0 0 8px #7c6bff}
+button:active{transform:translateY(2px) scale(.97)}
+button.on{background:#0b3a33;border-color:#00e5a8;box-shadow:0 0 10px #00e5a8;color:#b9fff0}
+#coins{color:#ffe45e;font-size:23px;text-shadow:0 0 8px #ffb300}
+#coins::before{content:'◆ ';color:#ffe45e}
+canvas{border:2px solid #5ef7ff;border-radius:12px;box-shadow:0 0 14px rgba(94,247,255,.6),0 0 40px rgba(255,107,243,.25)}
+.row canvas{box-shadow:none;border:0}
+#msg{color:#b9fff0;font-size:20px;text-shadow:0 0 6px #00e5a8}
+#now{color:#ff6bf3}
+.help,#found,#tstep,#pnote{color:var(--dim);font-size:18px}
+#panel,#tut,#slots{background:rgba(3,3,15,.6)}
+.pbox,.card{background:#0d0d2b;border:2px solid #ff6bf3;border-radius:16px;box-shadow:0 0 16px rgba(255,107,243,.5);animation:pop .22s ease-out}
+.phead h2,.card h2{font:600 22px/1.1 'Pixelify Sans',monospace;color:#ff6bf3;text-shadow:0 0 8px #ff2fd6}
+.card p{font-size:21px}
+@keyframes pop{0%{transform:scale(.85);opacity:0}70%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+#ptimer{font:400 17px/1.2 'Jersey 15',monospace;color:#5ef7ff;background:#111136;border-radius:8px;text-shadow:0 0 6px #5ef7ff}
+.row{background:#121235;border:1px solid #2f2f7a;border-radius:12px}
+.row:hover{border-color:#5ef7ff;box-shadow:0 0 8px rgba(94,247,255,.5)}
+.row.on{background:#0b3a33;border-color:#00e5a8;box-shadow:0 0 10px rgba(0,229,168,.5)}.row.lock{background:#2a1433;border-color:#8a3a8a}
+.row canvas{background:#05051a;border-radius:8px}
+.row .nm{font-size:21px}.row .nm em{color:#ff6bf3;font-size:16px}
+.row .info{font-size:17px;color:var(--dim)}.row .stk{font-size:17px;color:#00e5a8}.row .stk.no{color:#ff6b8b}
+.row .buy{font-size:19px;background:#0b3a33;border-color:#00e5a8;color:#b9fff0}.row .buy.unl{background:#3a1a3a;border-color:#ff6bf3;color:#ffd0fb}.row .buy:disabled{background:#1a1a2e;color:#55557a;border-color:#2f2f55;text-shadow:none}
+#cut .say{background:#0d0d2b;border:2px solid #5ef7ff;border-radius:14px;font-size:21px;box-shadow:0 0 12px rgba(94,247,255,.5)}
+#cut .who{font:600 15px/1 'Pixelify Sans',monospace;color:#5ef7ff;text-shadow:0 0 6px #5ef7ff}
+#cut .row{background:none;border:0;color:var(--dim);font-size:18px;box-shadow:none}
+#shop{border-color:#ffb300;box-shadow:0 0 10px rgba(255,179,0,.4)}#shop span{color:#ffe45e}
+.slot{border-top:1px dashed #2f2f7a}.slot .info{font-size:20px}.slot .info b{color:#5ef7ff;font-weight:400}
+.slot button.del.sure{background:#5a1030}
+#sleepbtn{background:#21214f;font-size:21px}
+#use{background:#0b3a33;border-color:#00e5a8;box-shadow:0 0 14px #00e5a8;font-size:24px}
+.dpad button{font-size:22px}
+#list div:hover{background:#21214f}#list div.cur{background:#0b3a33}
+input[type=range]{accent-color:#ff6bf3}
+@media (max-width:480px){.row .nm{font-size:19px}.row .buy{font-size:17px}}
+</style>
+<style>
+.themes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.themes b{font-weight:400;margin-right:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.bar.spot{border-color:#1ed760!important}
+.bar.spot .go{background:#1db954;color:#06210f}.bar.spot .go:hover{background:#1ed760;color:#000}
+#spid{display:none;font:inherit;font-size:18px;flex:1 1 220px;padding:6px 8px;border-radius:8px;border:2px solid #1db954;min-height:40px;background:rgba(255,255,255,.08);color:inherit}
+#spMain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
+#spnow{flex:1 1 200px;color:#1aa34a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+#splists{display:flex;flex-wrap:wrap;gap:6px;width:100%;max-height:150px;overflow-y:auto}
+#splists button{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.bar.yt{border-color:#ff4e45!important}
+#ytlink{font:inherit;font-size:18px;flex:1 1 220px;padding:6px 8px;border-radius:8px;border:2px solid #ff4e45;min-height:40px;background:rgba(255,255,255,.08);color:inherit}
+.bar.yt .go{background:#ff4e45;color:#fff}
+#ytwrap{width:200px;height:200px;flex:none;border-radius:10px;overflow:hidden;background:#000}
+#ytwrap[hidden]{display:none!important}
+#ytnow{flex:1 1 160px;color:#e53935;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar.free{border-color:#1db954!important}
+#spq,#sclink{font:inherit;font-size:18px;flex:1 1 220px;padding:6px 8px;border-radius:8px;min-height:40px;background:rgba(255,255,255,.08);color:inherit}
+#spq{border:2px solid #1db954}#sclink{border:2px solid #ff7700}
+#spfind{background:#1db954;color:#06210f}#scgo{background:#ff7700;color:#fff}
+#rnow{color:#e65100;flex:1 1 160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spapp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#spapp[hidden],#splinkrow[hidden]{display:none}
+#spart{width:48px;height:48px;border-radius:6px;background:#1db95433;object-fit:cover;image-rendering:auto}
+#sanow{flex:1 1 160px;min-width:0;color:#1db954;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spart:not([src]){display:none}#spapp button{min-width:44px}#splink{font:inherit;font-size:18px;flex:1 1 220px;padding:6px 8px;border-radius:8px;min-height:40px;background:rgba(255,255,255,.08);color:inherit;border:2px solid #1db954}
+#scwrap{width:100%;max-width:520px}#scwrap iframe{width:100%;height:166px;border:0;border-radius:10px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Floating Garden</h1>
+  <div class="bar" id="shop" hidden></div>
+
+  <div class="bar" id="tools">
+    <span id="coins">Coins: 10</span>
+  </div>
+  <div class="stage">
+    <canvas id="c" width="320" height="180"></canvas>
+    <button id="sleepbtn" hidden>Sleep</button>
+    <div class="pad">
+      <div class="dpad">
+        <button data-k="arrowup" style="grid-area:1/2" aria-label="Up">▲</button>
+        <button data-k="arrowleft" style="grid-area:2/1" aria-label="Left">◀</button>
+        <button data-k="arrowright" style="grid-area:2/3" aria-label="Right">▶</button>
+        <button data-k="arrowdown" style="grid-area:3/2" aria-label="Down">▼</button>
+      </div>
+      <div class="abtns"><div class="qe"><button id="qbtn" aria-label="Next seed (Q)">Q</button><button id="ebtn" aria-label="Interact (E)">E</button></div><button id="use">Use</button></div>
+    </div>
+    <div id="panel" hidden><div class="pbox">
+      <div class="phead"><h2 id="ptitle"></h2><button id="pclose">Close</button></div>
+      <div id="pnote"></div><div id="ptimer"></div><div id="pgrid"></div>
+    </div></div>
+    <div id="slots" hidden><div class="card">
+      <h2>Choose a save slot</h2>
+      <div id="slotlist"></div>
+      <div id="found"></div>
+      <div class="themes" id="themes"><b>Theme:</b></div>
+    </div></div>
+    <div id="cut" hidden>
+      <button id="skip">Skip</button>
+      <div class="say"><span class="who" id="cwho"></span><span id="ctext"></span>
+        <div class="row"><span>Tap or press Space</span><span id="cstep"></span></div></div>
+    </div>
+    <div id="tut" hidden><div class="card">
+      <h2 id="ttitle"></h2><p id="ttext"></p>
+      <div class="nav"><span id="tstep"></span><button id="tskip">Skip tutorial</button><button id="tback">Back</button><button id="tnext">Next</button></div>
+    </div></div>
+  </div>
+  <div id="msg"></div>
+  <div id="mtabs" hidden><button id="tabF" class="on">My songs</button><button id="tabS">Spotify</button><button id="mq" aria-label="Help" title="Help">?</button></div>
+  <div class="bar music">
+    <label class="b">+ Songs<input id="files" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" multiple></label>
+    <label class="b">+ Folder<input id="folder" type="file" webkitdirectory multiple></label>
+    <button id="prev" title="Back (B)">&lt;&lt;</button>
+    <button id="play" title="Play / pause (P)">Play</button>
+    <button id="next" title="Next (N)">&gt;&gt;</button>
+    <button id="shuf" title="Shuffle">Shuffle</button>
+    <button id="lst">List</button>
+    <span id="now">No music yet. Click "+ Songs" or "+ Folder".</span>
+    <span>Vol</span><input id="vol" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Volume">
+    <div class="row2"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Song position"><span id="time">0:00 / 0:00</span></div>
+    <div id="list"></div>
+    <div class="help">Walk with arrows or WASD · Click to use your tool · E to pick, talk, sleep or pick up · 1-5 pick a tool · Q next seed · P play/pause music · N next song · B back · M hide music</div>
+  </div>
+  <div class="bar spot">
+    <div id="spLogin" class="row2">
+      <input id="spid" placeholder="Paste your Spotify Client ID here" aria-label="Spotify Client ID" autocomplete="off">
+      <button id="spconnect" class="go">Connect Spotify</button>
+    </div>
+    <div id="spMain" hidden>
+      <button id="spprev" title="Back (B)">&lt;&lt;</button>
+      <button id="spplay" title="Play / pause (P)">Play</button>
+      <button id="spnext" title="Next (N)">&gt;&gt;</button>
+      <span id="spnow">Spotify is starting...</span>
+      <button id="spout">Log out</button>
+      <div id="splists"></div>
+    </div>
+    <div class="help" id="sphelp">Link your Spotify account to play your playlists and Liked Songs here (needs Spotify Premium).</div>
+  </div>
+  <div class="bar yt">
+    <div class="row2" style="flex-wrap:wrap">
+      <input id="ytlink" placeholder="Paste a YouTube song or playlist link (lyric or audio videos work best)" aria-label="YouTube link" autocomplete="off">
+      <button id="ytgo" class="go">Play from YouTube</button>
+      <button id="ytopen" hidden>Open on YouTube</button>
+      <button id="spopen" title="Opens Spotify next to the game. Free accounts work, with ads.">Open Spotify (free)</button>
+    </div>
+    <div class="row2" id="ytrow" hidden><div id="ytwrap"><div id="ytplayer"></div></div><span id="ytnow"></span></div>
+    <div class="help" id="ythelp">No Premium? Paste a YouTube link to play full songs here (there may be ads), or click "Open Spotify (free)" and play your music there while you play the game.</div>
+  </div>
+  <div class="bar free">
+    <div id="spapp" hidden>
+      <img id="spart" alt="" onerror="this.removeAttribute('src')"><span id="sanow">Spotify app: not open yet</span>
+      <button id="saprev" aria-label="Back">&#9198;</button><button id="sapp" aria-label="Play or pause">&#9199;</button><button id="sanext" aria-label="Skip">&#9197;</button>
+    </div>
+    <div class="row2" style="flex-wrap:wrap" id="splinkrow" hidden>
+      <input id="splink" placeholder="Paste a Spotify song or playlist link" aria-label="Spotify link" autocomplete="off">
+      <button id="splinkgo">Play in Spotify</button>
+    </div>
+    <div class="row2" style="flex-wrap:wrap">
+      <input id="spq" placeholder="Free Spotify: type a song name" aria-label="Song to find on Spotify" autocomplete="off">
+      <button id="spfind">Find on Spotify</button>
+    </div>
+    <div class="help" id="sphelp2">Free Spotify can't play inside other apps, so this opens the song in your Spotify app. Press play there, then come back to the game. Your Mac's F7, F8 and F9 keys pause and skip it while you play.</div>
+    <div class="row2" style="flex-wrap:wrap">
+      <input id="sclink" placeholder="Or paste a SoundCloud song or playlist link" aria-label="SoundCloud link" autocomplete="off">
+      <button id="scgo">Play from SoundCloud</button><span id="rnow"></span>
+    </div>
+    <div id="scwrap" hidden></div>
+    <div class="help" id="rhelp">SoundCloud songs play right here in the game (a few "Go+" songs only play 30 seconds).</div>
+  </div>
+</main>
+<audio id="audio"></audio>
+<script>
+{
+// ================= Music player =================
+const $ = id => document.getElementById(id);
+const audio = $('audio'), nowEl = $('now'), listEl = $('list'), playBtn = $('play'), shufBtn = $('shuf'), seek = $('seek');
+let tracks = [], cur = -1, shuffle = false, seeking = false;
+
+function addFiles(fl) {
+  const add = [...fl].filter(f => f.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(f.name))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (!add.length) { nowEl.textContent = 'No music files found there.'; return; }
+  const first = tracks.length === 0;
+  for (const f of add) tracks.push({ name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f) });
+  drawList();
+  if (first) playTrack(0);
+}
+$('files').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('folder').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+
+function drawList() {
+  listEl.innerHTML = '';
+  tracks.forEach((t, i) => {
+    const d = document.createElement('div');
+    d.textContent = (i + 1) + '. ' + t.name;
+    if (i === cur) d.className = 'cur';
+    d.onclick = () => playTrack(i);
+    listEl.appendChild(d);
+  });
+}
+function playTrack(i) {
+  if (!tracks.length) return;
+  cur = (i + tracks.length) % tracks.length;
+  audio.src = tracks[cur].url;
+  audio.play().catch(() => { nowEl.textContent = 'Press Play to start: ' + tracks[cur].name; });
+  nowEl.textContent = '♪ ' + tracks[cur].name;
+  drawList();
+}
+let spOn = false, ytOn = false, yt = null, srcOn = '', sc = null;
+const sp = { player: null, device: null, token: '', exp: 0, refresh: '' };
+function togglePlay() {
+  if (srcOn === 'sc' && sc) return sc.toggle();
+  if (srcOn === 'app') return spDo('playpause');
+  if (ytOn && yt) return yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo();
+  if (spOn && sp.player) return sp.player.togglePlay();
+  if (dsRoute()) return dsDo('playpause');
+  if (!tracks.length) return;
+  if (cur < 0) return playTrack(0);
+  if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+}
+function next() {
+  if (srcOn === 'sc' && sc) return sc.next();
+  if (srcOn === 'app') return spDo('next');
+  if (ytOn && yt) return yt.nextVideo();
+  if (spOn && sp.player) return sp.player.nextTrack();
+  if (dsRoute()) return dsDo('next');
+  if (!tracks.length) return;
+  if (shuffle && tracks.length > 1) { let r; do r = Math.floor(Math.random() * tracks.length); while (r === cur); playTrack(r); }
+  else playTrack(cur + 1);
+}
+function prev() { if (srcOn === 'sc' && sc) return sc.prev(); if (srcOn === 'app') return spDo('previous'); if (ytOn && yt) return yt.previousVideo(); if (spOn && sp.player) return sp.player.previousTrack(); if (dsRoute()) return dsDo('previous'); if (audio.currentTime > 3) audio.currentTime = 0; else playTrack(cur - 1); }
+playBtn.onclick = togglePlay; $('next').onclick = next; $('prev').onclick = prev;
+shufBtn.onclick = () => { shuffle = !shuffle; shufBtn.classList.toggle('on', shuffle); };
+$('lst').onclick = () => listEl.classList.toggle('open');
+$('vol').oninput = e => { audio.volume = e.target.value; if (sp.player) sp.player.setVolume(+e.target.value); };
+audio.volume = 0.7;
+audio.onended = next;
+audio.onplay = () => { playBtn.textContent = 'Pause'; if (dsState === 'playing') dsDo('pause'); };
+audio.onpause = () => playBtn.textContent = 'Play';
+const fmt = s => { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+audio.ontimeupdate = () => {
+  if (audio.duration && !seeking) seek.value = audio.currentTime / audio.duration * 1000;
+  $('time').textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
+};
+seek.oninput = () => seeking = true;
+seek.onchange = () => { if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration; seeking = false; };
+
+// ================= Spotify account =================
+const SCOPES = 'streaming user-read-email user-read-private user-library-read playlist-read-private playlist-read-collaborative user-read-playback-state user-modify-playback-state';
+const REDIR = location.origin + '/';
+const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+const spHelp = t => $('sphelp').textContent = t;
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function spConnect() {
+  if (location.protocol === 'file:') return spHelp('To use Spotify, open the game with the "Start game" file, not by double-clicking game.html.');
+  const id = $('spid').value.trim();
+  if (!/^[0-9a-f]{32}$/i.test(id)) return spHelp('That doesn\'t look like a Client ID. It is 32 letters and numbers from your Spotify developer app.');
+  store.set('fg-sp-id', id);
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  store.set('fg-sp-verifier', verifier);
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+    client_id: id, response_type: 'code', redirect_uri: REDIR, code_challenge_method: 'S256', code_challenge: challenge, scope: SCOPES });
+}
+async function spToken(params) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: store.get('fg-sp-id'), ...params }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error_description || d.error || 'Spotify login failed');
+  sp.token = d.access_token; sp.exp = Date.now() + (d.expires_in - 60) * 1000;
+  if (d.refresh_token) { sp.refresh = d.refresh_token; store.set('fg-sp-refresh', sp.refresh); }
+}
+async function spGetToken() {
+  if (!sp.token || Date.now() > sp.exp) await spToken({ grant_type: 'refresh_token', refresh_token: sp.refresh });
+  return sp.token;
+}
+async function api(path, opts = {}) {
+  const r = await fetch('https://api.spotify.com/v1' + path, { ...opts,
+    headers: { Authorization: 'Bearer ' + await spGetToken(), 'Content-Type': 'application/json' } });
+  if (r.status === 204 || r.status === 202) return null;
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((d && d.error && d.error.message) || 'Spotify error ' + r.status);
+  return d;
+}
+function spLogout() {
+  if (sp.player) sp.player.disconnect();
+  Object.assign(sp, { player: null, device: null, token: '', exp: 0, refresh: '' });
+  store.set('fg-sp-refresh', ''); spOn = false;
+  $('spMain').hidden = true; $('spLogin').hidden = false;
+  spHelp('Logged out of Spotify.');
+}
+function listBtn(label, onclick) {
+  const b = document.createElement('button');
+  b.textContent = label; b.title = label; b.onclick = onclick;
+  $('splists').appendChild(b);
+}
+async function spPlay(body) {
+  if (!sp.device) return spHelp('The Spotify player is still starting. Try again in a second.');
+  try {
+    if (sp.player.activateElement) await sp.player.activateElement();
+    await api('/me/player/play?device_id=' + sp.device, { method: 'PUT', body: JSON.stringify(body) });
+    audio.pause(); spOn = true;
+  } catch (e) { spHelp('Spotify said: ' + e.message); }
+}
+async function spLists() {
+  $('splists').innerHTML = '';
+  listBtn('♥ Liked Songs', async () => {
+    try {
+      const d = await api('/me/tracks?limit=50');
+      const uris = (d.items || []).map(i => (i.track || i.item || {}).uri).filter(Boolean);
+      if (!uris.length) return spHelp('You have no Liked Songs yet.');
+      spPlay({ uris });
+    } catch (e) { spHelp('Spotify said: ' + e.message); }
+  });
+  let url = '/me/playlists?limit=50';
+  while (url) {
+    const d = await api(url);
+    (d.items || []).forEach(p => p && listBtn(p.name, () => spPlay({ context_uri: p.uri })));
+    url = d.next ? d.next.replace('https://api.spotify.com/v1', '') : '';
+    if ($('splists').children.length > 300) break;
+  }
+}
+async function spStart() {
+  $('spLogin').hidden = true; $('spMain').hidden = false;
+  spHelp('Connected! Click a playlist to play it. P = play/pause, N = next, B = back.');
+  try { await spLists(); } catch (e) { spHelp('Could not load your playlists: ' + e.message); }
+  window.onSpotifyWebPlaybackSDKReady = () => {
+    const pl = new Spotify.Player({ name: 'Floating Garden', getOAuthToken: cb => spGetToken().then(cb), volume: +$('vol').value });
+    pl.addListener('ready', ({ device_id }) => { sp.device = device_id; $('spnow').textContent = 'Ready! Pick a playlist below.'; });
+    pl.addListener('not_ready', () => { sp.device = null; $('spnow').textContent = 'Spotify player went offline...'; });
+    pl.addListener('player_state_changed', st => {
+      if (!st) return;
+      const t = st.track_window.current_track;
+      if (t) $('spnow').textContent = '♪ ' + t.name + ' - ' + t.artists.map(a => a.name).join(', ');
+      $('spplay').textContent = st.paused ? 'Play' : 'Pause';
+      if (!st.paused) { if (srcOn) stopOthers('sp'); spOn = true; if (!audio.paused) audio.pause(); }
+    });
+    pl.addListener('account_error', () => spHelp('Spotify only lets games play music for Premium accounts.'));
+    pl.addListener('authentication_error', e => spHelp('Spotify login problem: ' + e.message + '. Try Log out, then Connect again.'));
+    pl.addListener('initialization_error', e => spHelp('This browser can\'t run the Spotify player: ' + e.message));
+    pl.connect();
+    sp.player = pl;
+  };
+  const sc = document.createElement('script');
+  sc.src = 'https://sdk.scdn.co/spotify-player.js';
+  sc.onerror = () => spHelp('Could not reach Spotify. Check your internet.');
+  document.body.appendChild(sc);
+}
+$('spconnect').onclick = spConnect;
+$('spid').onkeydown = e => { if (e.key === 'Enter') spConnect(); };
+$('spout').onclick = spLogout;
+$('spplay').onclick = () => sp.player && sp.player.togglePlay().then(() => { spOn = true; });
+$('spnext').onclick = () => sp.player && sp.player.nextTrack();
+$('spprev').onclick = () => sp.player && sp.player.previousTrack();
+audio.addEventListener('play', () => { if (sp.player) sp.player.pause(); spOn = false; });
+$('spid').value = store.get('fg-sp-id') || 'dc049d216bb247a489c9a67046477619';
+// Tell the little server on this PC the game is still open (it stops a few minutes after the tab closes)
+if (location.protocol === 'http:') setInterval(() => fetch('/ping', { cache: 'no-store' }).catch(() => {}), 20000);
+(async () => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('error')) spHelp('Spotify login was cancelled (' + q.get('error') + ').');
+  if (q.get('code')) {
+    history.replaceState(null, '', location.pathname);
+    try {
+      await spToken({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIR, code_verifier: store.get('fg-sp-verifier') });
+    } catch (e) { return spHelp('Spotify login failed: ' + e.message); }
+  } else sp.refresh = store.get('fg-sp-refresh');
+  if (sp.refresh || sp.token) {
+    try { await spGetToken(); spStart(); }
+    catch (e) { store.set('fg-sp-refresh', ''); sp.refresh = ''; spHelp('Please connect Spotify again.'); }
+  } else if (location.protocol === 'file:') spHelp('To use Spotify, open the game with the "Start game" file.');
+})();
+
+// ================= Free music: YouTube =================
+const ytHelp = t => $('ythelp').textContent = t;
+function ytParse(u) {
+  u = u.trim(); let url; try { url = new URL(/^https?:/.test(u) ? u : 'https://' + u); } catch (e) { return null; }
+  const list = url.searchParams.get('list');
+  let v = url.searchParams.get('v');
+  if (!v && /youtu\.be$/.test(url.hostname)) v = url.pathname.slice(1);
+  if (!v) { const m = url.pathname.match(/\/(shorts|embed|live)\/([\w-]{11})/); if (m) v = m[2]; }
+  if (v && !/^[\w-]{11}$/.test(v)) v = null;
+  const mix = !!(list && /^RD/.test(list));
+  return v || (list && !mix) ? { v, list: mix ? null : list, mix } : null;
+}
+let ytApi = null, ytHost = 'https://www.youtube.com';
+function loadYtApi() {
+  if (ytApi) return ytApi;
+  ytApi = new Promise((ok, bad) => {
+    window.onYouTubeIframeAPIReady = ok;
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api';
+    sc.onerror = () => { ytApi = null; bad(new Error('no internet')); }; document.body.appendChild(sc);
+  });
+  return ytApi;
+}
+async function ytPlay() {
+  const id = ytParse($('ytlink').value);
+  if (!id) return ytHelp('That doesn\'t look like a YouTube link. Copy the link from YouTube\'s Share button and paste it here.');
+  try { await loadYtApi(); } catch (e) { return ytHelp('Could not reach YouTube. Check your internet.'); }
+  try { localStorage.setItem('fg-yt-link', $('ytlink').value.trim()); } catch (e) {}
+  $('ytrow').hidden = false;
+  const vars = { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin, widget_referrer: location.href };
+  if (id.list) Object.assign(vars, { listType: 'playlist', list: id.list });
+  if (yt) yt.destroy();
+  $('ytwrap').innerHTML = '<div id="ytplayer"></div>';
+  if (id.mix) ytHelp('YouTube Mixes only play on YouTube itself, so this plays just that one song on repeat.');
+  yt = new YT.Player('ytplayer', { host: ytHost, width: 200, height: 200, videoId: id.v || undefined, playerVars: vars, events: {
+    onReady: e => { e.target.setVolume(Math.round($('vol').value * 100)); e.target.playVideo(); },
+    onStateChange: e => {
+      if (e.data === 1) { stopOthers('yt'); ytOn = true; audio.pause(); if (sp.player) sp.player.pause(); spOn = false;
+        const d = e.target.getVideoData(); $('ytnow').textContent = '♪ ' + (d.title || 'Playing'); ytHelp('Playing! P = play/pause, N = next, B = back.'); }
+      if (e.data === 0 && !id.list) e.target.playVideo();   // one song: loop it
+    },
+    onError: e => {
+      if ((e.data === 152 || e.data === 153) && ytHost !== 'https://www.youtube-nocookie.com') { ytHost = 'https://www.youtube-nocookie.com'; return ytPlay(); }   // try YouTube's other player once
+      const blocked = e.data === 101 || e.data === 150 || e.data === 152 || e.data === 153;
+      ytHelp(blocked ? 'This song\'s owner only lets it play on YouTube. Tip: search YouTube for the song name + lyrics (or audio) and paste that link instead, or click Open on YouTube.' : 'YouTube couldn\'t play that video. Try another link, or click Open on YouTube.');
+      $('ytopen').hidden = false;
+      if (id.list) setTimeout(() => yt.nextVideo(), 2500);
+    },
+  } });
+}
+$('ytgo').onclick = () => { ytHost = 'https://www.youtube.com'; $('ytopen').hidden = true; ytPlay(); };
+$('ytopen').onclick = () => { const u = $('ytlink').value.trim(); window.open(/^https?:/.test(u) ? u : 'https://' + u, '_blank'); };
+$('ytlink').onkeydown = e => { if (e.key === 'Enter') ytPlay(); };
+try { $('ytlink').value = localStorage.getItem('fg-yt-link') || ''; } catch (e) {}
+$('spopen').onclick = () => { window.open('https://open.spotify.com/', '_blank'); ytHelp('Spotify opened in a new tab. Pick your music there, then come back here to play. Free accounts work, with ads.'); };
+audio.addEventListener('play', () => { if (yt && ytOn) yt.pauseVideo(); ytOn = false; });
+$('vol').addEventListener('input', e => { if (yt && yt.setVolume) yt.setVolume(Math.round(e.target.value * 100)); });
+// ================= Free Spotify finder + SoundCloud =================
+const rHelp = t => $('rhelp').textContent = t;
+function stopOthers(keep) {
+  if (keep !== 'sc' && sc) sc.pause();
+  if (keep !== 'yt' && yt && ytOn) { try { yt.pauseVideo(); } catch (e) {} ytOn = false; }
+  if (keep !== 'sp' && sp.player) { sp.player.pause(); spOn = false; }
+  if (keep !== 'files' && !audio.paused) audio.pause();
+  if (keep !== 'app' && srcOn === 'app') spCmd('do', 'c=pause');
+  srcOn = keep === 'sc' || keep === 'app' ? keep : '';
+}
+// Spotify APP control (Mac/Windows download only): the little server on this
+// computer talks to the Spotify app, so free accounts get full songs (with ads).
+const APP = location.protocol === 'http:' && /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const PERM = 'Your Mac blocked it. Open System Settings > Privacy & Security > Automation, find Floating Garden and switch Spotify on.';
+let spLast = '', spWas = '';
+async function spCmd(path, q) {
+  try { const r = await fetch('/sp/' + path + (q ? '?' + q : ''), { headers: { 'X-FG': '1' }, cache: 'no-store' }); return await r.json(); }
+  catch (e) { return { err: 'old' }; }
+}
+const spSay = t => $('sphelp2').textContent = t;
+async function spPoll() {
+  const s = await spCmd('state');
+  if (s.err === 'perm') { $('sanow').textContent = 'Spotify app: needs your OK'; return spSay(PERM); }
+  if (s.err === 'old') { $('sanow').textContent = 'Close and reopen the game to finish updating'; return; }
+  if (s.err || s.state === 'off') { $('sanow').textContent = 'Spotify app is closed. Find a song below to open it.'; $('spart').removeAttribute('src'); spWas = 'off'; if (srcOn === 'app') srcOn = ''; return; }
+  const name = s.name ? s.name + (s.artist ? ' - ' + s.artist : '') : '';
+  $('sanow').textContent = (s.state === 'playing' ? '♪ ' : '❚❚ ') + (name || 'Spotify app (paused)');
+  if (s.art && s.art !== spLast) { spLast = s.art; $('spart').src = s.art; }
+  if (s.state === 'playing' && spWas !== 'playing') stopOthers('app');
+  else if (s.state === 'paused' && srcOn === '') srcOn = 'app';
+  spWas = s.state;
+}
+async function spDo(c) { if (c !== 'pause') stopOthers('app'); await spCmd('do', 'c=' + c); setTimeout(spPoll, 400); }
+function spLinkUri(t) {
+  const m = t.match(/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?|spotify:)(track|album|playlist|artist)[\/:]([A-Za-z0-9]{10,40})/);
+  return m ? 'spotify:' + m[1] + ':' + m[2] : '';
+}
+async function spPlayLink() {
+  const u = spLinkUri($('splink').value.trim());
+  if (!u) return spSay('That isn\'t a Spotify link. In Spotify, click ... on a song or playlist, then Share > Copy link, and paste it here.');
+  try { localStorage.setItem('fg-sp-link', $('splink').value.trim()); } catch (e) {}
+  stopOthers('app');
+  const r = await spCmd('play', 'u=' + encodeURIComponent(u));
+  spSay(r.err === 'perm' ? PERM : r.err ? 'Spotify didn\'t start. Open the Spotify app, then try again.' : 'Playing in your Spotify app. Free accounts get ads, and playlists may play shuffled.');
+  setTimeout(spPoll, 1500);
+}
+if (APP) {
+  $('spapp').hidden = false; $('splinkrow').hidden = false;
+  $('sapp').onclick = () => spDo('playpause'); $('sanext').onclick = () => spDo('next'); $('saprev').onclick = () => spDo('previous');
+  $('splinkgo').onclick = spPlayLink;
+  $('splink').onkeydown = e => { if (e.key === 'Enter') spPlayLink(); };
+  try { $('splink').value = localStorage.getItem('fg-sp-link') || ''; } catch (e) {}
+  spSay('This uses the Spotify app (not Spotify in a browser), so free accounts work.' + (/Win/.test(navigator.platform) ? '' : ' The first time, your Mac asks if Floating Garden can control Spotify: click OK.'));
+  spPoll(); setInterval(() => { if (!document.hidden) spPoll(); }, 3000);
+}
+// Free Spotify: open the song in the Spotify app (full songs, with ads)
+let spTries = 0;
+async function spFind() {
+  const q = $('spq').value.trim(); if (!q) return $('spq').focus();
+  try { localStorage.setItem('fg-sp-q', q); } catch (e) {}
+  if (APP) {
+    const r = await spCmd('find', 'q=' + encodeURIComponent(q));
+    if (!r.err) return spSay('Opened "' + q + '" in your Spotify app. Click the song there to play it. The buttons above and P, N and B control it from here.');
+  }
+  stopOthers('');
+  if (spTries++ % 2 === 0) {
+    location.href = 'spotify:search:' + encodeURIComponent(q);
+    $('sphelp2').textContent = 'Opening your Spotify app... Press play on the song there, then come back here. Nothing happened? Click Find on Spotify again to use Spotify in the browser instead.';
+  } else {
+    window.open('https://open.spotify.com/search/' + encodeURIComponent(q), '_blank');
+    $('sphelp2').textContent = 'Opened Spotify in the browser. Press play on the song there, then come back here.';
+  }
+}
+$('spfind').onclick = spFind;
+$('spq').onkeydown = e => { if (e.key === 'Enter') spFind(); };
+try { $('spq').value = localStorage.getItem('fg-sp-q') || ''; } catch (e) {}
+// SoundCloud (most songs play in full; a few "Go+" songs only play 30 seconds)
+let scApi = null;
+function loadSc() {
+  if (scApi) return scApi;
+  scApi = new Promise((ok, bad) => { const t = document.createElement('script'); t.src = 'https://w.soundcloud.com/player/api.js'; t.onload = ok; t.onerror = () => { scApi = null; bad(); }; document.body.appendChild(t); });
+  return scApi;
+}
+async function scPlay() {
+  let u = $('sclink').value.trim();
+  if (!/soundcloud\.com\//i.test(u)) return rHelp('That doesn\'t look like a SoundCloud link. On SoundCloud, click Share, copy the link and paste it here.');
+  if (!/^https?:/.test(u)) u = 'https://' + u;
+  try { await loadSc(); } catch (e) { return rHelp('Could not reach SoundCloud. Check your internet.'); }
+  try { localStorage.setItem('fg-sc-link', u); } catch (e) {}
+  const wrap = $('scwrap'); wrap.hidden = false; wrap.innerHTML = '';
+  const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media';
+  f.src = 'https://w.soundcloud.com/player/?' + new URLSearchParams({ url: u, auto_play: 'true', visual: 'false', show_comments: 'false', hide_related: 'true' });
+  wrap.appendChild(f);
+  const w = SC.Widget(f);
+  sc = { toggle: () => w.toggle(), next: () => w.next(), prev: () => w.prev(), pause: () => w.pause() };
+  w.bind(SC.Widget.Events.READY, () => { w.setVolume(Math.round($('vol').value * 100)); w.play(); });
+  w.bind(SC.Widget.Events.PLAY, () => { stopOthers('sc'); w.getCurrentSound(x => { if (x) $('rnow').textContent = '♪ ' + x.title; }); rHelp('Playing from SoundCloud! P = play/pause, N = next, B = back.'); });
+  w.bind(SC.Widget.Events.ERROR, () => rHelp('SoundCloud couldn\'t play that. Try another link.'));
+}
+$('scgo').onclick = scPlay;
+$('sclink').onkeydown = e => { if (e.key === 'Enter') scPlay(); };
+try { $('sclink').value = localStorage.getItem('fg-sc-link') || ''; } catch (e) {}
+audio.addEventListener('play', () => stopOthers('files'));
+// ================= Garden =================
+const cv = $('c'), mainCtx = cv.getContext('2d');
+let ctx = mainCtx;
+const VW = 320, VH = 180, T = 16, ROWS = 4, MAX_COLS = 18;
+const PAL = { g:'#43a047', G:'#7fd18b', y:'#ffd54f', w:'#fafafa', r:'#e53935', o:'#fb8c00', b:'#6d4c41', p:'#f48fb1', P:'#ec407a',
+  h:'#e9c46a', H:'#b8862b', s:'#f1c27d', e:'#222222', c:'#d84343', u:'#3b6fb6', k:'#4e342e' };
+// The little gardener: two walking frames, drawn facing right
+const HERO = [
+  ['..hhhh..','.HhhhhhH','..ssss..','..ssse..','..sssp..','.cuccuc.','.cuuuuc.','..uuuu..','..u..u..','..k..k..'],
+  ['..hhhh..','.HhhhhhH','..ssss..','..ssse..','..sssp..','.cuccuc.','.cuuuuc.','..uuuu..','.u....u.','.k....k.'],
+];
+Object.assign(PAL, { d:'#3e2723', m:'#4e342e', n:'#2e7d9a', q:'#455a64', z:'#212121' });
+const DAD = ['..dddd..','.dddddd.','..ssss..','..ssse..','..ssss..','..mmmm..','.nnnnnn.','nnnnnnnn','s.nnnn.s','..qqqq..','..q..q..','..q..q..','..z..z..'];
+const hero = { x: 8, y: 14, face: 1, walk: 0, moving: false, target: null };
+const keys = {};
+const SPROUT = ['..G..G..','...GG...','....g...','....g...'];
+const YOUNG = ['.G....G.','.GG..GG.','..GGgG..','...gg...','....g...','....g...'];
+const PLANTS = {
+  daisy:     { name:'Daisy', cost:2, sell:5, time:6, key:'1', art:['...ww...','..wyyw..','..wyyw..','...ww...','....g...','.G..g...','.GG.g.G.','..GGgGG.','....g...'] },
+  tulip:     { name:'Tulip', cost:4, sell:10, time:10, key:'2', art:['..p.p...','..pPp...','..PPP...','...P....','...g....','.G.g.G..','.GGgGG..','..GgG...','...g....'] },
+  tomato:    { name:'Tomato', cost:6, sell:16, time:15, key:'3', art:['..g..g..','.GgGGgG.','.rGgrGG.','rrrGrrr.','rrrgrrr.','.rGggr..','..GgG...','...g....','...g....'] },
+  sunflower: { name:'Sunflower', cost:12, sell:35, time:25, key:'4', art:['..oyyo..','.oybbyo.','.ybbbby.','.oybbyo.','..oyyo..','....g...','..G.g...','.GG.g.G.','..GGgGG.','....g...','....g...'] },
+  carrot:    { name:'Carrot', cost:3, sell:8, time:8, unlock:30, art:['..G.G...','.GgGgG..','..GgG...','...g....','..ooo...','..ooo...','...o....'] },
+  strawberry:{ name:'Strawberry', cost:8, sell:22, time:18, unlock:80, art:['..G..G..','.GGggGG.','..rrrr..','.rryrrr.','.rrrryr.','..rrrr..','...rr...','...g....'] },
+  cactus:    { name:'Cactus', cost:10, sell:30, time:30, dry:true, unlock:120, art:['...pp...','...GG...','.G.GG...','.GGGG.G.','...GG.G.','...GGGG.','...GG...','...GG...'] },
+  rose:      { name:'Rose', cost:15, sell:45, time:30, unlock:200, art:['..rrr...','.rrPrr..','.rPPrr..','..rrr...','...g.G..','.G.gGG..','.GGg....','...g....','...g....'] },
+  pumpkin:   { name:'Pumpkin', cost:25, sell:80, time:50, unlock:400, art:['....g...','...gG...','.aAaAaa.','aaAaaAaa','aaAaaAaa','aaAaaAaa','.aAaaAa.'] },
+  starflower:{ name:'Star flower', cost:60, sell:220, time:80, unlock:1000, magic:true, art:['...L....','..LYL...','.LYYYL..','..LYL...','...L....','...g....','.G.g.G..','.GGgGG..','...g....'] },
+};
+let seedType = 'daisy', unlocked = [], bag = { daisy: 5 }, stock = {}, stockDay = 0;   // the shop restocks every morning
+// how many of each seed the shop gets: free ones always come in, fancy ones are rarer
+function rollStock() {
+  stock = {};
+  for (const id in PLANTS) {
+    const u = PLANTS[id].unlock || 0;
+    const chance = u ? (u >= 1000 ? .25 : u >= 400 ? .45 : .7) : 1;
+    const most = u ? (u >= 1000 ? 2 : u >= 400 ? 4 : 8) : 25;
+    stock[id] = Math.random() < chance ? Math.max(1, Math.round(most * (.4 + Math.random() * .6))) : 0;
+  }
+  stock.daisy = Math.max(stock.daisy, 15);
+  stockDay = dayNum;
+}
+function checkRestock(quiet) {
+  if (!slot || dayNum === stockDay) return false;
+  rollStock(); save();
+  if (quiet) return true;
+  if (!cut) msg('Good morning! The Seed shop has new seeds. Press 1 to have a look.', 5);
+}
+const hasSeed = id => !PLANTS[id].unlock || unlocked.includes(id);
+Object.assign(PAL, { L:'#fff176', K:'#37474f', B:'#4fc3f7', S:'#9e9e9e', T:'#d84315', W:'#8d6e63', Y:'#ffca28' });
+const SPRINKLER = { cost: 40, art: ['...K....','..KKK...','...K....','...K....','..SSS...'] };
+const DECOR = [
+  { id: 'pot', name: 'Flower pot', cost: 20, art: ['.p.P.p..','pGpGPGp.','.GGGGG..','TTTTTTT.','.TTTTT..','.TTTTT..','..TTT...'] },
+  { id: 'lamp', name: 'Lamp', cost: 30, art: ['..LLL...','.LLLLL..','..KKK...','...K....','...K....','...K....','...K....','..KKK...'] },
+  { id: 'bench', name: 'Bench', cost: 50, art: ['WWWWWWWWWWWW','............','WWWWWWWWWWWW','W..........W','W..........W'] },
+  { id: 'pond', name: 'Pond', cost: 80, art: ['..SSSSSSSSSS..','.SBBBBBBBBBBS.','SBBBwBBBBBBBBS','SBBBBBBBBGBBBS','.SBBBBBBBBBBS.','..SSSSSSSSSS..'] },
+  { id: 'gnome', name: 'Gnome', cost: 100, art: ['...r....','..rrr...','..rrr...','.rrrrr..','..sss...','..www...','.uuuuu..','.uuuuu..','..k.k...'] },
+  { id: 'statue', name: 'Gold statue', cost: 300, art: ['...Y....','..YYY...','...Y....','.YYYYY..','...Y....','..Y.Y...','.SSSSS..','.SSSSS..'] },
+];
+let decorIdx = 0;
+const TOOLS = ['seed', 'water', 'shovel', 'sprinkler', 'decor'];
+const LABEL = { seed: '1 Seeds', water: '2 Water', shovel: '3 Shovel', sprinkler: '4 Sprinkler (40)', decor: '5 Decor' };
+const isPlant = p => p && PLANTS[p.type];
+const decorOf = p => p && p.type === 'decor' && DECOR.find(d => d.id === p.item);
+
+let coins = 0, cols = 6, plots = {}, tool = 'daisy', house = 0, newGame = true;
+let t = 0, rainLeft = 0, nextRain = 90, saveT = 0, lastCell = null, msgT = 0;
+let drops = [], pops = [];
+const clouds = Array.from({ length: 7 }, () => ({ x: Math.random() * VW, y: 6 + Math.random() * 110, w: 16 + Math.random() * 26 | 0, v: 2 + Math.random() * 4 }));
+const flies = ['#ffffff', '#ffb74d', '#ba68c8'].map(c => ({ x: Math.random() * 100, c }));
+
+function msg(text, sec = 3.5) { $('msg').textContent = text; msgT = sec; }
+
+// ---- Save slots (slot 1 uses the original save) ----
+const slotKey = n => n === 1 ? 'floating-garden' : 'floating-garden-' + n;
+// ---- Day and night: one full day lasts 5 minutes. dayTime 0 = 6 AM ----
+const DAY_LEN = 300;
+let dayTime = 0, dayNum = 1, sleepFade = 0, nearBed = false;
+let inner = { floor: {}, wall: {}, rugs: {} }, shopItem = 'pickup';
+const hourNow = () => (dayTime * 24 + 6) % 24;
+function darkness() {   // 0 = full day, 1 = full night
+  const h = hourNow();
+  if (h >= 7 && h < 17.5) return 0;
+  if (h >= 17.5 && h < 20) return (h - 17.5) / 2.5;
+  if (h >= 5 && h < 7) return 1 - (h - 5) / 2;
+  return 1;
+}
+function sunset() {    // orange glow around sunrise and sunset
+  const h = hourNow();
+  const bump = (c, w) => Math.max(0, 1 - Math.abs(h - c) / w);
+  return Math.max(bump(18.5, 1.8), bump(6, 1.3));
+}
+const isNight = () => { const h = hourNow(); return h >= 19 || h < 5.5; };
+function clockText() {
+  const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
+  return `Day ${dayNum}  ${(hh % 12) || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
+}
+const hex = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).slice(0, 3).map(Number);
+const mix = (a, b, k) => { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',') + ')'; };
+const NIGHT_SKY = ['#231d4f', '#2b2560', '#352e70', '#41387e', '#4e438a', '#5d4f96'];
+const DUSK_SKY = ['#8a86d6', '#ad8fd8', '#e09cc6', '#f7a9b4', '#ffbe9e', '#ffd8a0'];
+const STARS = Array.from({ length: 50 }, (_, i) => ({ x: (i * 97) % VW, y: (i * 53) % 110, s: i % 7 === 0 ? 2 : 1 }));
+const BEDS = ['bag', 'bed', 'bigbed'];
+// ---- Pop-up panel with pictures (seeds, decor, furniture, pets) ----
+let panelKind = '', panelBuild = null;
+function icon(draw) {
+  const c = document.createElement('canvas'); [c.width, c.height] = draw.size || [36, 30];
+  ctx = c.getContext('2d');
+  try { draw(); } finally { ctx = mainCtx; }
+  return c;
+}
+// small canvas = big chunky pixels in the list
+const artIcon = art => { const f = () => sprite(art, Math.floor((16 - art[0].length) / 2), Math.floor((14 + art.length) / 2)); f.size = [16, 14]; return f; };
+let panelAt = 0;
+function openPanel(kind, build) { panelAt = performance.now(); panelKind = kind; panelBuild = build; renderPanel(); $('panel').hidden = false; paused = true; }
+function closePanel() { if ($('panel').hidden) return; $('panel').hidden = true; panelKind = ''; if ($('tut').hidden && !cut && $('slots').hidden) paused = false; }
+function renderPanel() {
+  const { title, note, items, timer } = panelBuild();
+  $('ptitle').textContent = title; $('pnote').textContent = note || ''; $('ptimer').textContent = timer || '';
+  const g = $('pgrid'), top = g.scrollTop; g.innerHTML = '';
+  items.forEach(it => {
+    const r = document.createElement('div');
+    r.className = 'row' + (it.on ? ' on' : '') + (it.lock ? ' lock' : '') + (it.out ? ' out' : '');
+    if (it.icon) r.appendChild(icon(it.icon));
+    const tx = document.createElement('div'); tx.className = 'txt';
+    const n = document.createElement('span'); n.className = 'nm'; n.textContent = it.name;
+    if (it.tag) { const e = document.createElement('em'); e.textContent = it.tag; n.appendChild(e); }
+    tx.appendChild(n);
+    if (it.info) { const i = document.createElement('span'); i.className = 'info'; i.textContent = it.info; tx.appendChild(i); }
+    if (it.stock != null) { const k = document.createElement('span'); k.className = 'stk' + (it.stock ? '' : ' no'); k.textContent = it.stock ? `x${it.stock} in stock` : 'Sold out'; tx.appendChild(k); }
+    r.appendChild(tx);
+    const b = document.createElement('button'); b.className = 'buy' + (it.lock ? ' unl' : ''); b.textContent = it.btn || 'Pick'; b.disabled = !!it.off;
+    const go = f => e => { e.stopPropagation(); if (performance.now() - panelAt < 400) return; f(); if (!$('panel').hidden) renderPanel(); };
+    b.onclick = go(it.click);
+    r.onclick = go(it.rowClick || (() => { if (!it.off) it.click(); }));
+    r.appendChild(b); g.appendChild(r);
+  });
+  g.scrollTop = top;
+}
+const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+setInterval(() => { if (!$('panel').hidden && (panelKind === 'seeds' || panelKind === 'market')) { checkRestock(); renderPanel(); } }, 1000);
+// ---- Pets: they follow you everywhere, even inside ----
+Object.assign(PAL, { a: '#fb8c00', A: '#e65100', v: '#8d6e63', V: '#5d4037', x: '#bdbdbd' });
+PAL.R = '#7e57c2';
+// rare: 0 = common, 1 = rare, 2 = super rare
+const PETS = {
+  chicken: { name: 'Chicken', cost: 60, rare: 0, art: ['....r.', '...www', '...wey', 'w.www.', 'wwwww.', '.www..', '..y.y.'] },
+  duck: { name: 'Duck', cost: 70, rare: 0, art: ['...yy.', '..yyeo', 'y.yyy.', 'yyyyy.', '.yyy..', '..o.o.'] },
+  frog: { name: 'Frog', cost: 80, rare: 0, art: ['.G.G..', 'GeGeG.', 'GGGGGG', 'gGGGGg', 'G.gg.G'] },
+  cat: { name: 'Cat', cost: 100, rare: 0, art: ['......a.a', '......aaa', 'a.....aea', 'a.aAaAaaa', '.aaaaaaa.', '.a.a..a.a'] },
+  bunny: { name: 'Bunny', cost: 120, rare: 0, art: ['.....x.x', '.....w.w', '.....www', 'w...wwew', '.wwwwwwp', '.wwwwww.', '..w..w..'] },
+  pig: { name: 'Pig', cost: 130, rare: 0, art: ['......p.', '.pppppppp', 'ppppppeP.', 'pppppppPP', '.pppppp..', '.p.p..p.p'].map(l => l.padEnd(9, '.')) },
+  turtle: { name: 'Turtle', cost: 140, rare: 0, art: ['..ggg....', '.gGgGg...', 'gggggggGG', '.G.G.G.Ge'].map(l => l.padEnd(9, '.')) },
+  dog: { name: 'Dog', cost: 150, rare: 0, art: ['.......VV.', '......vvvV', 'v.....vevv', '.vvvvvvvvk', '.vvvvvvv..', '.v.v..v.v.'] },
+  fox: { name: 'Fox', cost: 400, rare: 1, art: ['.......a.a', '......aaaa', 'a.....aeak', 'aa.aaaaaw.', '.aaaaaaa..', '.k.k..k.k.'] },
+  penguin: { name: 'Penguin', cost: 450, rare: 1, art: ['..kkk.', '.kkeko', '.kwwk.', 'kkwwkk', '.kwwk.', '.o..o.'] },
+  dragon: { name: 'Baby dragon', cost: 1500, rare: 2, art: ['.R.......R.', 'RRR.....RRR', '.RRR...RReR', '..RRRRRRRRR', '.RRYYYYRR..', 'RR.R..R.R..'] },
+};
+// cute blush: a pink pixel under each eye
+const blush = art => art.map((l, j) => [...l].map((ch, i) => (art[j - 1] && art[j - 1][i] === 'e' && ch !== '.' && ch !== 'e' && ch !== 'k') ? 'p' : ch).join(''));
+for (const id in PETS) PETS[id].art = blush(PETS[id].art);
+// ---- Travelling Pet Market: visits every few days with 3 random pets ----
+let wasNearMerchant = false;
+let market = { next: 2, here: false, day: 0, offer: [] }, marketAnim = 0;
+function pickOffer() {
+  const pool = Object.keys(PETS).filter(id => !pets.includes(id)), out = [];
+  while (out.length < 3 && pool.length) {
+    const wts = pool.map(id => [10, 3, 1][PETS[id].rare]), tot = wts.reduce((a, b) => a + b, 0);
+    let r = Math.random() * tot, i = 0; while ((r -= wts[i]) > 0) i++;
+    out.push(pool.splice(i, 1)[0]);
+  }
+  return out;
+}
+function updateMarket(dt) {
+  const h = hourNow();
+  if (!market.here && dayNum >= market.next && h >= 8 && h < 20) {
+    market = { ...market, here: true, day: dayNum, offer: pickOffer() };
+    marketAnim = 0;
+    const best = market.offer.find(id => PETS[id].rare);
+    msg('A pet merchant has arrived on the left side of your island! Walk up to them and press E (or tap E). They leave at 9 PM.' + (best ? ` They have a RARE ${PETS[best].name}!` : ''), 9);
+    save();
+  } else if (market.here && (dayNum !== market.day || h >= 21)) {
+    market = { next: dayNum + 2 + Math.floor(Math.random() * 2), here: false, day: 0, offer: [] };
+    if (panelKind === 'market') closePanel();
+    msg('The pet merchant has left. They will be back in a few days!', 5);
+    save();
+  }
+  if (market.here && marketAnim < 1) marketAnim = Math.min(1, marketAnim + dt / 3);
+}
+const MERCHANT = ['..RRRR..', '.RRRRRR.', 'YYYYYYYY', '..ssss..', '..ssse..', '..wwww..', '.RwwwwR.', 'RRRYRRRR', '.RRYRRR.', '.RRRRRR.', '..k..k..'];
+const MERCH_Y = 34;   // where the merchant stands (island coords), just off the left edge
+const nearMerchant = () => market.here && marketAnim >= 1 && !inside && hero.x < 9 && Math.abs(hero.y - MERCH_Y) < 12;
+function openMarket() { openPanel('market', marketPanel); }
+function drawMarket(ox, oy) {
+  if (!market.here) return;
+  const e = 1 - (1 - marketAnim) ** 3, slide = Math.round((1 - e) * -80);
+  // little floating rock with the merchant's cart
+  const rx = ox - 44 + slide, ry = oy + MERCH_Y - 4;
+  px(rx, ry, 30, 5, '#7cb342'); px(rx + 2, ry + 5, 26, 5, '#8d6e63'); px(rx + 7, ry + 10, 16, 4, '#6d4c41'); px(rx + 12, ry + 14, 6, 3, '#4e342e');
+  for (let i = 0; i < 6; i++) px(rx + 1 + i * 5, ry - 22, 5, 4, i % 2 ? '#fafafa' : '#ec407a');
+  px(rx + 2, ry - 18, 1, 10, '#6d4c41'); px(rx + 27, ry - 18, 1, 10, '#6d4c41');
+  px(rx + 1, ry - 9, 28, 9, '#a1887f'); px(rx + 1, ry - 9, 28, 1, '#6d4c41');
+  market.offer.slice(0, 2).forEach((id, i) => sprite(PETS[id].art, rx + 3 + i * 13, ry - 9));
+  // the merchant
+  const mx = ox - 9 + slide, my = oy + MERCH_Y;
+  softShadow(mx + 4, my, 8, 2);
+  MERCHANT.forEach((line, j) => { for (let i = 0; i < 8; i++) if (line[i] !== '.') px(mx + i, my - MERCHANT.length + j, 1, 1, PAL[line[i]]); });
+  if (nearMerchant() && panelKind !== 'market') { px(mx + 3, my - 18 + Math.round(Math.sin(t * 4)), 2, 4, '#fff59d'); px(mx + 3, my - 13 + Math.round(Math.sin(t * 4)), 2, 1, '#fff59d'); }
+}
+let pets = [], petPos = [], activePet = '';
+const followers = () => activePet && pets.includes(activePet) ? [activePet] : [];
+function resetPets() { petPos = followers().map((_, i) => ({ x: hero.x - 6 - i * 4, y: hero.y + 2, face: 1, moving: false })); }
+const RARE = ['', 'RARE!', 'SUPER RARE!'];
+function marketPanel() {
+  const left = Math.max(0, Math.round((21 - hourNow()) * 60));
+  return { title: 'Pet merchant', note: market.offer.length ? 'Only a few pets today. Each one is x1, so be quick!' : 'You already have every pet!',
+    timer: `Leaves at 9 PM (${Math.floor(left / 60)}h ${left % 60}m game time)`,
+    items: market.offer.map(id => { const p = PETS[id], have = pets.includes(id); return {
+      icon: artIcon(p.art), name: p.name, tag: RARE[p.rare], info: have ? 'Yours! Sold out.' : `${p.cost} coins`, stock: have ? 0 : 1,
+      btn: have ? 'Bought' : `Buy ${p.cost}`, off: have, out: have,
+      click: () => {
+        if (coins < p.cost) return msg(`A ${p.name} costs ${p.cost} coins.`);
+        coins -= p.cost; pets.push(id); activePet = id; resetPets(); save();
+        msg(`You got a ${p.name}! It's following you now. Change pets with "My pets".`);
+        updatePetsBtn();
+      } }; }) };
+}
+function myPetsPanel() {
+  return { title: 'My pets', note: 'Pick which pet comes with you. The others wait in your house.',
+    items: [{ name: 'No pet', info: 'Walk on your own', btn: activePet ? 'Pick' : 'Chosen', on: !activePet, click: () => { activePet = ''; resetPets(); save(); } },
+      ...pets.map(id => ({ icon: artIcon(PETS[id].art), name: PETS[id].name, tag: RARE[PETS[id].rare], info: id === activePet ? 'With you' : 'Waiting at home', btn: id === activePet ? 'With you' : 'Take', on: id === activePet,
+        click: () => { activePet = id; resetPets(); save(); closePanel(); msg(`Your ${PETS[id].name} is coming with you!`); } }))] };
+}
+function updatePetsBtn() { if (window.myPetsBtn) myPetsBtn.hidden = !pets.length; }
+function updatePets(dt) {
+  let lead = hero;
+  petPos.forEach(pp => {
+    const dx = lead.x - pp.x, dy = lead.y - pp.y, d = Math.hypot(dx, dy);
+    pp.moving = d > 11;
+    if (d > 60) { pp.x = lead.x - 6; pp.y = lead.y; }
+    else if (pp.moving) { pp.x += dx / d * 50 * dt; pp.y += dy / d * 50 * dt; if (Math.abs(dx) > 1) pp.face = dx > 0 ? 1 : -1; }
+    lead = pp;
+  });
+}
+function drawPets(ox, oy) {
+  petPos.forEach((pp, i) => {
+    const pid = followers()[i]; if (!pid) return;
+    const art = PETS[pid].art, w = art[0].length, h = art.length;
+    const x = Math.round(ox + pp.x - w / 2), y = Math.round(oy + pp.y) - (pp.moving ? Math.round(Math.abs(Math.sin(rt * 9 + i)) * 2) : 0);
+    if (!pp.moving && !hero.moving && !isNight() && Math.floor(rt / 2.2 + i) % 3 === 0) heartPx(x + w - 2, y - h - 4 - Math.round((rt * 3) % 3), TH.heart[0]);
+    softShadow(x + w / 2, Math.round(oy + pp.y), w, 2);
+    art.forEach((line, j) => { for (let k = 0; k < w; k++) { const ch = line[pp.face > 0 ? k : w - 1 - k]; if (ch !== '.') px(x + k, y - h + j, 1, 1, PAL[ch]); } });
+    if (isNight() && !pp.moving && !hero.moving) { ctx.font = '8px VT323, monospace'; ctx.fillStyle = '#e1f5fe'; ctx.fillText(Math.floor(t + i) % 2 ? 'z' : 'Z', x + w, y - h - 1 - (t * 2 % 3)); }
+  });
+}
+function sleep() {
+  sleepFade = 2.4;
+  const h = hourNow(), stars = Object.values(plots).filter(p => p.type === 'starflower' && p.stage === 2).length;
+  const dream = h >= 0 && h < 1 && stars >= 3 && !stats.secret;   // the secret: sleep at midnight with 3 glowing star flowers
+  setTimeout(() => {
+    dayTime = 1 / 24; dayNum++; const fresh = checkRestock(true);
+    let grew = 0;
+    for (const k in plots) { const p = plots[k]; if (isPlant(p) && p.stage < 2 && p.watered) { p.stage++; p.prog = 0; p.watered = false; grew++; } }
+    msg(`Good morning! Day ${dayNum}.` + (grew ? ` ${grew} watered plant${grew > 1 ? 's' : ''} grew overnight!` : '') + (fresh ? ' The Seed shop has new seeds!' : ''), 6);
+    if (dream) setTimeout(() => specialEnding('secret'), 900);
+    save();
+  }, 1100);
+}
+let inside = false, outPos = null, nearDoor = false;
+let gifted = false;   // Dad's 20 coins: only once per save slot
+let slot = 0, stats = { harvests: 0, decorSpent: 0, time: 0 }, ending = '';
+function readSlot(n) { try { return JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); } catch (e) { return null; } }
+function loadSlot(n) {
+  inside = false; $('shop').hidden = true; slot = n; coins = 0; cols = 6; plots = {}; house = 0; newGame = true; ending = '';
+  stats = { harvests: 0, decorSpent: 0, time: 0 }; dayTime = 0; dayNum = 1; inner = { floor: {}, wall: {}, rugs: {} }; pets = []; activePet = ''; market = { next: 2, here: false, day: 0, offer: [] }; gifted = false; unlocked = []; bag = { daisy: 5 }; rollStock();
+  Object.assign(hero, { x: 8, y: 14, face: 1, target: null });
+  const d = readSlot(n);
+  if (d) {
+    newGame = false; house = Math.min(5, d.house | 0); coins = d.coins | 0; ending = d.ending || '';
+    pets = (d.pets || []).filter(id => PETS[id]);
+    activePet = pets.includes(d.activePet) ? d.activePet : (d.activePet === undefined && pets[0]) || '';
+    gifted = d.gifted !== false;
+    unlocked = (d.unlocked || []).filter(id => PLANTS[id]);   // older saves already got the gift
+    if (d.market) market = d.market;
+    if (d.bag) bag = d.bag; if (d.stock) { stock = d.stock; stockDay = d.stockDay | 0; }
+    if (d.inner) inner = { floor: d.inner.floor || {}, wall: d.inner.wall || {}, rugs: d.inner.rugs || {} };
+    for (const k in inner.floor) if (inner.floor[k] === 'rug') { inner.rugs[k] = 'rug'; delete inner.floor[k]; }
+    dayTime = +d.dayTime || 0; dayNum = d.dayNum | 0 || 1;
+    cols = Math.min(MAX_COLS, Math.max(6, d.cols | 0));
+    Object.assign(stats, d.stats || { time: 1e6 });   // old saves: unknown play time
+    for (const k in d.plots) { const q = d.plots[k]; if (isPlant(q) || q.type === 'sprinkler' || decorOf(q)) plots[k] = q; }
+  }
+}
+function save() { if (!slot) return; try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay })); } catch (e) {} }
+addEventListener('pagehide', save);
+
+// tool bar
+const toolsEl = $('tools'), toolBtns = {};
+TOOLS.forEach((id, i) => {
+  const b = document.createElement('button');
+  b.textContent = LABEL[id];
+  b.onclick = () => pick(id);
+  toolsEl.appendChild(b); toolBtns[id] = b;
+});
+const growBtn = document.createElement('button');
+growBtn.className = 'grow';
+growBtn.onclick = expand;
+toolsEl.appendChild(growBtn);
+const HOUSES = [
+  { name: 'empty lot' },
+  { name: 'Tent', cost: 50 },
+  { name: 'Wooden hut', cost: 200 },
+  { name: 'Cottage', cost: 600 },
+  { name: 'Big house', cost: 1500 },
+  { name: 'Mansion', cost: 4000 },
+];
+const houseBtn = document.createElement('button');
+houseBtn.onclick = buildHouse;
+toolsEl.appendChild(houseBtn);
+let sparkle = 0;
+function buildHouse() {
+  const nx = HOUSES[house + 1];
+  if (!nx) return msg('Your mansion is finished. You made it!');
+  if (coins < nx.cost) return msg(`You need ${nx.cost} coins to build the ${nx.name}.`);
+  coins -= nx.cost; house++; sparkle = 2; save(); if (inside) drawShop(); if (!$('panel').hidden) renderPanel();
+  if (house === 5) { const e = pickEnding(); ending = e.id; foundEnding(e.id); save(); const was = dayTime; dayTime = e.fx === 'stars' ? .7 : .3; playCut([...OUTRO, ...e.lines, [(TH.hearts ? '♥ The End ♥' : '✦ The End ✦'), `Ending: ${e.title}. You've found ${found().length} of ${ENDINGS.length} endings. Try a new save slot and play differently to find the rest! (You can keep playing this one too, and get 10,000 coins for a bonus ending!)`]], () => { dayTime = was; save(); }, e.fx); }
+  else msg(`You built a ${nx.name}! ` + (HOUSES[house + 1] ? `Next up: ${HOUSES[house + 1].name}.` : ''));
+}
+
+// ---- Cutscenes ----
+const INTRO = [
+  ['Dad', 'Hey kiddo! See this little island floating in the sky? From today, it\'s all yours.'],
+  ['Dad', 'And here, take these 20 coins to get you started.', () => { if (!gifted) { gifted = true; coins += 20; save(); pops.push({ x: islandX() + hero.x - 6, y: islandY() + hero.y - 14, text: '+20', life: 2 }); } }],
+  ['Dad', 'Plant seeds, look after them, and sell what you grow. Save every coin you can.'],
+  ['Dad', 'Work hard and one day you\'ll get rich and build yourself a really good house.'],
+  ['You', 'Thanks Dad! I\'ll make you proud. Just wait and see!'],
+];
+const OUTRO = [['Dad', 'Wow... is this really YOUR house? It\'s a mansion!']];
+const sprinklerCount = () => Object.values(plots).filter(p => p.type === 'sprinkler').length;
+const furnCount = () => Object.keys(inner.floor).length + Object.keys(inner.wall).length + Object.keys(inner.rugs).length;
+const plantCount = id => Object.values(plots).filter(p => p.type === id).length;
+// The first ending whose test passes wins, so the rarest ones go first.
+const ENDINGS = [
+  { id: 'dragon', title: 'The Little Dragon Rider', fx: 'dragon', test: () => pets.includes('dragon'), lines: [
+    ['Dad', 'Is that... a real baby dragon?! Where did you even find one?'],
+    ['Baby dragon', 'Rawr! (That means hello in dragon.)'],
+    ['You', 'The pet merchant had one! Now we fly around the sky together every morning.'],
+    ['Dad', 'My kid, the dragon rider. Wait till I tell everyone!'] ] },
+  { id: 'starry', title: 'The Garden of Stars', fx: 'stars', test: () => plantCount('starflower') >= 5, lines: [
+    ['Dad', 'Look at your garden glowing! It\'s like the stars came down to visit.'],
+    ['You', 'I grew a whole field of star flowers. They sparkle all night long.'],
+    ['Dad', 'People will see your island shining from miles away.'] ] },
+  { id: 'pets', title: 'The Pet Paradise', fx: 'pets', test: () => pets.length >= 6, lines: [
+    ['Dad', 'Whoa, how many pets live here now?!'],
+    ['You', 'All of them! They each have their own cosy spot in the house.'],
+    ['Dad', 'This isn\'t just a garden any more. It\'s a happy little animal home.'] ] },
+  { id: 'cosy', title: 'The Cosiest Home', fx: 'cosy', test: () => furnCount() >= 15, lines: [
+    ['Dad', 'I peeked through the window. Rugs, lamps, comfy beds... it\'s so cosy in there!'],
+    ['You', 'I decorated every single corner myself.'],
+    ['Dad', 'Can I stay for hot chocolate?'],
+    ['You', 'Only if you take your shoes off!'] ] },
+  { id: 'collector', title: 'The Seed Collector', fx: 'rainbow', test: () => Object.keys(PLANTS).every(hasSeed), lines: [
+    ['Dad', 'You unlocked every kind of seed? Even the star flower?'],
+    ['You', 'Every single one! Carrots, roses, cactuses, pumpkins... I love them all.'],
+    ['Dad', 'You\'ve got the most colourful garden in the whole sky.'] ] },
+  { id: 'speedy', title: 'The Speedy Millionaire', fx: 'coins', test: () => stats.time < 30 * 60, lines: [
+    ['Dad', 'Hold on, I only gave you those coins a little while ago! How did you do this so fast?'],
+    ['You', 'No time to talk, Dad. I\'ve got sunflowers to sell!'] ] },
+  { id: 'artist', title: 'The Island of Art', fx: 'confetti', test: () => stats.decorSpent >= 600, lines: [
+    ['Dad', 'And look at all these ponds, lamps and statues. People will fly here just to see it!'],
+    ['You', 'I wanted it to be the most beautiful island in the sky.'] ] },
+  { id: 'machine', title: 'The Garden Machine', fx: 'rainbow', test: () => sprinklerCount() >= 6, lines: [
+    ['Dad', 'Sprinklers everywhere! Look, they even made a rainbow.'],
+    ['You', 'Work smart, not hard. You taught me that, Dad!'] ] },
+  { id: 'farmer', title: 'The Famous Farmer', fx: 'veggies', test: () => stats.harvests >= 300, lines: [
+    ['Dad', 'You\'ve grown and sold hundreds and hundreds of plants? Everyone in the sky knows your name!'],
+    ['You', 'Every coin came from my own two hands.'] ] },
+  { id: 'rich', title: 'The Sky Millionaire', fx: 'coins', special: true, lines: [
+    ['Dad', 'Ten... THOUSAND... coins?! Kiddo, you\'re the richest person in the whole sky!'],
+    ['You', 'Remember the 20 coins you gave me? I kept every single one of them.'],
+    ['Dad', 'I said you\'d get rich some day. I just didn\'t think it would be THIS rich!'],
+    ['You', 'Let\'s throw a party! Cake for everyone, and treats for all the pets!'] ] },
+  { id: 'secret', title: 'The Moon Bunny', fx: 'moon', special: true, hint: 'Something magic happens at midnight...', lines: [
+    ['You', 'Huh? Where am I? Everything is all floaty and sparkly...'],
+    ['Moon Bunny', 'Hello, little gardener! Your star flowers shone so brightly at midnight, they woke me up all the way up here on the moon.'],
+    ['Moon Bunny', 'Nobody has ever grown a garden bright enough to reach me. That makes you very special.'],
+    ['You', 'You live on the MOON? Do you have a garden too?'],
+    ['Moon Bunny', 'Only moon carrots. They taste like marshmallows! Come back and visit me in your dreams any time.'],
+    ['You', '...and then I woke up in my bed. Was it a dream? My pillow smells like marshmallows...'] ] },
+  { id: 'proud', title: 'A Proud Dad', fx: 'hearts', test: () => true, lines: [
+    ['Dad', 'You started with just 20 coins and a patch of grass. I\'m so proud of you.'],
+    ['You', 'Thanks Dad. Want to come in? I\'ll show you around!'] ] },
+];
+const pickEnding = () => ENDINGS.find(e => !e.special && e.test());
+const endCard = e => [(TH.hearts ? '♥ The End ♥' : '✦ The End ✦'), `Ending: ${e.title}. You've found ${found().length} of ${ENDINGS.length} endings.` + (e.id === 'secret' ? ' You found the SECRET ending! Shh, don\'t tell anyone. (Keep playing, the dream is over!)' : ' (You can keep playing this one too!)')];
+function specialEnding(id, extra) { const e = ENDINGS.find(x => x.id === id); foundEnding(id); stats[id] = true; save(); playCut([...e.lines, endCard(e)], extra, e.fx, id === 'secret'); }
+const found = () => { try { return JSON.parse(localStorage.getItem('fg-endings') || '[]'); } catch (e) { return []; } };
+function foundEnding(id) { const f = found(); if (!f.includes(id)) f.push(id); try { localStorage.setItem('fg-endings', JSON.stringify(f)); } catch (e) {} }
+let cut = null;
+function playCut(lines, done, fx, stay) {
+  pops.length = 0;
+  cut = { lines, i: -1, done, fx, t0: rt }; paused = true;
+  if (!stay) { inside = false; hero.x = cols * T / 2 + 10; hero.y = 12; hero.face = -1; }
+  $('cut').hidden = false; nextLine();
+}
+function nextLine() {
+  if (!cut) return;
+  cut.i++;
+  const l = cut.lines[cut.i];
+  if (!l) return endCut();
+  $('cwho').textContent = l[0]; $('ctext').textContent = l[1];
+  $('cstep').textContent = (cut.i + 1) + ' / ' + cut.lines.length;
+  if (l[2]) l[2]();
+}
+function endCut() {
+  if (!cut) return;
+  cut.lines.slice(cut.i + 1).forEach(l => l[2] && l[2]());
+  const done = cut.done; cut = null;
+  $('cut').hidden = true; paused = false; save();
+  if (done) done();
+}
+$('cut').addEventListener('click', e => { if (e.target.id !== 'skip') nextLine(); });
+$('skip').onclick = endCut;
+const myPetsBtn = document.createElement('button');
+myPetsBtn.textContent = 'My pets'; myPetsBtn.hidden = true;
+myPetsBtn.onclick = () => openPanel('mypets', myPetsPanel);
+toolsEl.appendChild(myPetsBtn); window.myPetsBtn = myPetsBtn;
+const slotBtn = document.createElement('button');
+slotBtn.textContent = 'Save slots';
+slotBtn.onclick = () => { save(); showSlots(); };
+toolsEl.appendChild(slotBtn);
+const themeBtn = document.createElement('button');
+themeBtn.textContent = 'Theme';
+themeBtn.onclick = () => { const ids = Object.keys(THEMES); setTheme(ids[(ids.indexOf(themeId) + 1) % ids.length]); msg('Theme: ' + TH.name, 2); };
+toolsEl.appendChild(themeBtn);
+const howBtn = document.createElement('button');
+howBtn.textContent = 'How to play';
+toolsEl.appendChild(howBtn);
+// ---- Mac / Windows app: install from Claude, it updates by itself ----
+const appBtn = document.createElement('button');
+appBtn.hidden = true; toolsEl.appendChild(appBtn);
+function appIcon() {   // a little floating island with a flower, drawn as the Dock icon
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x * 8, y * 8, w * 8, h * 8); };
+  g.fillStyle = '#ffe0ee'; g.beginPath(); g.roundRect(0, 0, 256, 256, 56); g.fill();
+  P(0, 0, 32, 10, '#b3dcff'); P(0, 10, 32, 6, '#dbeeff'); g.globalCompositeOperation = 'destination-in'; g.beginPath(); g.roundRect(0, 0, 256, 256, 56); g.fill(); g.globalCompositeOperation = 'source-over';
+  P(5, 17, 22, 3, '#7fcf8a'); P(6, 16, 20, 1, '#a6e3a1'); P(5, 20, 22, 3, '#c9a08f'); P(8, 23, 16, 2, '#b2887a'); P(11, 25, 10, 2, '#9a7266'); P(14, 27, 4, 1, '#9a7266');
+  P(15, 11, 2, 6, '#43a047'); P(12, 13, 3, 2, '#7fd18b'); P(17, 12, 3, 2, '#7fd18b');
+  P(13, 6, 6, 2, '#ff8fb3'); P(12, 7, 8, 3, '#ff8fb3'); P(13, 10, 6, 1, '#ff8fb3'); P(15, 7, 2, 2, '#ffd54f');
+  P(22, 4, 2, 1, '#ff7aa8'); P(25, 4, 2, 1, '#ff7aa8'); P(22, 5, 5, 1, '#ff7aa8'); P(23, 6, 3, 1, '#ff7aa8'); P(24, 7, 1, 1, '#ff7aa8');
+  return c.toDataURL('image/png');
+}
+(async () => {
+  if (!window.claude || !claude.use) return;   // only inside Claude
+  let desktop = null; try { desktop = await claude.use('desktop'); } catch (e) {}
+  if (desktop && desktop.window) {   // running as the installed app
+    desktop.app.dock.setIcon(appIcon()).catch(() => {});
+    desktop.window.setOptions({ width: 1100, height: 880, minWidth: 420, minHeight: 560, backgroundColor: '#fde7f1' }).catch(() => {});
+    if (desktop.childProcess) dsInit(desktop);
+    return;
+  }
+  const inst = desktop && desktop.install; if (!inst) return;
+  const offer = st => {
+    if (st === 'opened' || st === 'cancelled') return;
+    const open = st === 'installed' && inst.open;
+    if (!open && st !== 'available') { appBtn.hidden = true; return; }
+    appBtn.hidden = false; appBtn.textContent = open ? 'Open the app' : 'Get the app';
+    appBtn.onclick = () => (open ? inst.open() : inst.request()).then(offer, () => msg('Could not install the app. Try again from the Claude desktop app.'));
+  };
+  try { offer(await inst.state()); } catch (e) {}
+})();
+
+// ---- Free Spotify: in the installed app, the game controls the Spotify app ----
+// (free accounts can pick any song there, with ads). Mac uses AppleScript,
+// Windows uses the media keys and Spotify's window title.
+let dsState = 'off', dsDesk = null, dsWin = false, dsBusy = false, dsArt = '';
+const dsRoute = () => dsDesk && (dsState === 'playing' || (dsState === 'paused' && audio.paused));
+const dsHint = t => $('sphint').textContent = t;
+const MAC_PERM = 'Your Mac blocked it. Open System Settings > Privacy & Security > Automation and switch Spotify on under Floating Garden (or Claude).';
+function dsRun(cmd, args) {
+  return new Promise(ok => {
+    let out = '', err = '';
+    try {
+      const p = dsDesk.childProcess.spawn(cmd, args);
+      p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
+      p.on('error', e => ok({ out, err: String(e && e.message || e), code: -1 }));
+      p.on('close', code => ok({ out: out.trim(), err, code }));
+    } catch (e) { ok({ out, err: String(e), code: -1 }); }
+  });
+}
+const osa = script => dsRun('/usr/bin/osascript', ['-e', script]);
+// PowerShell gets its command base64-encoded, so no quotes can get mangled on the way
+const ps = cmd => { let b = ''; for (const c of cmd) { const n = c.charCodeAt(0); b += String.fromCharCode(n & 255, n >> 8); } return dsRun('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', btoa(b)]); };
+const KEYS = { playpause: 0xB3, pause: 0xB3, next: 0xB0, previous: 0xB1 };
+const MAC_DO = { playpause: 'playpause', pause: 'pause', next: 'next track', previous: 'previous track' };
+const MAC_STATE = 'if application "Spotify" is running then\ntell application "Spotify"\nset s to (player state as string)\ntry\nset t to current track\nreturn s & tab & (name of t) & tab & (artist of t) & tab & (artwork url of t)\non error\nreturn s\nend try\nend tell\nelse\nreturn "off"\nend if';
+const permErr = r => /-1743|not authori[sz]ed|not allowed/i.test(r.err);
+async function dsPoll() {
+  if (dsBusy || document.hidden) return; dsBusy = true;
+  let st = 'off', name = '', artist = '', art = '';
+  if (dsWin) {
+    const r = await ps("(Get-Process Spotify -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | Select-Object -First 1).MainWindowTitle");
+    const t = r.out; if (t) { const i = t.indexOf(' - '); if (i > 0) { st = 'playing'; artist = t.slice(0, i); name = t.slice(i + 3); } else st = 'paused'; }
+  } else {
+    const r = await osa(MAC_STATE);
+    if (permErr(r)) { dsBusy = false; $('sanow').textContent = 'Spotify app: needs your OK'; return dsHint(MAC_PERM); }
+    [st = 'off', name = '', artist = '', art = ''] = r.code === 0 ? r.out.split('\t') : ['off'];
+  }
+  dsBusy = false;
+  if (st === 'playing' && dsState !== 'playing' && !audio.paused) audio.pause();
+  dsState = st;
+  if (st === 'off') { $('sanow').textContent = 'Spotify app is closed. Find a song below to open it.'; $('spart').removeAttribute('src'); return; }
+  $('sanow').textContent = (st === 'playing' ? '♪ ' : '❚❚ ') + (name ? name + (artist ? ' - ' + artist : '') : 'Spotify app (paused)');
+  if (art && art !== dsArt && /^https:\/\//.test(art)) { dsArt = art; $('spart').src = art; }
+}
+async function dsDo(c) {
+  if (c !== 'pause' && !audio.paused) audio.pause();
+  if (dsWin) { if (KEYS[c] && (c !== 'pause' || dsState === 'playing')) await ps("Add-Type -Name K -Namespace FG -MemberDefinition '[DllImport(\"user32.dll\")] public static extern void keybd_event(byte v,byte s,uint f,System.UIntPtr e);'; [FG.K]::keybd_event(" + KEYS[c] + ",0,1,[UIntPtr]::Zero); [FG.K]::keybd_event(" + KEYS[c] + ",0,3,[UIntPtr]::Zero)"); }
+  else { const r = await osa('tell application "Spotify" to ' + MAC_DO[c]); if (permErr(r)) dsHint(MAC_PERM); }
+  setTimeout(dsPoll, 500);
+}
+const dsOpen = uri => dsWin ? ps("Start-Process '" + uri.replace(/'/g, '') + "'") : dsRun('/usr/bin/open', [uri]);
+function dsLinkUri(t) {
+  const m = t.match(/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?|spotify:)(track|album|playlist|artist)[\/:]([A-Za-z0-9]{10,40})/);
+  return m ? 'spotify:' + m[1] + ':' + m[2] : '';
+}
+async function dsPlayLink() {
+  const u = dsLinkUri($('splink').value.trim());
+  if (!u) return dsHint('That isn\'t a Spotify link. In Spotify, click ... on a song or playlist, then Share > Copy link, and paste it here.');
+  try { localStorage.setItem('fg-sp-link', $('splink').value.trim()); } catch (e) {}
+  if (!audio.paused) audio.pause();
+  if (dsWin) { await dsOpen(u); dsHint('Opened it in your Spotify app. Press play there if it does not start.'); }
+  else {
+    const r = await osa('if application "Spotify" is not running then\ndo shell script "open -g -a Spotify"\ndelay 5\nend if\ntell application "Spotify" to play track "' + u + '"');
+    dsHint(permErr(r) ? MAC_PERM : r.code ? 'Spotify didn\'t start. Open the Spotify app, then try again.' : 'Playing! Free accounts get ads, and playlists may shuffle.');
+  }
+  setTimeout(dsPoll, 1500);
+}
+async function dsFind() {
+  const q = $('spq').value.trim(); if (!q) return $('spq').focus();
+  try { localStorage.setItem('fg-sp-q', q); } catch (e) {}
+  await dsOpen('spotify:search:' + encodeURIComponent(q));
+  dsHint('Spotify search is open: click the song there, then come back here.');
+}
+async function dsStart() {
+  let st = 'unavailable';
+  try { st = (await dsDesk.permissions.request(['full-access']))['full-access']; } catch (e) {}
+  if (st !== 'granted') return dsHint(st === 'denied' ? 'Spotify control is switched off. Click Connect again and choose Allow.' : 'Spotify control isn\'t available on this computer.');
+  $('spon').hidden = true; $('spbtns').hidden = false; $('sprows').hidden = false;
+  dsHint(dsWin ? '' : 'First time only: if your Mac asks to let Floating Garden control Spotify, click OK.');
+  dsPoll(); setInterval(dsPoll, 3000);
+}
+// one music panel with tabs (My songs / Spotify) and the help behind a "?"
+function dsTab(sp) {
+  $('tabF').classList.toggle('on', !sp); $('tabS').classList.toggle('on', sp);
+  document.querySelector('.music').hidden = sp; $('spbar').hidden = !sp;
+  try { localStorage.setItem('fg-mtab', sp ? 'sp' : 'files'); } catch (e) {}
+}
+function dsTabs() {
+  document.body.classList.add('tabbed'); $('mtabs').hidden = false;
+  $('tabF').onclick = () => dsTab(false); $('tabS').onclick = () => dsTab(true);
+  $('mq').onclick = () => document.body.classList.toggle('showhelp');
+  let t = 'sp'; try { t = localStorage.getItem('fg-mtab') || 'sp'; } catch (e) {}
+  dsTab(t === 'sp');
+}
+async function dsInit(desktop) {
+  dsDesk = desktop;
+  try { dsWin = (await desktop.os.platform()) === 'win32'; } catch (e) {}
+  $('sapp').onclick = () => dsDo('playpause'); $('sanext').onclick = () => dsDo('next'); $('saprev').onclick = () => dsDo('previous');
+  $('spfind').onclick = dsFind; $('spq').onkeydown = e => { if (e.key === 'Enter') dsFind(); };
+  $('splinkgo').onclick = dsPlayLink; $('splink').onkeydown = e => { if (e.key === 'Enter') dsPlayLink(); };
+  try { $('spq').value = localStorage.getItem('fg-sp-q') || ''; $('splink').value = localStorage.getItem('fg-sp-link') || ''; } catch (e) {}
+  $('spon').onclick = async () => { try { if ((await desktop.permissions.state('full-access')) === 'denied') await desktop.permissions.manage(); } catch (e) {} dsStart(); };
+  let st = 'prompt'; try { st = await desktop.permissions.state('full-access'); } catch (e) {}
+  if (st === 'unavailable') { await new Promise(r => setTimeout(r, 4000)); try { st = await desktop.permissions.state('full-access'); } catch (e) {} }
+  if (st === 'unavailable') { $('spbar').hidden = true; dsDesk = null; return; }   // this copy can't control other apps
+  $('spbar').hidden = false; dsTabs();
+  if (st === 'granted') dsStart();
+}
+
+const TUT = [
+  ['Welcome!', 'This is your floating garden in the sky. Grow plants, sell them for coins, and listen to your own music while you play.'],
+  ['Walk around', 'Move your little gardener with WASD or the arrow keys (on a phone, hold the arrow buttons). The yellow square shows where they are standing.'],
+  ['Click and E', 'Click (or tap Use) to use your tool: plant, water and place things. Press E (or tap E) to do things: pick grown plants, talk to the merchant, sleep in your bed and pick up furniture.'],
+  ['Plant a seed', 'Click "Seeds" at the top (or press 1) to open the Seed shop. Buy seeds with the green Buy button, then click (or tap Use) to plant one on the yellow square. Press Q (or tap Q) to switch to your next seed. The shop gets new seeds every morning, and new plants cost coins to unlock once.'],
+  ['Water it', 'A blue drop means a plant is thirsty. Pick Water (or press 2), walk to the plant and click. Plants only grow when watered.'],
+  ['Sell it', 'When a plant sparkles, it is fully grown. Walk to it and press E (or tap E) to pick it and sell it for coins. Bigger plants sell for more!'],
+  ['Grow your island', 'Use your coins on "Grow island" to get more space. The Shovel (3) removes a plant. Sometimes rain waters everything for you.'],
+  ['Save slots and endings', 'Use "Save slots" at the top to switch between 3 games. Finish the mansion to see an ending. How you play changes which one you get. There are 12 to find! Pets, flowers, your house and more can all change the ending. Get 10,000 coins after the mansion for a bonus one, and there is a secret one too...'],
+  ['Build your house', 'Save up and click "Build a Tent" at the top. Keep upgrading: hut, cottage, big house... all the way to a mansion! Walk up into the door to go in, and out the bottom to leave.'],
+  ['Decorate your house', 'Your house starts empty! Inside, open the Furniture shop, pick something, and click (or tap Use) to place it where you stand. To move something, stand on it and press E (or tap E): you get your coins back. Bigger houses unlock fancier furniture.'],
+  ['Day and night', 'A day lasts 5 minutes. At night, stand on your bed (buy one first!) and press E (or tap Sleep on a phone) to sleep until morning. Watered plants grow overnight!'],
+  ['Pets', 'Every few days a pet merchant shows up on the left side of your island with 3 random pets. Some are rare! Walk up to them and press E (or tap E) to shop. One pet follows you. Choose which with "My pets", and the rest wait in your house.'],
+  ['Sprinklers and decor', 'A Sprinkler (4) waters the 8 squares around it by itself. Decor (5) opens a pop-up of pots, lamps, benches, ponds and more.'],
+  ['Free Spotify', 'No Premium? Type a song in the Free Spotify box at the bottom and click Find on Spotify. It opens in your Spotify app (with ads) and keeps playing while you play. On a Mac, F7, F8 and F9 skip and pause.'],
+  ['Spotify Premium', 'With Premium, use the green Spotify box at the bottom: click "Connect Spotify" and log in. Then click any playlist or Liked Songs. P, N and B work for Spotify too.'],
+  ['Your music', 'Or click "+ Songs" or "+ Folder" at the bottom to add your music. P = play or pause, N = next song, B = back, M = hide the player.'],
+];
+let tStep = 0, paused = false;
+function showTut(i) {
+  tStep = i; paused = true;
+  $('tut').hidden = false;
+  $('ttitle').textContent = TUT[i][0];
+  $('ttext').textContent = TUT[i][1];
+  $('tstep').textContent = (i + 1) + ' / ' + TUT.length;
+  $('tback').style.visibility = i ? 'visible' : 'hidden';
+  $('tnext').textContent = i === TUT.length - 1 ? "Let's play!" : 'Next';
+  $('tskip').hidden = i === TUT.length - 1;
+  $('tnext').focus();
+}
+function closeTut() { $('tut').hidden = true; paused = false; try { localStorage.setItem('fg-tut-done', '1'); } catch (e) {} }
+$('tnext').onclick = () => tStep < TUT.length - 1 ? showTut(tStep + 1) : closeTut();
+$('tback').onclick = () => showTut(Math.max(0, tStep - 1));
+$('tskip').onclick = closeTut;
+howBtn.onclick = () => showTut(0);
+function seedLabel() { const P = PLANTS[seedType]; toolBtns.seed.textContent = `1 Seeds: ${P.name} x${bag[seedType] || 0}`; }
+function seedsPanel() {
+  checkRestock();
+  return { title: 'Seed shop', note: `You have ${coins} coins. Buy seeds, then tap a row to plant that seed.`,
+    timer: `New seeds every morning. Next in ${clock((1 - dayTime) * DAY_LEN * 1000)}, or sleep in your bed`,
+    items: Object.keys(PLANTS).map(id => { const P = PLANTS[id], ok = hasSeed(id), n = stock[id] | 0, have = bag[id] | 0; return {
+      icon: artIcon(P.art), name: P.name, lock: !ok, on: ok && id === seedType, out: ok && !n && !have,
+      tag: P.dry ? 'no water' : P.magic ? 'glows' : '',
+      info: ok ? `Sells for ${P.sell} · you have ${have}` : `New plant! Unlock once for ${P.unlock} coins`,
+      stock: ok ? n : null, btn: ok ? (n ? `Buy ${P.cost}` : 'Sold out') : `Unlock ${P.unlock}`, off: ok && !n,
+      click: () => {
+        if (!ok) {
+          if (coins < P.unlock) return msg(`You need ${P.unlock} coins to unlock ${P.name} seeds.`);
+          coins -= P.unlock; unlocked.push(id); if (!stock[id]) stock[id] = 2; save();
+          return msg(`${P.name} unlocked! Buy its seeds when they're in stock.` + (P.dry ? ' Cacti never need water!' : '') + (P.magic ? ' It glows at night!' : ''), 5);
+        }
+        if (!n) return;
+        if (coins < P.cost) return msg(`A ${P.name} seed costs ${P.cost} coins.`);
+        coins -= P.cost; stock[id]--; bag[id] = have + 1; seedType = id; seedLabel(); save();
+      },
+      rowClick: () => {
+        if (!ok) return;
+        if (!have) return msg(`Buy a ${P.name} seed first.`);
+        seedType = id; seedLabel(); closePanel(); msg(`Planting ${P.name}. You have ${have}.`);
+      } }; }) };
+}
+function decorPanel() {
+  return { title: 'Decorations', note: 'Pick one, then click (or tap Use) on a square to place it.',
+    items: DECOR.map((d, i) => ({ icon: artIcon(d.art), name: d.name, info: `${d.cost} coins each`, btn: i === decorIdx ? 'Picked' : 'Pick', on: i === decorIdx,
+      click: () => { decorIdx = i; toolBtns.decor.textContent = `5 ${d.name} (${d.cost})`; closePanel(); } })) };
+}
+// Q: switch to the next seed you have (skips ones you have none of)
+function nextSeed() {
+  const ids = Object.keys(PLANTS), i = ids.indexOf(seedType);
+  for (let j = 1; j <= ids.length; j++) {
+    const id = ids[(i + j) % ids.length];
+    if (bag[id] > 0) {
+      if (id === seedType && tool === 'seed') return msg(`${PLANTS[id].name} is your only seed right now (${bag[id]} left).`);
+      seedType = id; seedLabel(); if (tool !== 'seed') { ready = false; pick('seed'); ready = true; }   // switch tool without opening the shop
+      return msg(`Planting ${PLANTS[id].name} (${bag[id]} left).`, 2.5);
+    }
+  }
+  msg('No seeds in your bag. Press 1 (or tap Seeds) to buy some.');
+}
+function pick(id) {
+  if (id === 'seed' && ready) openPanel('seeds', seedsPanel);
+  if (id === 'decor') { const d = DECOR[decorIdx]; toolBtns.decor.textContent = `5 ${d.name} (${d.cost})`; if (ready) openPanel('decor', decorPanel); }
+  tool = id; for (const k in toolBtns) toolBtns[k].classList.toggle('on', k === id); }
+let ready = false; seedLabel(); pick('seed'); ready = true;
+
+const growCost = () => 25 * (cols - 5);
+function expand() {
+  if (cols >= MAX_COLS) return msg('Your island is as big as it can get!');
+  if (coins < growCost()) return msg(`You need ${growCost()} coins to grow the island.`);
+  coins -= growCost(); cols++; msg('The island grew bigger!'); save();
+}
+
+const islandX = () => Math.round(VW / 2 - cols * T / 2);
+const islandY = () => 46 + Math.round(Math.sin(t * 1.3));
+
+function cellAt(px, py) {
+  const c = Math.floor((px - islandX()) / T), r = Math.floor((py - islandY()) / T);
+  return c >= 0 && c < cols && r >= 0 && r < ROWS ? c + ',' + r : null;
+}
+const heroCell = () => {
+  const c = Math.floor(hero.x / T), r = Math.floor((hero.y - 1) / T);
+  return c >= 0 && c < cols && r >= 0 && r < ROWS ? c + ',' + r : null;
+};
+const E_KEY = () => touchUI ? 'tap E' : 'press E';
+// E: talk to the merchant, pick a grown plant, sleep in your bed, pick up furniture
+function interact() {
+  if (inside) {
+    if (bedHere()) return trySleep();
+    const k = innerCell(); if (!k) return;
+    const [c, r] = k.split(',').map(Number);
+    if (pickUpAt(c, r)) return;
+    return msg('Nothing to use here. Stand on your bed at night, or on furniture to pick it up.');
+  }
+  if (nearMerchant()) return openMarket();
+  const k = heroCell(); if (!k) return;
+  const p = plots[k];
+  if (isPlant(p) && p.stage === 2) return harvest(k);
+  msg(isPlant(p) ? 'Not grown yet. Keep watering it!' : 'Nothing to use here. Walk to a grown plant or the merchant.');
+}
+function harvest(k) {
+  const p = plots[k];
+  coins += PLANTS[p.type].sell; delete plots[k]; stats.harvests++;
+  const [c, r] = k.split(',').map(Number);
+  pops.push({ x: islandX() + c * T + 2, y: islandY() + r * T, text: '+' + PLANTS[p.type].sell, life: 1.2 });
+  burst(islandX() + c * T + 6, islandY() + r * T + 4, 3);
+}
+// click / Use: plant, water, place things with the tool you picked
+function act() {
+  if (inside) return actInside();
+  if (nearMerchant() && !heroCell()) return msg('To talk to the merchant, ' + E_KEY() + '.');
+  const k = heroCell();
+  if (!k) return;
+  const [hc, hr] = k.split(',').map(Number);
+  if (tool === 'water' && plots[k] && plots[k].stage < 2 && !plots[k].watered)
+    for (let i = 0; i < 6; i++) drops.push({ x: islandX() + hc * T + 4 + Math.random() * 8, y: islandY() + hr * T + 2, v: 40 + Math.random() * 30, end: islandY() + hr * T + 13 });
+  use(k);
+}
+function use(k) {
+  const p = plots[k];
+  if (isPlant(p) && p.stage === 2 && tool !== 'shovel') return msg('This one is ready! ' + E_KEY()[0].toUpperCase() + E_KEY().slice(1) + ' to pick it and sell it.');
+  if (tool === 'water') { if (isPlant(p) && p.stage < 2) p.watered = true; }
+  else if (tool === 'shovel') { delete plots[k]; }
+  else if (p) return;
+  else if (tool === 'sprinkler') {
+    if (coins < SPRINKLER.cost) return msg(`A sprinkler costs ${SPRINKLER.cost} coins.`);
+    coins -= SPRINKLER.cost; plots[k] = { type: 'sprinkler' };
+    msg('Sprinkler placed! It waters the 8 squares around it.');
+  } else if (tool === 'decor') {
+    const d = DECOR[decorIdx];
+    if (coins < d.cost) return msg(`A ${d.name} costs ${d.cost} coins.`);
+    coins -= d.cost; stats.decorSpent += d.cost; plots[k] = { type: 'decor', item: d.id };
+  } else {
+    const P = PLANTS[seedType];
+    if (!(bag[seedType] > 0)) { const any = Object.keys(bag).find(id => bag[id] > 0); return msg(any ? `Out of ${P.name}. ${touchUI ? 'Tap Q' : 'Press Q'} for your next seed.` : 'Your seed bag is empty! Press 1 (or tap Seeds) to buy seeds in the shop.', 4); }
+    bag[seedType]--; seedLabel();
+    plots[k] = { type: seedType, stage: 0, prog: 0, watered: false };
+    if (!bag[seedType]) { const any = Object.keys(PLANTS).some(id => bag[id] > 0); msg(any ? `Out of ${P.name}! ${touchUI ? 'Tap Q' : 'Press Q'} for your next seed.` : `That was your last seed. Press 1 (or tap Seeds) to buy more.`, 4); }
+  }
+}
+let mouse = null;
+function toView(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * VW, (e.clientY - r.top) / r.height * VH]; }
+cv.addEventListener('pointerdown', e => { if (e.button === 0 && !paused) act(); });
+cv.addEventListener('pointermove', e => { mouse = toView(e); });
+cv.addEventListener('pointerleave', () => mouse = null);
+
+// Touch controls: hold an arrow to walk, tap Use to plant/water/sell
+document.querySelectorAll('.dpad button').forEach(b => {
+  const k = b.dataset.k;
+  const on = e => { e.preventDefault(); keys[k] = true; b.setPointerCapture?.(e.pointerId); };
+  const off = () => keys[k] = false;
+  b.addEventListener('pointerdown', on);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, off));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+const touchUI = matchMedia('(pointer:coarse)').matches;
+$('sleepbtn').onclick = trySleep;
+$('pclose').onclick = closePanel;
+$('use').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) act(); });
+$('ebtn').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) interact(); });
+$('qbtn').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) nextSeed(); });
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (k.startsWith('arrow') || k === ' ') e.preventDefault();
+  if (!$('slots').hidden) return;
+  if (!$('panel').hidden) { if (k === 'escape') closePanel(); return; }
+  if (cut) { if ((k === ' ' || k === 'enter') && !e.repeat) nextLine(); else if (k === 'escape') endCut(); return; }
+  if (paused) { if (k === 'escape') closeTut(); return; }
+  if (k === ' ' && !e.repeat) { if (e.target.tagName === 'BUTTON') e.target.blur(); act(); }
+  else if (k === 'e' && !e.repeat) interact();
+  else if (k === 'p') togglePlay();
+  else if (k === 'n') next();
+  else if (k === 'q' && !e.repeat) nextSeed();
+  else if (k === 'b') prev();
+  else if (k === 'm') document.body.classList.toggle('nomusic');
+  else if (k >= '1' && k <= '5') pick(TOOLS[+k - 1]);
+});
+
+function update(dt) {
+  t += dt; stats.time += dt;
+  if (sleepFade <= 0) { dayTime += dt / DAY_LEN; if (dayTime >= 1) { dayTime -= 1; dayNum++; } checkRestock(); }
+  if (sleepFade > 0) sleepFade -= dt;
+  if (house === 5 && coins >= 10000 && !stats.rich && !cut && !inside && $('panel').hidden && sleepFade <= 0) specialEnding('rich');
+  if (inside) {
+    const nb = !!bedHere();
+    if (nb && !nearBed) msg(isNight() ? (touchUI ? 'Tap Sleep to sleep until morning.' : 'Press E to sleep until morning.') : 'Your bed. Come back at night to sleep.', 3);
+    nearBed = nb;
+  }
+  { const show = inside && nearBed && isNight() && !sleepFade && touchUI; if ($('sleepbtn').hidden === show) $('sleepbtn').hidden = !show; }
+  if (false) {
+  }
+
+  let dx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
+  let dy = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
+  if (dx || dy) hero.target = null;
+  else if (hero.target) {
+    const tx = hero.target.x - hero.x, ty = hero.target.y - hero.y, d = Math.hypot(tx, ty);
+    if (d < 1.5) { hero.x = hero.target.x; hero.y = hero.target.y; hero.target = null; act(); }
+    else { dx = tx / d; dy = ty / d; }
+  }
+  hero.moving = !!(dx || dy);
+  if (hero.moving) {
+    const l = Math.hypot(dx, dy), sp = 55;
+    if (inside) {
+      const R = room();
+      hero.x = Math.max(R.x0 + 6, Math.min(R.x0 + R.w - 6, hero.x + dx / l * sp * dt));
+      hero.y = Math.max(R.floorTop + 10, Math.min(R.bottom, hero.y + dy / l * sp * dt));
+    } else {
+      hero.x = Math.max(3, Math.min(cols * T - 3, hero.x + dx / l * sp * dt));
+      hero.y = Math.max(8, Math.min(ROWS * T, hero.y + dy / l * sp * dt));
+    }
+    if (dx) hero.face = dx > 0 ? 1 : -1;
+    hero.walk += dt;
+  }
+  updatePets(dt); updateMarket(dt);
+  { const nm = nearMerchant();
+    if (nm && !wasNearMerchant && panelKind !== 'market') msg(touchUI ? 'Tap E to see the merchant\'s pets.' : 'Press E to see the merchant\'s pets.', 3);
+    wasNearMerchant = nm; }
+  // Doors: walk up into the house, walk down out of it
+  if (!inside && house > 0) {
+    const atDoor = hero.y <= 9 && Math.abs(hero.x - cols * T / 2) < 8;
+    if (atDoor && !nearDoor) msg(house > 1 ? 'Keep walking up to go inside your house!' : 'Keep walking up to go inside your tent!', 2.5);
+    nearDoor = atDoor;
+    if (atDoor && dy < 0 && hero.y <= 8.01) enterHouse();
+  } else if (inside) {
+    const R = room();
+    if (dy > 0 && hero.y >= R.bottom - .01 && Math.abs(hero.x - R.door) < 9) exitHouse();
+  }
+  for (const k in plots) {
+    const p = plots[k];
+    if (p.type === 'sprinkler') {
+      const [c, r] = k.split(',').map(Number);
+      for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
+        const q = plots[(c + dc) + ',' + (r + dr)];
+        if (isPlant(q) && q.stage < 2) q.watered = true;
+      }
+      continue;
+    }
+    if (!isPlant(p)) continue;
+    if (p.stage < 2 && (p.watered || PLANTS[p.type].dry) && (p.prog += dt) >= PLANTS[p.type].time) { p.prog = 0; p.stage++; p.watered = false; }
+  }
+  if (rainLeft > 0) {
+    rainLeft -= dt;
+    for (let i = 0; i < 3; i++) drops.push({ x: Math.random() * VW, y: -4, v: 150 + Math.random() * 60 });
+    if (rainLeft <= 0) { for (const k in plots) if (plots[k].stage < 2) plots[k].watered = true; msg('The rain watered all your plants!'); }
+  } else if ((nextRain -= dt) <= 0) { rainLeft = 6; nextRain = 120 + Math.random() * 120; msg("It's starting to rain..."); }
+  drops.forEach(d => d.y += d.v * dt); drops = drops.filter(d => d.y < (d.end || VH));
+  clouds.forEach(c => { c.x += c.v * dt; if (c.x > VW) c.x = -c.w; });
+  flies.forEach(f => f.x = (f.x + dt * 10) % (cols * T + 20));
+  pops.forEach(p => { p.y -= dt * 12; p.life -= dt; }); pops = pops.filter(p => p.life > 0);
+  if ((msgT -= dt) <= 0) $('msg').textContent = '';
+  if ((saveT += dt) > 5) { saveT = 0; save(); }
+  $('coins').textContent = 'Coins: ' + coins;
+  const nh = HOUSES[house + 1];
+  houseBtn.textContent = nh ? (house ? `Upgrade to ${nh.name} (${nh.cost})` : `Build a ${nh.name} (${nh.cost})`) : 'Mansion built!';
+  if (sparkle > 0) sparkle -= dt;
+  growBtn.textContent = cols >= MAX_COLS ? 'Island is max size' : `Grow island (${growCost()})`;
+}
+
+const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+function sprite(rows, x, bottom) {
+  const h = rows.length;
+  rows.forEach((line, j) => { for (let i = 0; i < line.length; i++) if (line[i] !== '.') px(x + i, bottom - h + j, 1, 1, PAL[line[i]]); });
+}
+const SKY = ['#9fd3ff', '#b3dcff', '#c8e6ff', '#dbeeff', '#efe6ff', '#ffe0ee'];   // changed by the theme
+function roofTri(cx, top, half, hgt, col) {
+  for (let i = 0; i < hgt; i++) { const hw = Math.round((i + 1) / hgt * half); px(cx - hw, top + i, hw * 2, 1, col); }
+}
+let lights = [];
+function win(x, y) { px(x - 1, y - 1, 6, 6, '#5d4037'); px(x, y, 4, 4, '#81d4fa'); px(x, y, 2, 2, '#e1f5fe'); lights.push(['win', x, y]); }
+function building(cx, base, w, h, wall, roof, roofH, wins, door) {
+  const l = Math.round(cx - w / 2);
+  roofTri(cx, base - h - roofH, w / 2 + 3, roofH, roof);
+  px(l, base - h, w, h, wall);
+  px(l, base - 1, w, 1, 'rgba(0,0,0,.2)');
+  wins.forEach(([x, y]) => win(Math.round(cx + x), base + y));
+  px(Math.round(cx - 3), base - 9, 6, 9, door); px(Math.round(cx + 1), base - 5, 1, 1, '#ffd54f');
+}
+function drawHouse(cx, base) {
+  cx = Math.round(cx); base = base - 1;
+  if (house === 0) {
+    px(cx - 1, base - 12, 2, 12, '#6d4c41');
+    px(cx - 9, base - 16, 18, 8, '#efebe9'); px(cx - 9, base - 9, 18, 1, '#a1887f');
+    px(cx - 6, base - 14, 12, 1, '#6d4c41'); px(cx - 6, base - 12, 8, 1, '#6d4c41');
+  } else if (house === 1) {
+    roofTri(cx, base - 16, 12, 16, '#e57373'); roofTri(cx, base - 16, 12, 2, '#c62828');
+    roofTri(cx, base - 8, 4, 8, '#5d2a2a');
+    px(cx, base - 21, 1, 6, '#6d4c41'); px(cx + 1, base - 21, 4, 3, '#ffd54f');
+  } else if (house === 2) {
+    building(cx, base, 24, 13, '#a1887f', '#6d4c41', 9, [[-9, -10], [5, -10]], '#5d4037');
+    for (let i = 0; i < 3; i++) px(cx - 12, base - 13 + i * 4 + 3, 24, 1, '#8d6e63');
+  } else if (house === 3) {
+    px(cx + 6, base - 32, 4, 10, '#8d6e63');
+    building(cx, base, 32, 16, '#ffe0b2', '#c62828', 11, [[-13, -12], [9, -12]], '#6d4c41');
+    px(cx - 16, base - 3, 32, 3, '#66bb6a');
+  } else if (house === 4) {
+    building(cx, base, 44, 26, '#d7ccc8', '#37474f', 12, [[-18, -22], [-9, -22], [5, -22], [14, -22], [-18, -12], [14, -12]], '#4e342e');
+    px(cx - 22, base - 14, 44, 1, '#a1887f');
+  } else {
+    building(cx - 24, base, 14, 34, '#fafafa', '#1565c0', 10, [[-2, -30], [-2, -20], [-2, -10]], '#fafafa');
+    building(cx + 24, base, 14, 34, '#fafafa', '#1565c0', 10, [[-2, -30], [-2, -20], [-2, -10]], '#fafafa');
+    building(cx, base, 36, 28, '#fafafa', '#1565c0', 12, [[-15, -24], [-6, -24], [3, -24], [12, -24], [-15, -14], [12, -14]], '#5d4037');
+    for (const x of [-9, -5, 4, 8]) px(cx + x, base - 12, 2, 12, '#cfd8dc');
+    px(cx, base - 54, 1, 14, '#6d4c41'); px(cx + 1, base - 54, 6, 4, '#ffd54f');
+  }
+  if (sparkle > 0) for (let i = 0; i < 8; i++) {
+    const a = t * 3 + i * .8, r = 14 + (2 - sparkle) * 14;
+    px(cx + Math.cos(a) * r, base - 16 + Math.sin(a) * r * .6, 2, 2, i % 2 ? '#fff59d' : '#ffffff');
+  }
+}
+// ---- Inside the house ----
+const ROOMS = [null,
+  { w: 120, h: 46, wall: '#ef9a9a', trim: '#c62828', floor: '#a1887f', plank: '#8d6e63' },
+  { w: 150, h: 56, wall: '#bcaaa4', trim: '#6d4c41', floor: '#a1887f', plank: '#8d6e63' },
+  { w: 190, h: 66, wall: '#fff3e0', trim: '#c62828', floor: '#bc8f6a', plank: '#a1754f' },
+  { w: 240, h: 76, wall: '#cfd8dc', trim: '#37474f', floor: '#a1887f', plank: '#8d6e63' },
+  { w: 300, h: 90, wall: '#fafafa', trim: '#1565c0', floor: '#eceff1', plank: '#cfd8dc' },
+];
+function room() {
+  const r = ROOMS[house], wallH = 34, x0 = Math.round((VW - r.w) / 2), y0 = Math.round((VH - wallH - r.h) / 2);
+  return { ...r, x0, y0, wallH, floorTop: y0 + wallH, bottom: y0 + wallH + r.h - 4, door: x0 + Math.round(r.w / 2) };
+}
+function enterHouse() {
+  outPos = { x: hero.x, y: hero.y }; inside = true; $('shop').hidden = false; drawShop();
+  if (!Object.keys(inner.floor).length && !Object.keys(inner.wall).length && !Object.keys(inner.rugs).length) setTimeout(() => msg('Your house is empty! Buy furniture from the orange shop bar, then click or tap Use to place it where you stand.', 7), 4000);
+  const R = room(); hero.x = R.door; hero.y = R.bottom - 2; resetPets();
+  msg(['', 'Cozy tent!', 'Welcome to your hut!', 'Welcome to your cottage!', 'Welcome to your big house!', 'Welcome to your mansion!'][house] + ' Walk out the door at the bottom to leave.', 4);
+}
+function exitHouse() {
+  inside = false; $('shop').hidden = true; hero.x = outPos ? outPos.x : cols * T / 2; hero.y = 14; nearDoor = true; resetPets();
+}
+const F = {
+  bag: (x, y) => { px(x, y, 20, 7, '#2e7d32'); px(x, y, 6, 7, '#66bb6a'); px(x + 1, y + 1, 4, 4, '#fafafa'); },
+  lantern: (x, y) => { ctx.globalAlpha = .2 + .05 * Math.sin(t * 6); px(x - 6, y - 6, 16, 14, '#fff59d'); ctx.globalAlpha = 1; px(x, y, 4, 5, '#ffd54f'); px(x, y - 1, 4, 1, '#37474f'); },
+  crate: (x, y) => { px(x, y, 10, 8, '#a1887f'); px(x, y + 3, 10, 1, '#6d4c41'); px(x + 4, y, 1, 8, '#6d4c41'); },
+  bed: (x, y, c = '#1e88e5', w = 16) => { px(x, y, w, 22, '#6d4c41'); px(x + 1, y + 1, w - 2, 5, '#fafafa'); px(x + 1, y + 7, w - 2, 14, c); px(x + 1, y + 7, w - 2, 1, '#00000033'); },
+  table: (x, y) => { px(x, y, 18, 8, '#8d6e63'); px(x, y + 8, 2, 4, '#6d4c41'); px(x + 16, y + 8, 2, 4, '#6d4c41'); px(x + 6, y + 2, 4, 3, '#fafafa'); },
+  stool: (x, y) => { px(x, y, 6, 3, '#8d6e63'); px(x + 1, y + 3, 1, 3, '#6d4c41'); px(x + 4, y + 3, 1, 3, '#6d4c41'); },
+  rug: (x, y, c = '#7e57c2', w = 30, h = 16) => { px(x, y, w, h, c); px(x + 2, y + 2, w - 4, h - 4, '#00000022'); px(x + 4, y + 4, w - 8, h - 8, c); },
+  win: (x, y) => { const n = darkness(); px(x - 1, y - 1, 14, 12, '#6d4c41'); px(x, y, 12, 10, mix('#81d4fa', '#1a237e', n)); if (n > .5) { px(x + 3, y + 2, 1, 1, '#fff'); px(x + 9, y + 7, 1, 1, '#fff'); } px(x + 6, y, 1, 10, '#6d4c41'); px(x, y + 5, 12, 1, '#6d4c41'); if (n < .5) px(x + 1, y + 1, 3, 2, '#e1f5fe'); },
+  fire: (x, y) => { px(x, y, 22, 20, '#9e9e9e'); px(x + 4, y + 6, 14, 14, '#212121'); const f = Math.sin(t * 9) > 0 ? 1 : 0; px(x + 7, y + 13 - f, 8, 6 + f, '#ff7043'); px(x + 9, y + 15 - f, 4, 4, '#ffd54f'); px(x - 2, y, 26, 3, '#757575'); },
+  shelf: (x, y) => { px(x, y, 16, 24, '#6d4c41'); ['#e53935', '#1e88e5', '#43a047', '#fdd835'].forEach((c, i) => { px(x + 2 + i * 3, y + 3, 2, 6, c); px(x + 3 + i * 3, y + 13, 2, 6, ['#8e24aa', '#fb8c00', '#00acc1', '#e53935'][i]); }); px(x, y + 10, 16, 1, '#4e342e'); px(x, y + 20, 16, 1, '#4e342e'); },
+  plant: (x, y) => sprite(DECOR[0].art, x + 2, y + 10),
+  sofa: (x, y, c = '#c62828') => { px(x, y, 30, 6, c); px(x, y + 6, 30, 6, c); px(x + 2, y + 6, 26, 3, '#ffffff22'); px(x - 2, y + 3, 3, 9, c); px(x + 29, y + 3, 3, 9, c); },
+  tv: (x, y) => { px(x, y, 24, 14, '#212121'); px(x + 2, y + 2, 20, 10, ['#42a5f5', '#66bb6a', '#ab47bc'][Math.floor(t) % 3]); px(x + 10, y + 14, 4, 4, '#424242'); },
+  kitchen: (x, y) => { px(x, y, 34, 12, '#90a4ae'); px(x, y, 34, 2, '#eceff1'); px(x + 4, y + 4, 8, 6, '#78909c'); px(x + 22, y + 4, 8, 6, '#78909c'); px(x + 14, y - 4, 6, 4, '#b0bec5'); },
+  chand: (x, y) => { px(x, y, 1, 6, '#ffca28'); px(x - 8, y + 6, 17, 2, '#ffca28'); [-8, -2, 4, 8].forEach(d => px(x + d, y + 4 + (Math.sin(t * 4 + d) > .7 ? 0 : 1), 1, 2, '#fff59d')); },
+  piano: (x, y) => { px(x, y, 26, 12, '#212121'); px(x + 2, y + 2, 22, 3, '#fafafa'); for (let i = 0; i < 7; i++) px(x + 3 + i * 3, y + 2, 1, 2, '#212121'); px(x + 2, y + 12, 2, 4, '#212121'); px(x + 22, y + 12, 2, 4, '#212121'); },
+  art: (x, y) => { px(x, y, 20, 14, '#ffca28'); px(x + 2, y + 2, 16, 10, '#4fc3f7'); px(x + 2, y + 8, 16, 4, '#66bb6a'); px(x + 12, y + 3, 3, 3, '#fff59d'); },
+  statue: (x, y) => sprite(DECOR[5].art, x + 2, y + 10),
+  lamp: (x, y) => { px(x + 2, y - 4, 8, 5, '#fff176'); px(x + 3, y - 5, 6, 1, '#f9a825'); px(x + 5, y + 1, 2, 9, '#5d4037'); px(x + 3, y + 10, 6, 2, '#5d4037'); },
+  bigbed: (x, y) => { px(x - 2, y - 2, 26, 4, '#ffca28'); px(x, y, 22, 22, '#6d4c41'); px(x + 1, y + 1, 9, 5, '#fafafa'); px(x + 12, y + 1, 9, 5, '#fafafa'); px(x + 1, y + 7, 20, 14, '#8e24aa'); px(x + 1, y + 7, 20, 1, '#ffca28'); },
+};
+// ---- Furniture shop ---- [id, name, cost, house level needed, 'floor' or 'wall', light?]
+const SHOP = [
+  ['bed', 'Bed', 40, 1, 'floor'], ['bag', 'Sleeping bag', 10, 1, 'floor'], ['crate', 'Box', 5, 1, 'floor'], ['lantern', 'Lantern', 15, 1, 'floor', 1], ['table', 'Table', 30, 2, 'floor'], ['stool', 'Stool', 10, 2, 'floor'], ['rug', 'Rug', 25, 2, 'floor'],
+  ['plant', 'House plant', 15, 2, 'floor'], ['lamp', 'Floor lamp', 35, 2, 'floor', 1], ['win', 'Window', 40, 2, 'wall'],
+  ['shelf', 'Bookshelf', 50, 3, 'wall'], ['fire', 'Fireplace', 150, 3, 'wall', 1], ['sofa', 'Sofa', 120, 3, 'floor'],
+  ['kitchen', 'Kitchen', 200, 4, 'floor'], ['tv', 'TV', 250, 4, 'floor'],
+  ['bigbed', 'Royal bed', 400, 5, 'floor'], ['piano', 'Piano', 600, 5, 'floor'], ['statue', 'Gold statue', 500, 5, 'floor'],
+  ['art', 'Painting', 300, 5, 'wall'], ['chand', 'Chandelier', 800, 5, 'wall', 1],
+];
+const ITEM = Object.fromEntries(SHOP.map(([id, name, cost, lvl, place, light]) => [id, { id, name, cost, lvl, place, light }]));
+const WALL_Y = { win: 8, shelf: 5, fire: 11, art: 6, chand: 0 };
+// how many wall squares each wall item covers, and its picture size for the shadow [w, h, dx]
+const WALL_W = { fire: 2, shelf: 2, art: 2 };
+const WALL_BOX = { win: [14, 12, -1], shelf: [16, 24, 0], fire: [26, 20, -2], art: [20, 14, 0] };
+const wallW = id => WALL_W[id] || 1;
+function wallAt(c) { for (const k in inner.wall) if (c >= +k && c < +k + wallW(inner.wall[k])) return k; return null; }
+const GC = 12;
+function grid() {
+  const R = room(), nc = Math.floor(R.w / GC), nr = Math.floor((R.h - 6) / GC);
+  return { R, nc, nr, gx: R.x0 + Math.floor((R.w - nc * GC) / 2), gy: R.floorTop + 2 };
+}
+function innerCell() {
+  const G = grid(), c = Math.floor((hero.x - G.gx) / GC), r = Math.floor((hero.y - 1 - G.gy) / GC);
+  return c >= 0 && c < G.nc && r >= 0 && r < G.nr ? c + ',' + r : null;
+}
+// How many grid squares each floor item covers [wide, tall]. Rugs can go under other things.
+const SIZE = { bed: [2, 2], bigbed: [2, 2], bag: [2, 1], sofa: [3, 1], kitchen: [3, 1], tv: [2, 2], piano: [3, 2], table: [2, 1], rug: [3, 2] };
+const sizeOf = id => SIZE[id] || [1, 1];
+// Which placed floor item covers square (c, r)? Prefers furniture over rugs.
+// Rugs live in their own list (inner.rugs) so furniture can sit on top of them.
+function findIn(dict, c, r) {
+  for (const k in dict) {
+    const [kc, kr] = k.split(',').map(Number), [w, h] = sizeOf(dict[k]);
+    if (c >= kc && c < kc + w && r >= kr && r < kr + h) return k;
+  }
+  return null;
+}
+function itemAt(c, r, rugs = true) { return findIn(inner.floor, c, r) || (rugs && findIn(inner.rugs, c, r) ? 'rug:' + findIn(inner.rugs, c, r) : null); }
+function bedHere() {
+  const k = innerCell(); if (!k) return null;
+  const [c, r] = k.split(',').map(Number), bk = itemAt(c, r, false);
+  return bk && BEDS.includes(inner.floor[bk]) ? bk : null;
+}
+function trySleep() {
+  if (!inside || !bedHere()) return msg('Stand on your bed to sleep.');
+  return isNight() ? sleep() : msg('You can only sleep at night (after 7 PM).');
+}
+function pickUpAt(c, r) {
+  const fk = itemAt(c, r), rk = fk && fk.startsWith('rug:') && fk.slice(4);
+  const wk = wallAt(c), id = rk ? 'rug' : fk ? inner.floor[fk] : wk && inner.wall[wk];
+  if (!id) return false;
+  if (rk) delete inner.rugs[rk]; else if (fk) delete inner.floor[fk]; else delete inner.wall[wk];
+  coins += ITEM[id].cost; msg(`Picked up the ${ITEM[id].name}. You got your ${ITEM[id].cost} coins back, so you can place it somewhere else.`);
+  save(); return true;
+}
+function actInside() {
+  const k = innerCell(); if (!k) return;
+  const [c, r] = k.split(',').map(Number), col = String(c), sel = ITEM[shopItem];
+  if (shopItem === 'pickup') return pickUpAt(c, r) || msg('Nothing to pick up here. Stand on an item (or under a wall item).');
+  if (!sel) return msg('Pick something from the furniture shop at the top first.');
+  if (sel.place === 'wall') {
+    const ww = wallW(sel.id);
+    if (c + ww > grid().nc) return msg(`No room on the wall for the ${sel.name} here. Try further left.`);
+    for (let x = c; x < c + ww; x++) if (wallAt(x)) return msg('There is already something on the wall here. Use "Pick up" to move it.');
+  } else {
+    const [w, h] = sizeOf(sel.id), G = grid();
+    if (c + w > G.nc || r + h > G.nr) return msg(`No room for the ${sel.name} here. Try further up or to the left.`);
+    for (let x = c; x < c + w; x++) for (let y = r; y < r + h; y++) {
+      if (sel.id === 'rug' ? findIn(inner.rugs, x, y) : findIn(inner.floor, x, y)) return msg('Something is already here. Use "Pick up" to move it.');
+    }
+  }
+  if (coins < sel.cost) return msg(`A ${sel.name} costs ${sel.cost} coins.`);
+  coins -= sel.cost;
+  if (sel.place === 'wall') inner.wall[col] = sel.id; else if (sel.id === 'rug') inner.rugs[k] = 'rug'; else inner.floor[k] = sel.id;
+  save();
+}
+function drawShop() {
+  const el = $('shop'); el.innerHTML = '';
+  const open = document.createElement('button'); open.textContent = 'Furniture shop';
+  open.classList.toggle('on', shopItem !== 'pickup'); open.onclick = () => openPanel('furn', furnPanel);
+  const pu = document.createElement('button'); pu.textContent = 'Pick up'; pu.classList.toggle('on', shopItem === 'pickup');
+  pu.onclick = () => { shopItem = 'pickup'; drawShop(); };
+  const lab = document.createElement('span');
+  lab.textContent = shopItem === 'pickup' ? 'Picking up: stand on an item and click' : `Placing: ${ITEM[shopItem].name} (${ITEM[shopItem].cost})`;
+  el.append(open, pu, lab);
+}
+function furnPanel() {
+  const ok = SHOP.filter(i => i[3] <= house), no = SHOP.filter(i => i[3] > house);
+  return { title: 'Furniture shop', note: `You have ${coins} coins. Pick something, then click (or tap Use) where you stand to place it.`,
+    items: [...ok, ...no].map(([id, name, cost, lvl, place]) => ({
+      icon: () => F[id](id === 'chand' ? 18 : 6, id === 'chand' ? 2 : place === 'wall' ? 4 : 6), name,
+      info: lvl <= house ? `${cost} coins` + (place === 'wall' ? ' · goes on the wall' : '') : `Needs a ${HOUSES[lvl].name}`, btn: lvl > house ? 'Locked' : id === shopItem ? 'Picked' : 'Pick', lock: lvl > house, off: lvl > house, on: id === shopItem,
+      click: () => { shopItem = id; drawShop(); closePanel(); if (ITEM[id].place === 'wall') msg('Wall items go on the wall above where you stand.'); } })) };
+}
+function drawInside() {
+  px(0, 0, VW, VH, '#1d1838');
+  const R = room();
+  px(R.x0 - 3, R.y0 - 3, R.w + 6, R.wallH + R.h + 6, R.trim);
+  px(R.x0, R.y0, R.w, R.wallH, R.wall);
+  px(R.x0, R.floorTop - 3, R.w, 3, R.trim);
+  if (house === 5) for (let y = 0; y < R.h; y += 8) for (let x = 0; x < R.w; x += 8) px(R.x0 + x, R.floorTop + y, Math.min(8, R.w - x), Math.min(8, R.h - y), (x + y) % 16 ? R.floor : R.plank);
+  else { px(R.x0, R.floorTop, R.w, R.h, R.floor); for (let y = 5; y < R.h; y += 6) px(R.x0, R.floorTop + y, R.w, 1, R.plank); }
+  // door mat at the bottom = the way out
+  px(R.door - 9, R.floorTop + R.h - 2, 18, 5, '#3e2723'); px(R.door - 7, R.floorTop + R.h - 6, 14, 4, '#8d6e63');
+  const G = grid(), lit = [];
+  // wall items: windows first, then wider things on top so nothing gets cut off
+  Object.keys(inner.wall).sort((a, b) => wallW(inner.wall[a]) - wallW(inner.wall[b])).forEach(c => {
+    const id = inner.wall[c], x = G.gx + c * GC, y = R.y0 + WALL_Y[id]; if (+c >= G.nc) return;
+    const bx = WALL_BOX[id]; if (bx) px(x + bx[2] + 2, y + 2, bx[0], bx[1], 'rgba(40,20,30,.12)');   // drop shadow on the wall
+    F[id](id === 'chand' ? x + 6 : x, y);
+    if (id === 'fire') lit.push([x + 11, y + 15, 46, [255, 140, 60]]);
+    else if (id === 'chand') lit.push([x + 6, y + 8, 60, [255, 225, 150]]);
+  });
+  for (const k in inner.rugs) { const [c, r] = k.split(',').map(Number); if (c < G.nc && r < G.nr) F.rug(G.gx + c * GC, G.gy + r * GC); }
+  Object.keys(inner.floor).sort((a, b) => a.split(',')[1] - b.split(',')[1]).forEach(k => {
+    const [c, r] = k.split(',').map(Number), id = inner.floor[k], x = G.gx + c * GC, y = G.gy + r * GC;
+    if (c >= G.nc || r >= G.nr) return;
+    const [sw, sh] = sizeOf(id); softShadow(x + sw * GC / 2 - 1, y + sh * GC - 1, sw * GC - 2, 3);
+    F[id](x, y);
+    if (id === 'lamp') lit.push([x + 6, y - 2, 36, [255, 230, 150]]); else if (id === 'lantern') lit.push([x + 2, y + 3, 26, [255, 200, 110]]);
+  });
+  const k = innerCell();
+  if (k) {
+    const [c, r] = k.split(',').map(Number); ctx.strokeStyle = 'rgba(255,245,157,.9)'; ctx.lineWidth = 1;
+    if (ITEM[shopItem] && ITEM[shopItem].place === 'wall') ctx.strokeRect(G.gx + c * GC + .5, R.y0 + 2.5, GC - 1, R.wallH - 6);
+    else ctx.strokeRect(G.gx + c * GC + .5, G.gy + r * GC + .5, GC - 1, GC - 1);
+  }
+  pets.filter(id => id !== activePet).forEach((id, i) => {
+    const art = PETS[id].art, x = R.x0 + 8 + (i % 6) * 14, y = R.bottom - 2 - Math.floor(i / 6) * 12;
+    softShadow(x + art[0].length / 2, y, art[0].length, 2);
+    sprite(art, x, y - (Math.floor(t * 2 + i) % 4 === 0 ? 1 : 0));
+    if (isNight()) { ctx.font = '8px VT323, monospace'; ctx.fillStyle = '#e1f5fe'; ctx.fillText('z', x + art[0].length, y - art.length - 1); }
+  });
+  drawPets(0, 0);
+  drawHero(hero.x, hero.y);
+  const dk = darkness();
+  if (dk > 0) nightLight(dk * .68, [18, 12, 44], lit, 0, [R.x0, R.y0, R.w, R.wallH + R.h]);
+  drawOverlays();
+}
+function drawHero(x, y) {
+  const frame = hero.moving ? HERO[Math.floor(hero.walk * 8) % 2] : HERO[0];
+  const hx = Math.round(x - 4), hy = Math.round(y);
+  softShadow(hx + 4, hy, 8, 2);
+  frame.forEach((line, j) => { for (let i = 0; i < 8; i++) { const ch = line[hero.face > 0 ? i : 7 - i]; if (ch !== '.') px(hx + i, hy - 10 + j - (hero.moving && Math.floor(hero.walk * 8) % 2 ? 1 : 0), 1, 1, PAL[ch]); } });
+  if (inside) return;
+  if (tool === 'water') { px(hx + (hero.face > 0 ? 8 : -3), hy - 5, 3, 2, '#90a4ae'); }
+  else if (tool === 'shovel') { px(hx + (hero.face > 0 ? 8 : -1), hy - 7, 1, 5, '#8d6e63'); px(hx + (hero.face > 0 ? 7 : -2), hy - 2, 3, 2, '#b0bec5'); }
+}
+function draw() {
+  if (cut && cut.fx === 'moon') return drawDream(rt - cut.t0);
+  if (inside) return drawInside();
+  const band = VH / SKY.length;
+  lights = [];
+  const dk = darkness(), ss = sunset(), hr = hourNow();
+  SKY.forEach((c, i) => px(0, i * band, VW, band + 1, mix(mix(c, DUSK_SKY[i], ss * (1 - dk * .6)), NIGHT_SKY[i], dk)));
+  if (dk > .2) { ctx.globalAlpha = (dk - .2) / .8; STARS.forEach((st, i) => { if (Math.sin(t * 2 + i) > -.6) px(st.x, st.y, st.s, st.s, '#ffffff'); }); ctx.globalAlpha = 1; }
+  if (hr >= 6 && hr < 19.5) {   // sun crosses the sky
+    const k = (hr - 6) / 13.5, sx = 10 + k * 300, sy = 70 - Math.sin(k * Math.PI) * 60;
+    px(sx - 5, sy - 5, 10, 10, ss > .3 ? '#ffb74d' : '#fff176'); px(sx - 3, sy - 7, 6, 14, ss > .3 ? '#ffb74d' : '#fff176'); px(sx - 7, sy - 3, 14, 6, ss > .3 ? '#ffb74d' : '#fff176');
+  } else {                      // moon
+    const k = ((hr - 19.5 + 24) % 24) / 10.5, mx = 10 + k * 300, my = 70 - Math.sin(k * Math.PI) * 58;
+    px(mx - 5, my - 5, 10, 10, '#eceff1'); px(mx - 3, my - 7, 6, 14, '#eceff1'); px(mx - 7, my - 3, 14, 6, '#eceff1'); px(mx - 1, my - 3, 3, 3, '#cfd8dc');
+  }
+  ctx.globalAlpha = .85;
+  const cc = mix(TH.cloud, '#3f4a7a', dk * .85);
+  clouds.forEach(c => {   // round puffy clouds
+    px(c.x + 2, c.y + 4, c.w - 4, 4, cc); px(c.x, c.y + 5, c.w, 2, cc);
+    px(c.x + 4, c.y + 1, 8, 3, cc); px(c.x + 5, c.y, 6, 1, cc);
+    if (c.w > 22) { px(c.x + 12, c.y + 2, c.w - 18, 2, cc); px(c.x + 13, c.y + 1, c.w - 20, 1, cc); }
+  });
+  ctx.globalAlpha = 1;
+
+  const ox = islandX(), oy = islandY(), w = cols * T, h = ROWS * T;
+  for (let c = -1; c <= cols; c++) {
+    const edge = 1 - Math.abs((c + .5) / cols - .5) * 1.5;
+    const depth = Math.floor((12 + Math.abs(c * 7919 + 13) % 9) * Math.max(edge, .15) * 2);
+    px(ox + c * T, oy + h, T, depth, TH.cliff[0]);
+    px(ox + c * T + 2, oy + h + depth, T - 4, 6, TH.cliff[1]);
+    px(ox + c * T + 5, oy + h + depth + 6, T - 10, 4, TH.cliff[2]);
+    if (TH.dot && (c * 7 + 3) % 4 === 0) px(ox + c * T + 6, oy + h + 3 + c % 3, 2, 2, TH.dot);
+  }
+  px(ox - T + 1, oy - 3, w + 2 * T - 2, h + 6, TH.grass[0]); px(ox - T, oy - 2, w + 2 * T, h + 4, TH.grass[0]);
+  px(ox - T + 2, oy - 1, w + 2 * T - 4, h + 2, TH.grass[1]);
+  px(ox - T, oy + h + 3, w + 2 * T, 3, TH.rim);
+  drawHouse(ox + w / 2, oy);
+
+  for (let c = 0; c < cols; c++) for (let r = 0; r < ROWS; r++) {
+    const x = ox + c * T, y = oy + r * T, p = plots[c + ',' + r];
+    if (isPlant(p)) {
+      const sc = p.watered || p.stage === 2 ? TH.soil[0] : TH.soil[1];
+      if (TH.round) { px(x + 2, y + 1, T - 4, T - 2, sc); px(x + 1, y + 2, T - 2, T - 4, sc); } else px(x + 1, y + 1, T - 2, T - 2, sc);
+      px(x + 3, y + 5, T - 6, 1, TH.soil[2]); px(x + 3, y + 10, T - 6, 1, TH.soil[2]);
+    } else {
+      const k = (c * 31 + r * 17) % 5;
+      px(x + 3 + k, y + 6 + k % 3, 1, 2, TH.tuft); px(x + 10 - k, y + 11 - k % 2, 1, 2, TH.tuft);
+      if (TH.flower && (c * 13 + r * 7) % 9 === 0) { px(x + 7, y + 7, 1, 1, '#ffb3c7'); px(x + 6, y + 8, 3, 1, '#ffb3c7'); px(x + 7, y + 9, 1, 1, '#ffb3c7'); px(x + 7, y + 8, 1, 1, '#fff59d'); }
+    }
+  }
+  for (const key in plots) {
+    const p = plots[key], [c, r] = key.split(',').map(Number);
+    if (!isPlant(p)) {
+      const art = p.type === 'sprinkler' ? SPRINKLER.art : decorOf(p).art;
+      const bx = ox + c * T + Math.floor((T - art[0].length) / 2), bb = oy + r * T + T - 3;
+      softShadow(bx + art[0].length / 2, bb, art[0].length + 2, 2);
+      sprite(art, bx, bb);
+      if (p.type === 'sprinkler') for (let i = 0; i < 6; i++) {
+        const a = t * 4 + i * Math.PI / 3, rr = 4 + (t * 12 + i * 3) % 9;
+        px(bx + 3 + Math.cos(a) * rr, bb - 5 + Math.sin(a) * rr * .6, 1, 1, '#4fc3f7');
+      }
+      if (p.item === 'lamp') lights.push(['lamp', bx, bb]);
+      continue;
+    }
+    const x = ox + c * T + 4, bottom = oy + r * T + T - 2;
+    const art = [SPROUT, YOUNG, PLANTS[p.type].art][p.stage];
+    const bob = p.stage === 2 ? Math.round(Math.sin(rt * 4 + c + r) * .6 - .4) : 0;   // ripe plants do a little happy bounce
+    sprite(art, x, bottom + bob);
+    if (p.stage === 2) heartPx(x + 1, bottom - art.length - 6 + Math.round(Math.sin(rt * 3 + c) * 1.5), TH.heart[0]);
+    if (PLANTS[p.type].magic && p.stage === 2) lights.push(['lamp', x - 2, bottom + 2]);
+    if (p.stage === 2 || PLANTS[p.type].dry) {} else if (!p.watered && t % 1 < .6) { px(x + 9, bottom - 10, 2, 3, '#29b6f6'); px(x + 9, bottom - 11, 1, 1, '#81d4fa'); }
+  }
+  const box = (k, col) => { if (!k) return; const [c, r] = k.split(',').map(Number); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(ox + c * T + .5, oy + r * T + .5, T - 1, T - 1); };
+  box(heroCell(), 'rgba(255,245,157,.95)');
+  if (cut) {
+    const dx = Math.round(ox + hero.x - 16), dy = Math.round(oy + hero.y);
+    softShadow(dx + 4, dy, 8, 2);
+    DAD.forEach((line, j) => { for (let i = 0; i < 8; i++) if (line[i] !== '.') px(dx + i, dy - 13 + j, 1, 1, PAL[line[i]]); });
+    if (cut.fx) drawEndFx(cut.fx, ox, oy, rt - cut.t0);
+  }
+  // gardener and pets
+  drawMarket(ox, oy);
+  drawPets(ox, oy);
+  drawHero(ox + hero.x, oy + hero.y);
+  const flap = t * 8 % 2 < 1 ? 1 : 0;
+  flies.forEach((f, i) => {
+    const fx = ox + f.x - 8, fy = oy - 10 + Math.round(Math.sin(t * 1.7 + f.x * .1 + i) * 8);
+    px(fx, fy, 1, 1, '#37474f'); px(fx - 1, fy - flap, 1, 1 + flap, f.c); px(fx + 1, fy - flap, 1, 1 + flap, f.c);
+  });
+  ctx.fillStyle = 'rgba(160,205,255,.8)';
+  drops.forEach(d => ctx.fillRect(Math.round(d.x), Math.round(d.y), 1, 3));
+  // night: darken the island, then light up windows and lamps
+  if (dk > 0) {
+    // soft round light from windows, lamps and glowing flowers
+    nightLight(dk * TH.tint[3] * 1.25, TH.tint, lights.map(([kind, x, y]) => kind === 'win' ? [x + 2, y + 2, 14, [255, 220, 130]] : [x + 4, y - 7, 26, [255, 240, 160]]), oy - 70);
+    lights.forEach(([kind, x, y]) => { ctx.globalAlpha = dk; if (kind === 'win') px(x, y, 4, 4, '#ffe082'); else px(x + 2, y - 8, 4, 2, '#fff176'); ctx.globalAlpha = 1; });
+  }
+  drawOverlays();
+}
+// ---- The secret dream on the moon ----
+const MOON_BUNNY = ['.x...x..', '.wp..wp.', '.ww.ww..', '.wwwww..', 'wwewwew.', 'wwwpwww.', '.wwwww..', 'wwwwwwww', 'wwwwwwww', '.w....w.'];
+function drawDream(e) {
+  const SK = ['#1c1640', '#251d52', '#302664', '#3d3078', '#4b3a8a', '#5a469a'];
+  SK.forEach((c, i) => px(0, i * 30, VW, 31, c));
+  STARS.forEach((st, i) => { if (Math.sin(e * 2.5 + i) > -.4) px(st.x, st.y, st.s, st.s, i % 4 ? '#fff' : '#ffd6e8'); });
+  ctx.fillStyle = '#fff6d6'; ctx.beginPath(); ctx.arc(VW / 2, 225, 120, 0, Math.PI * 2); ctx.fill();   // the moon
+  [[120, 125, 10], [190, 140, 7], [150, 160, 5], [215, 118, 4]].forEach(([x, y, r]) => { ctx.fillStyle = '#efe2b8'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); });
+  for (let i = 0; i < 4; i++) sprite(['..G.G..', '.GgGgG.', '..ooo..', '..ooo..', '...o...'], 100 + i * 34, 128 + (i % 2) * 6);   // moon carrots
+  const hop = Math.round(Math.abs(Math.sin(e * 4)) * 4);
+  bigSprite(MOON_BUNNY, 176, 102 - hop, 2, false);
+  const fl = Math.round(Math.sin(e * 2) * 3);   // you, floating in your dream
+  HERO[0].forEach((l, j) => { for (let i = 0; i < 8; i++) if (l[i] !== '.') px(130 + i * 2, 86 + fl + j * 2, 2, 2, PAL[l[i]]); });
+  if (Math.random() < .08) burst(165, 96, 1, ['#ffb3c7', '#fff59d', '#c7b8ff']);
+  ctx.font = '12px VT323, monospace'; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText('z z z', 20, 20 + Math.sin(e) * 3);
+}
+// ---- Each ending's own little scene ----
+function bigSprite(art, x, y, sc, flip) { const w = art[0].length; art.forEach((l, j) => { for (let i = 0; i < w; i++) { const ch = l[flip ? w - 1 - i : i]; if (ch !== '.') px(Math.round(x + i * sc), Math.round(y + j * sc), sc, sc, PAL[ch]); } }); }
+function drawEndFx(fx, ox, oy, e) {
+  const cx = ox + hero.x, cy = oy + hero.y;
+  if (fx === 'dragon') {   // the baby dragon loops around the sky leaving hearts
+    const a = e * 1.2, dx = VW / 2 + Math.cos(a) * 110, dy = 50 + Math.sin(a * 2) * 22;
+    bigSprite(PETS.dragon.art, dx - 11, dy - 6 + Math.round(Math.sin(e * 10)), 2, Math.sin(a) > 0);
+    if (Math.random() < .25) hearts.push({ x: dx, y: dy + 4, vx: 0, vy: 6, life: 1.4, c: ['#b39ddb', '#ff7aa8', '#fff176'][Math.random() * 3 | 0] });
+  } else if (fx === 'stars') {   // dreamy night with twinkling and shooting stars
+    ctx.fillStyle = 'rgba(40,30,90,.5)'; ctx.fillRect(0, 0, VW, VH);
+    STARS.forEach((st, i) => { if (Math.sin(e * 3 + i) > -.3) px(st.x, st.y, st.s, st.s, i % 3 ? '#fff' : '#fff59d'); });
+    const sx = (e * 90) % (VW + 80) - 40; px(sx, 20 + sx * .15, 3, 1, '#fff'); px(sx - 6, 20 + (sx - 6) * .15, 5, 1, 'rgba(255,255,255,.5)');
+    for (const k in plots) if (plots[k].type === 'starflower') { const [c, r] = k.split(',').map(Number); ctx.globalAlpha = .25 + .1 * Math.sin(e * 4 + c); px(ox + c * T + 2, oy + r * T - 2, T - 4, T, '#fff59d'); px(ox + c * T, oy + r * T + 1, T, T - 6, '#fff59d'); ctx.globalAlpha = 1; }
+  } else if (fx === 'pets') {   // every pet comes out to say hi
+    pets.forEach((id, i) => { const art = PETS[id].art, side = i % 2 ? 1 : -1, n = Math.floor(i / 2) + 1;
+      const x = cx + side * (6 + n * 13) - (side < 0 ? 16 : 0), hop = Math.round(Math.abs(Math.sin(e * 6 + i)) * 3);
+      sprite(art, Math.round(x - art[0].length / 2), Math.round(cy) - hop);
+      if (Math.floor(e * 1.5 + i) % 3 === 0) heartPx(x - 2, cy - art.length - 7 - hop, '#ff7aa8'); });
+  } else if (fx === 'cosy') {   // warm glow and a chimney puffing heart smoke
+    ctx.fillStyle = 'rgba(255,190,120,.18)'; ctx.fillRect(0, 0, VW, VH);
+    for (let i = 0; i < 4; i++) { const k = (e * .5 + i / 4) % 1; ctx.globalAlpha = 1 - k; heartPx(ox + cols * T / 2 + 10 + Math.sin(k * 6 + i) * 4, oy - 40 - k * 50, i % 2 ? '#ffb3c7' : '#fff'); ctx.globalAlpha = 1; }
+  } else if (fx === 'rainbow') {   // a pastel rainbow over the island
+    const R = ['#ff9aa2', '#ffcf9e', '#fff3a3', '#b5ead7', '#a0d8ff', '#c7b8ff'], grow = Math.min(1, e / 2);
+    ctx.lineWidth = 3; R.forEach((c, i) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(VW / 2, oy + 24, 62 - i * 3, Math.PI, Math.PI + Math.PI * grow); ctx.stroke(); });
+    Object.keys(PLANTS).forEach((id, i, a) => { const ang = Math.PI + Math.PI * (i + .5) / a.length; if ((i + .5) / a.length <= grow) sprite(PLANTS[id].art, Math.round(VW / 2 + Math.cos(ang) * 68 - 4), Math.round(oy + 28 + Math.sin(ang) * 66 + Math.sin(e * 4 + i))); });
+  } else if (fx === 'coins' || fx === 'veggies' || fx === 'confetti') {   // things rain from the sky
+    for (let i = 0; i < 26; i++) { const x = (i * 53 + 17) % VW, y = ((e * (30 + i % 5 * 8) + i * 37) % (VH + 20)) - 10;
+      if (fx === 'coins') { px(x, y, 4, 4, '#ffc94d'); px(x + 1, y + 1, 1, 2, '#fff3a3'); }
+      else if (fx === 'confetti') px(x, y, 2, 3, ['#ff9aa2', '#a0d8ff', '#fff3a3', '#b5ead7', '#c7b8ff'][i % 5]);
+      else { const ids = Object.keys(PLANTS); sprite(PLANTS[ids[i % ids.length]].art, x, y); } }
+  } else if (fx === 'hearts') {
+    if (Math.random() < .12) burst(cx - 10, cy - 14, 1); if (Math.random() < .12) burst(cx + 2, cy - 14, 1);
+  }
+}
+function drawOverlays() {
+  ctx.font = '16px VT323, monospace'; ctx.fillStyle = TH.pop;
+  pops.forEach(p => ctx.fillText(p.text, Math.round(p.x), Math.round(p.y)));
+  // clock
+  ctx.font = '12px VT323, monospace';
+  const ct = clockText(), w = Math.ceil(ctx.measureText(ct).width) + 8;
+  ctx.fillStyle = TH.clockBg; ctx.fillRect(VW - w - 2, 3, w - 2, 12); ctx.fillRect(VW - w - 3, 4, w, 10);
+  ctx.fillStyle = isNight() ? TH.clockNight : TH.clockDay; ctx.fillText(ct, VW - w + 1, 12);
+  if (sleepFade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, Math.min(sleepFade, 2.4 - sleepFade) * 1.6)})`; ctx.fillRect(0, 0, VW, VH);
+    ctx.font = '16px VT323, monospace'; ctx.fillStyle = '#fff'; if (sleepFade > .8 && sleepFade < 1.8) ctx.fillText('Zzz...', VW / 2 - 16, VH / 2); }
+}
+
+let last = performance.now(), rt = 0;
+// ---- Themes: Cute (default), Night glow, Classic ----
+const THEMES = {
+  cute: { name: 'Cute', sky: ['#9fd3ff', '#b3dcff', '#c8e6ff', '#dbeeff', '#efe6ff', '#ffe0ee'], dusk: ['#8a86d6', '#ad8fd8', '#e09cc6', '#f7a9b4', '#ffbe9e', '#ffd8a0'], night: ['#231d4f', '#2b2560', '#352e70', '#41387e', '#4e438a', '#5d4f96'],
+    cliff: ['#c9a08f', '#b2887a', '#9a7266'], dot: '#ffb3c7', grass: ['#7fcf8a', '#a6e3a1'], rim: '#b2887a', tuft: '#7fcf8a', flower: true, soil: ['#9c6f5e', '#c8a08a', '#8a5f50'], round: true, tint: [40, 24, 90, .42], heart: ['#ff7aa8', '#ffb3c7', '#f06292'], hearts: true, pop: '#ff5c93', clockBg: 'rgba(255,250,253,.85)', clockDay: '#e0789f', clockNight: '#7e57c2', cloud: '#ffffff' },
+  glow: { name: 'Night glow', sky: ['#05051a', '#08082a', '#0c0c36', '#120f42', '#1a124d', '#251556'], dusk: ['#05051a', '#08082a', '#0c0c36', '#120f42', '#1a124d', '#251556'], night: ['#05051a', '#08082a', '#0c0c36', '#120f42', '#1a124d', '#251556'],
+    cliff: ['#24163f', '#1c1133', '#140c26'], dot: '#ff4fd8', grass: ['#00e5c0', '#0d2b33'], rim: '#7c6bff', tuft: '#14b88f', flower: false, soil: ['#2a1d4a', '#3a2a62', '#4a3a8a'], round: true, tint: [0, 0, 20, .15], heart: ['#ff4fd8', '#5ef7ff', '#ffe45e'], pop: '#5ef7ff', clockBg: 'rgba(13,13,43,.85)', clockDay: '#5ef7ff', clockNight: '#ff6bf3', cloud: '#3a2f7a', glow: true },
+  classic: { name: 'Classic', sky: ['#5fa8d3', '#75b7dc', '#8ecae6', '#a9d6ea', '#c6e2ee', '#f1dfe6'], dusk: ['#4a5fa8', '#7d6bb0', '#c47aa0', '#ef8f7a', '#f7a75c', '#ffc46b'], night: ['#0b1030', '#101640', '#151d52', '#1b2563', '#223070', '#2c3a7a'],
+    cliff: ['#8d6e63', '#6d4c41', '#4e342e'], dot: '', grass: ['#558b2f', '#7cb342'], rim: '#6d4c41', tuft: '#558b2f', flower: false, soil: ['#5d4037', '#8d6e63', '#4e342e'], round: false, tint: [12, 14, 48, .5], heart: ['#fff59d', '#ffeb3b', '#ffffff'], pop: '#ffeb3b', clockBg: 'rgba(29,24,56,.75)', clockDay: '#fff176', clockNight: '#b3e5fc', cloud: '#ffffff' },
+};
+let TH = THEMES.cute, themeId = 'cute';
+function setTheme(id) {
+  if (!THEMES[id]) id = 'cute';
+  themeId = id; TH = THEMES[id];
+  SKY.splice(0, 6, ...TH.sky); DUSK_SKY.splice(0, 6, ...TH.dusk); NIGHT_SKY.splice(0, 6, ...TH.night);
+  $('cuteCss').disabled = id !== 'cute'; $('glowCss').disabled = id !== 'glow';
+  document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.t === id));
+  try { localStorage.setItem('fg-theme', id); } catch (e) {}
+}
+for (const id in THEMES) { const b = document.createElement('button'); b.dataset.t = id; b.textContent = THEMES[id].name; b.onclick = () => setTheme(id); $('themes').appendChild(b); }
+// glowing bugs that drift around in Night glow
+const GLOWBUGS = Array.from({ length: 18 }, (_, i) => ({ x: Math.random() * VW, y: Math.random() * VH, p: i * 1.7, c: ['#5ef7ff', '#ff6bf3', '#ffe45e', '#00e5a8'][i % 4] }));
+const bloomCv = document.createElement('canvas'); bloomCv.width = VW; bloomCv.height = VH; const bloomCtx = bloomCv.getContext('2d');
+const canBloom = typeof bloomCtx.filter === 'string';
+function glowPass() {
+  GLOWBUGS.forEach(g => { const x = (g.x + Math.sin(rt * .4 + g.p) * 20 + rt * 4) % VW, y = g.y + Math.sin(rt * .7 + g.p * 2) * 10;
+    ctx.globalAlpha = .5 + .5 * Math.sin(rt * 3 + g.p); px(x, y, 1, 1, g.c); ctx.globalAlpha = 1; });
+  if (!canBloom) return;
+  bloomCtx.clearRect(0, 0, VW, VH); bloomCtx.filter = 'blur(2px) brightness(1.3)'; bloomCtx.drawImage(cv, 0, 0); bloomCtx.filter = 'none';
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55; ctx.drawImage(bloomCv, 0, 0); ctx.restore();
+}
+const hearts = [];
+// soft oval shadow on the ground
+function softShadow(cx, cy, w, h) { ctx.fillStyle = 'rgba(40,20,50,.22)'; ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(2, w / 2), h, 0, 0, Math.PI * 2); ctx.fill(); }
+// Night lighting: a dark layer with soft round holes where the lights are, plus a warm glow on top.
+const lightCv = document.createElement('canvas'); lightCv.width = VW; lightCv.height = VH; const lctx = lightCv.getContext('2d');
+function nightLight(alpha, [r, g, b], lights, top, clip) {
+  lctx.globalCompositeOperation = 'source-over'; lctx.clearRect(0, 0, VW, VH);
+  lctx.fillStyle = `rgba(${r},${g},${b},${alpha})`; lctx.fillRect(0, top, VW, VH - top);
+  lctx.globalCompositeOperation = 'destination-out';
+  const flick = .94 + .06 * Math.sin(rt * 7) * Math.sin(rt * 3.1);
+  lights.forEach(([x, y, rad]) => { const gr = lctx.createRadialGradient(x, y, 0, x, y, rad * flick); gr.addColorStop(0, 'rgba(0,0,0,.95)'); gr.addColorStop(.5, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); lctx.fillStyle = gr; lctx.fillRect(x - rad, y - rad, rad * 2, rad * 2); });
+  ctx.drawImage(lightCv, 0, 0);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (clip) { ctx.beginPath(); ctx.rect(...clip); ctx.clip(); }   // keep the glow inside the room
+  lights.forEach(([x, y, rad, c]) => { const [cr, cg, cb] = c || [255, 220, 140], gr = ctx.createRadialGradient(x, y, 0, x, y, rad * .8 * flick);
+    gr.addColorStop(0, `rgba(${cr},${cg},${cb},${.28 * Math.min(1, alpha * 1.6)})`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`); ctx.fillStyle = gr; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2); });
+  ctx.restore();
+}
+function heartPx(x, y, c) { x = Math.round(x); y = Math.round(y);
+  if (!TH.hearts) {   // Night glow and Classic use twinkly stars instead of hearts
+    px(x + 2, y, 1, 5, c); px(x, y + 2, 5, 1, c); px(x + 1, y + 1, 3, 3, c); px(x + 2, y + 2, 1, 1, '#ffffff'); return; }
+  px(x, y, 2, 1, c); px(x + 3, y, 2, 1, c); px(x, y + 1, 5, 1, c); px(x + 1, y + 2, 3, 1, c); px(x + 2, y + 3, 1, 1, c); }
+function burst(x, y, n = 4, cols = TH.heart) { for (let i = 0; i < n; i++) hearts.push({ x: x + (Math.random() - .5) * 10, y, vx: (Math.random() - .5) * 14, vy: -18 - Math.random() * 14, life: 1.2 + Math.random() * .5, c: cols[i % cols.length] }); }
+function drawHearts(dt) {
+  for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i]; h.x += h.vx * dt; h.y += h.vy * dt; h.life -= dt; if (h.life <= 0) { hearts.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.min(1, h.life * 1.5); heartPx(h.x, h.y, h.c); ctx.globalAlpha = 1; }
+}
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  rt += dt;
+  if (!paused) update(dt);
+  draw();
+  drawHearts(dt);
+  if (TH.glow) glowPass();
+  requestAnimationFrame(loop);
+}
+let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
+let savedTheme = 'cute'; try { savedTheme = localStorage.getItem('fg-theme') || 'cute'; } catch (e) {}
+setTheme(savedTheme);
+function showSlots() {
+  paused = true; $('slots').hidden = false;
+  const list = $('slotlist'); list.innerHTML = '';
+  for (let n = 1; n <= 3; n++) {
+    const d = readSlot(n), row = document.createElement('div'), info = document.createElement('div');
+    row.className = 'slot'; info.className = 'info';
+    const b = document.createElement('b'); b.textContent = 'Slot ' + n + ': ';
+    const e = d && ENDINGS.find(x => x.id === d.ending);
+    info.append(b, d ? `${HOUSES[Math.min(5, d.house | 0)].name === 'empty lot' ? 'No house yet' : HOUSES[Math.min(5, d.house | 0)].name}, ${d.coins | 0} coins` + (e ? ` (${e.title})` : '') : 'Empty');
+    const go = document.createElement('button');
+    go.textContent = d ? 'Continue' : 'New game';
+    go.onclick = () => startSlot(n);
+    row.append(info, go);
+    if (d) {
+      const del = document.createElement('button');
+      del.className = 'del'; del.textContent = 'Delete';
+      del.onclick = () => {
+        if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Sure? Tap again'; return; }
+        try { localStorage.removeItem(slotKey(n)); } catch (e) {}
+        if (slot === n) slot = 0;
+        showSlots();
+      };
+      row.append(del);
+    }
+    list.appendChild(row);
+  }
+  const f = found();
+  $('found').textContent = `Endings found: ${f.length} of ${ENDINGS.length}: ` + ENDINGS.map(e => f.includes(e.id) ? e.title : e.hint ? '??? (' + e.hint + ')' : '???').join(' · ');
+}
+function startSlot(n) {
+  if (slot && slot !== n) save();
+  loadSlot(n); seedType = 'daisy'; seedLabel(); ready = false; pick('seed'); ready = true; closePanel(); resetPets(); updatePetsBtn();
+  marketAnim = 1;
+  $('slots').hidden = true; paused = false;
+  let introSeen = false; try { introSeen = localStorage.getItem('fg-intro-seen'); } catch (e) {}
+  if (newGame || !introSeen || !gifted) {
+    try { localStorage.setItem('fg-intro-seen', '1'); } catch (e) {}
+    playCut(INTRO, () => { if (!seen) showTut(0); });
+  } else if (!seen) showTut(0);
+  save();
+}
+showSlots();
+requestAnimationFrame(loop);
+window.__game = { get market() { return market; }, setDay: v => dayNum = v, trySleep, innerCell, get inner() { return inner; }, actInside, grid, setTime: v => dayTime = v, get dayNum() { return dayNum; }, darkness, get inside() { return inside; }, room, setStats: o => Object.assign(stats, o), startSlot, get slot() { return slot; }, setCoins: v => coins = v, get house() { return house; }, get cut() { return cut; }, get coins() { return coins; }, get plots() { return plots; }, hero, heroCell, cellAt, islandX, islandY };
+}
+</script>
+</body>
+</html>
