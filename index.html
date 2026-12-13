@@ -2601,7 +2601,7 @@ THEMES.tuff = { name: 'Tuff', sky: ['#17171c', '#241c1e', '#3d2019', '#662814', 
   heart: ['#ffc107', '#ff5722', '#ff9800'], bolt: true, pop: '#ffc107', clockBg: 'rgba(18,18,20,.88)', clockDay: '#ff7043', clockNight: '#ffc107', cloud: '#4a3c3c', embers: true, skyGrass: ['#1c1c22', '#546e7a'], water: '#2c4a5e', path: '#5a5a62' };
 let TH = THEMES.cute, themeId = 'cute';
 function setTheme(id) {
-  if (!THEMES[id]) id = 'cute';
+  if (!THEMES[id]) id = 'classic';
   themeId = id; TH = THEMES[id];
   HERO = id === 'cute' ? GIRL : id === 'glow' ? BOY : id === 'tuff' ? TUFF : CLASSIC_HERO;
   SKY.splice(0, 6, ...TH.sky); DUSK_SKY.splice(0, 6, ...TH.dusk); NIGHT_SKY.splice(0, 6, ...TH.night);
@@ -2687,7 +2687,7 @@ const NEWS = [
   $('newsok').onclick = done;
   if (!seen) done();   // brand-new players just get the tutorial
 }
-let savedTheme = 'cute'; try { savedTheme = localStorage.getItem('fg-theme') || 'cute'; } catch (e) {}
+let savedTheme = 'classic'; try { savedTheme = localStorage.getItem('fg-theme') || 'classic'; } catch (e) {}
 setTheme(savedTheme);
 function showSlots() {
   paused = true; $('slots').hidden = false;
