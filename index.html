@@ -873,6 +873,8 @@ const LABEL = { seed: '1 Seeds', water: '2 Water', shovel: '3 Shovel', sprinkler
 const isPlant = p => p && PLANTS[p.type];
 const decorOf = p => p && p.type === 'decor' && DECOR.find(d => d.id === p.item);
 
+// coins must always be a real number; NaN or a missing price can never buy anything
+const canPay = cost => Number.isFinite(cost) && Number.isFinite(coins) && coins >= cost;
 let coins = 0, cols = 6, plots = {}, tool = 'daisy', house = 0, newGame = true;
 // ---- New places: the Village, the Pond and the Sky island ----
 let area = 'home', skyPlots = {}, world = { pond: false, sky: false }, rod = 0, fishing = null;
@@ -882,7 +884,7 @@ const onSky = () => area === 'sky';
 const inScene = () => area === 'pond' || area === 'village';
 const field = () => onSky() ? skyPlots : plots;   // the garden you are standing in
 const fcols = () => onSky() ? SKY_COLS : cols;
-let t = 0, rainLeft = 0, nextRain = 90, saveT = 0, lastCell = null, msgT = 0;
+let goodCoins = 0, t = 0, rainLeft = 0, nextRain = 90, saveT = 0, lastCell = null, msgT = 0;
 let drops = [], pops = [];
 const clouds = Array.from({ length: 7 }, () => ({ x: Math.random() * VW, y: 6 + Math.random() * 110, w: 16 + Math.random() * 26 | 0, v: 2 + Math.random() * 4 }));
 const flies = ['#ffffff', '#ffb74d', '#ba68c8'].map(c => ({ x: Math.random() * 100, c }));
@@ -1037,7 +1039,7 @@ function marketPanel() {
       icon: artIcon(p.art), name: p.name, tag: RARE[p.rare], info: have ? 'Yours! Sold out.' : `${p.cost} coins`, stock: have ? 0 : 1,
       btn: have ? 'Bought' : `Buy ${p.cost}`, off: have, out: have,
       click: () => {
-        if (coins < p.cost) return msg(`A ${p.name} costs ${p.cost} coins.`);
+        if (!canPay(p.cost)) return msg(`A ${p.name} costs ${p.cost} coins.`);
         coins -= p.cost; pets.push(id); activePet = id; resetPets(); save();
         msg(`You got a ${p.name}! It's following you now. Change pets with "My pets".`);
         updatePetsBtn();
@@ -1095,7 +1097,7 @@ function loadSlot(n) {
   Object.assign(hero, { x: 8, y: 14, face: 1, target: null });
   const d = readSlot(n);
   if (d) {
-    newGame = false; house = Math.min(5, d.house | 0); coins = d.coins | 0; ending = d.ending || '';
+    newGame = false; house = Math.min(5, d.house | 0); coins = Number.isFinite(d.coins) ? Math.max(0, Math.floor(d.coins)) : 0; ending = d.ending || '';
     pets = (d.pets || []).filter(id => PETS[id]);
     activePet = pets.includes(d.activePet) ? d.activePet : (d.activePet === undefined && pets[0]) || '';
     gifted = d.gifted !== false;
@@ -1178,7 +1180,7 @@ let sparkle = 0;
 function buildHouse() {
   const nx = HOUSES[house + 1];
   if (!nx) return msg('Your mansion is finished. You made it!');
-  if (coins < nx.cost) return msg(`You need ${nx.cost} coins to build the ${nx.name}.`);
+  if (!canPay(nx.cost)) return msg(`You need ${nx.cost} coins to build the ${nx.name}.`);
   coins -= nx.cost; house++; sparkle = 2; save(); if (inside) drawShop(); if (!$('panel').hidden) renderPanel();
   if (house === 5) { const e = pickEnding(); ending = e.id; foundEnding(e.id); save(); const was = dayTime; dayTime = e.fx === 'stars' ? .7 : .3; playCut([...OUTRO, ...e.lines, [(TH.hearts ? '♥ The End ♥' : '✦ The End ✦'), `Ending: ${e.title}. You've found ${found().length} of ${ENDINGS.length} endings. Try a new save slot and play differently to find the rest! (You can keep playing this one too, and get 10,000 coins for a bonus ending!)`]], () => { dayTime = was; save(); }, e.fx); }
   else msg(`You built a ${nx.name}! ` + (HOUSES[house + 1] ? `Next up: ${HOUSES[house + 1].name}.` : ''));
@@ -1492,16 +1494,17 @@ function seedsPanel() {
     items: Object.keys(PLANTS).map(id => { const P = PLANTS[id], ok = hasSeed(id), n = stock[id] | 0, have = bag[id] | 0; return {
       icon: artIcon(P.art), name: P.name, lock: !ok, on: ok && id === seedType, out: ok && !n && !have,
       tag: P.dry ? 'no water' : P.magic ? 'glows' : '',
-      info: ok ? `Sells for ${P.sell} · you have ${have}` : `New plant! Unlock once for ${P.unlock} coins`,
-      stock: ok ? n : null, btn: ok ? (n ? `Buy ${P.cost}` : 'Sold out') : `Unlock ${P.unlock}`, off: ok && !n,
+      info: ok ? `Sells for ${P.sell} · you have ${have}` : P.sky ? 'Only grows on the Sky island. Unlock the Sky island on the Map first.' : `New plant! Unlock once for ${P.unlock} coins`,
+      stock: ok ? n : null, btn: ok ? (n ? `Buy ${P.cost}` : 'Sold out') : P.sky ? 'Map' : `Unlock ${P.unlock}`, off: ok && !n,
       click: () => {
+        if (!ok && P.sky) { closePanel(); return openMap(); }
         if (!ok) {
-          if (coins < P.unlock) return msg(`You need ${P.unlock} coins to unlock ${P.name} seeds.`);
+          if (!canPay(P.unlock)) return msg(`You need ${P.unlock} coins to unlock ${P.name} seeds.`);
           coins -= P.unlock; unlocked.push(id); if (!stock[id]) stock[id] = 2; save();
           return msg(`${P.name} unlocked! Buy its seeds when they're in stock.` + (P.dry ? ' Cacti never need water!' : '') + (P.magic ? ' It glows at night!' : ''), 5);
         }
         if (!n) return;
-        if (coins < P.cost) return msg(`A ${P.name} seed costs ${P.cost} coins.`);
+        if (!canPay(P.cost)) return msg(`A ${P.name} seed costs ${P.cost} coins.`);
         coins -= P.cost; stock[id]--; bag[id] = have + 1; seedType = id; seedLabel(); save();
       },
       rowClick: () => {
@@ -1537,7 +1540,7 @@ let ready = false; seedLabel(); pick('seed'); ready = true;
 const growCost = () => 25 * (cols - 5);
 function expand() {
   if (cols >= MAX_COLS) return msg('Your island is as big as it can get!');
-  if (coins < growCost()) return msg(`You need ${growCost()} coins to grow the island.`);
+  if (!canPay(growCost())) return msg(`You need ${growCost()} coins to grow the island.`);
   coins -= growCost(); cols++; msg('The island grew bigger!'); save();
 }
 
@@ -1598,12 +1601,12 @@ function use(k) {
   else if (tool === 'shovel') { delete plots[k]; }
   else if (p) return;
   else if (tool === 'sprinkler') {
-    if (coins < SPRINKLER.cost) return msg(`A sprinkler costs ${SPRINKLER.cost} coins.`);
+    if (!canPay(SPRINKLER.cost)) return msg(`A sprinkler costs ${SPRINKLER.cost} coins.`);
     coins -= SPRINKLER.cost; plots[k] = { type: 'sprinkler' };
     msg('Sprinkler placed! It waters the 8 squares around it.');
   } else if (tool === 'decor') {
     const d = DECOR[decorIdx];
-    if (coins < d.cost) return msg(`A ${d.name} costs ${d.cost} coins.`);
+    if (!canPay(d.cost)) return msg(`A ${d.name} costs ${d.cost} coins.`);
     coins -= d.cost; stats.decorSpent += d.cost; plots[k] = { type: 'decor', item: d.id };
   } else {
     const P = PLANTS[seedType];
@@ -1659,6 +1662,8 @@ addEventListener('keydown', e => {
 
 function update(dt) {
   t += dt; stats.time += dt;
+  if (!Number.isFinite(coins)) { coins = Number.isFinite(goodCoins) ? goodCoins : 0; msg('Oops, your coins got mixed up. They are fixed now!', 4); save(); }
+  goodCoins = coins;
   if (sleepFade <= 0) { dayTime += dt / DAY_LEN; if (dayTime >= 1) { dayTime -= 1; dayNum++; } checkRestock(); }
   if (sleepFade > 0) sleepFade -= dt;
   if (house === 5 && coins >= 10000 && !stats.rich && !cut && !inside && $('panel').hidden && sleepFade <= 0) specialEnding('rich');
@@ -1910,7 +1915,7 @@ function actInside() {
       if (sel.id === 'rug' ? findIn(inner.rugs, x, y) : findIn(inner.floor, x, y)) return msg('Something is already here. Use "Pick up" to move it.');
     }
   }
-  if (coins < sel.cost) return msg(`A ${sel.name} costs ${sel.cost} coins.`);
+  if (!canPay(sel.cost)) return msg(`A ${sel.name} costs ${sel.cost} coins.`);
   coins -= sel.cost;
   if (sel.place === 'wall') inner.wall[col] = sel.id; else if (sel.id === 'rug') inner.rugs[k] = 'rug'; else inner.floor[k] = sel.id;
   save();
@@ -2145,7 +2150,7 @@ function mapPanel() {
       lock: !open, on: here, btn: here ? 'Here' : open ? 'Go' : `Unlock ${a.cost}`, off: here,
       click: () => {
         if (!open) {
-          if (coins < a.cost) return msg(`You need ${a.cost} coins to unlock the ${a.name}.`);
+          if (!canPay(a.cost)) return msg(`You need ${a.cost} coins to unlock the ${a.name}.`);
           coins -= a.cost; world[a.id] = true;
           if (a.id === 'sky') { stock.cloudberry = Math.max(stock.cloudberry | 0, 3); stock.moonmelon = Math.max(stock.moonmelon | 0, 1); }
           if (a.id === 'pond' && !orders.some(o => o.kind === 'fish') && orders.length < 4) { const o = makeOrder('fish'); if (o) orders.push(o); }
@@ -2250,7 +2255,7 @@ function boardPanel() {
 // ---- Shops in the Village ----
 function buyAnimal(k, cost, max, name) {
   if (farm[k] >= max) return;
-  if (coins < cost) return msg(`A ${name} costs ${cost} coins.`);
+  if (!canPay(cost)) return msg(`A ${name} costs ${cost} coins.`);
   coins -= cost; farm[k]++; if (k === 'hens') farm.eggs++; else farm.honey++;   // a little welcome present
   save(); msg(`You got a ${name}! It lives on the right side of your home island. Walk up to it and ${E_KEY()} every morning.`, 6);
 }
@@ -2285,7 +2290,7 @@ function fishShopPanel() {
         btn: i === rod ? 'Using' : i < rod ? 'Old' : `Buy ${R.cost}`, off: i <= rod,
         click: () => {
           if (i !== rod + 1) return msg(`Buy the ${RODS[rod + 1].name} first.`);
-          if (coins < R.cost) return msg(`The ${R.name} costs ${R.cost} coins.`);
+          if (!canPay(R.cost)) return msg(`The ${R.name} costs ${R.cost} coins.`);
           coins -= R.cost; rod = i; save(); msg(`You got the ${R.name}! Go catch something big at the Pond.`, 4);
         } })),
       ...FISH.map(F => { const n = seen[F.id] | 0, f = () => drawFish(F, 4, 5, !n); f.size = [16, 14]; return {
@@ -2646,8 +2651,9 @@ function loop(now) {
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
 // ---- "New update!" popup: shows once for players who had an older version ----
 // To announce an update: change GAME_VERSION and write what's new in NEWS.
-const GAME_VERSION = '2026-12-13b';
+const GAME_VERSION = '2026-12-13c';
 const NEWS = [
+  'Fixed: coins could break and show NaN. You can no longer buy things you can\'t afford.',
   'NEW THEME: Tuff! Fire, lightning and a tough farmer with a cap and shades. Tap "Theme" to try it.',
   'New places! Tap "Map" (or press T) to visit the Village, the Pond and the Sky island.',
   'Go fishing at the Pond. Can you catch the super rare Rainbow fish?',
