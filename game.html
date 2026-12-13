@@ -29,6 +29,8 @@ canvas{width:100%;aspect-ratio:16/9;image-rendering:pixelated;display:block;bord
 .stage{position:relative}
 #tut{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(18,15,36,.6);padding:12px}
 #tut[hidden]{display:none}
+#news{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(18,15,36,.6);padding:12px;z-index:5}
+#newsl{margin:0;padding-left:22px;line-height:1.35}#newsl li{margin:4px 0}
 #shop{border-color:#ffb74d}
 #shop span{color:#ffcc80;padding:0 6px}
 #panel{position:absolute;inset:0;z-index:3;display:flex;align-items:flex-start;justify-content:center;background:rgba(18,15,36,.7);padding:8px;overflow-y:auto}
@@ -112,8 +114,13 @@ button,label.b{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 #spq,#splink{font:inherit;font-size:18px;flex:1 1 200px;padding:6px 8px;border-radius:8px;min-height:40px;border:2px solid #1db954;background:transparent;color:inherit}
 #spbar .go{background:#1db954;color:#06210f}
 #sphint{color:var(--dim);font-size:18px;width:100%}
+#tools button:empty{display:none}
+.tmenu{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tmenu button{font-size:.85em;padding:4px 10px;min-height:36px}
+.tmenu .savebtn{background:#a5d6a7}
+#tools .grow{margin-left:10px}
 #mtabs{display:flex;gap:6px;align-items:center;margin-bottom:-6px;padding:0 6px}
-#mtabs button{border-radius:12px 12px 0 0;padding:6px 14px;opacity:.6}#mtabs button.on{opacity:1}
+#mtabs{overflow-x:auto;scrollbar-width:none}#mtabs button{border-radius:12px 12px 0 0;padding:6px 12px;opacity:.6;white-space:nowrap;flex:none}#mtabs button.on{opacity:1}
 #mtabs #mq{margin-left:auto;border-radius:50%;width:40px;height:40px;padding:0;justify-content:center;opacity:1}
 body.tabbed .bar .help,body.tabbed #sptip{display:none}body.tabbed.showhelp .bar .help,body.tabbed.showhelp #sptip{display:block}
 body.nomusic .music,body.nomusic #spbar,body.nomusic #mtabs{display:none!important}
@@ -228,7 +235,10 @@ input[type=range]{accent-color:#ff6bf3}
 #ytnow{flex:1 1 160px;color:#e53935;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar.free{border-color:#1db954!important}
 #spq,#sclink{font:inherit;font-size:18px;flex:1 1 220px;padding:6px 8px;border-radius:8px;min-height:40px;background:rgba(255,255,255,.08);color:inherit}
-#spq{border:2px solid #1db954}#sclink{border:2px solid #ff7700}
+#spq{border:2px solid #1db954}
+.bar.sc{border-color:#ff7700!important}
+body.tabbed #sphelp2,body.tabbed #rhelp{display:block}
+body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic .bar.sc{display:none!important}#sclink{border:2px solid #ff7700}
 #spfind{background:#1db954;color:#06210f}#scgo{background:#ff7700;color:#fff}
 #rnow{color:#e65100;flex:1 1 160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #spapp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#spapp[hidden],#splinkrow[hidden]{display:none}
@@ -273,6 +283,10 @@ input[type=range]{accent-color:#ff6bf3}
       <div class="say"><span class="who" id="cwho"></span><span id="ctext"></span>
         <div class="row"><span>Tap or press Space</span><span id="cstep"></span></div></div>
     </div>
+    <div id="news" hidden><div class="card">
+      <h2>New update! ✨</h2><ul id="newsl"></ul>
+      <div class="nav"><span></span><button id="newsok">Yay, let's play!</button></div>
+    </div></div>
     <div id="tut" hidden><div class="card">
       <h2 id="ttitle"></h2><p id="ttext"></p>
       <div class="nav"><span id="tstep"></span><button id="tskip">Skip tutorial</button><button id="tback">Back</button><button id="tnext">Next</button></div>
@@ -332,13 +346,15 @@ input[type=range]{accent-color:#ff6bf3}
       <input id="spq" placeholder="Free Spotify: type a song name" aria-label="Song to find on Spotify" autocomplete="off">
       <button id="spfind">Find on Spotify</button>
     </div>
-    <div class="help" id="sphelp2">Free Spotify can't play inside other apps, so this opens the song in your Spotify app. Press play there, then come back to the game. Your Mac's F7, F8 and F9 keys pause and skip it while you play.</div>
+    <div class="help" id="sphelp2">Paste a Spotify link to play it in the background, free accounts too.</div>
+  </div>
+  <div class="bar sc">
     <div class="row2" style="flex-wrap:wrap">
       <input id="sclink" placeholder="Or paste a SoundCloud song or playlist link" aria-label="SoundCloud link" autocomplete="off">
       <button id="scgo">Play from SoundCloud</button><span id="rnow"></span>
     </div>
     <div id="scwrap" hidden></div>
-    <div class="help" id="rhelp">SoundCloud songs play right here in the game (a few "Go+" songs only play 30 seconds).</div>
+    <div class="help" id="rhelp">Paste a SoundCloud link to play it right here.</div>
   </div>
 </main>
 <audio id="audio"></audio>
@@ -705,6 +721,20 @@ async function scPlay() {
 $('scgo').onclick = scPlay;
 $('sclink').onkeydown = e => { if (e.key === 'Enter') scPlay(); };
 try { $('sclink').value = localStorage.getItem('fg-sc-link') || ''; } catch (e) {}
+// ---- one tidy music panel: tabs instead of four boxes, help behind "?" ----
+{
+  const TABS = [['My songs', '.bar.music'], ['Spotify', '.bar.free,.bar.spot'], ['YouTube', '.bar.yt'], ['SoundCloud', '.bar.sc']];
+  const fb = document.querySelector('.bar.free'), sb = document.querySelector('.bar.spot'); if (fb && sb) fb.after(sb);   // free Spotify first, Premium under it
+  const mt = $('mtabs'); mt.hidden = false; mt.innerHTML = ''; document.body.classList.add('tabbed');
+  const showTab = i => {
+    TABS.forEach(([, sel], j) => { mt.children[j].classList.toggle('on', i === j); document.querySelectorAll(sel).forEach(el => el.hidden = i !== j); });
+    try { localStorage.setItem('fg-mtab2', i); } catch (e) {}
+  };
+  TABS.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => showTab(i); mt.appendChild(b); });
+  const q = document.createElement('button'); q.id = 'mq'; q.textContent = '?'; q.title = 'Help'; q.onclick = () => document.body.classList.toggle('showhelp'); mt.appendChild(q);
+  let t = 1; try { const v = localStorage.getItem('fg-mtab2'); if (v !== null) t = +v || 0; } catch (e) {}
+  showTab(Math.min(t, TABS.length - 1));
+}
 audio.addEventListener('play', () => stopOthers('files'));
 // ================= Garden =================
 const cv = $('c'), mainCtx = cv.getContext('2d');
@@ -712,11 +742,19 @@ let ctx = mainCtx;
 const VW = 320, VH = 180, T = 16, ROWS = 4, MAX_COLS = 18;
 const PAL = { g:'#43a047', G:'#7fd18b', y:'#ffd54f', w:'#fafafa', r:'#e53935', o:'#fb8c00', b:'#6d4c41', p:'#f48fb1', P:'#ec407a',
   h:'#e9c46a', H:'#b8862b', s:'#f1c27d', e:'#222222', c:'#d84343', u:'#3b6fb6', k:'#4e342e' };
-// The little gardener: two walking frames, drawn facing right
-const HERO = [
-  ['..hhhh..','.HhhhhhH','..ssss..','..ssse..','..sssp..','.cuccuc.','.cuuuuc.','..uuuu..','..u..u..','..k..k..'],
-  ['..hhhh..','.HhhhhhH','..ssss..','..ssse..','..sssp..','.cuccuc.','.cuuuuc.','..uuuu..','.u....u.','.k....k.'],
+// The little farmer: two walking frames, drawn facing right.
+// Cute theme = girl farmer, Night glow = boy farmer, Classic = one of the two at random.
+const HPAL = { A:'#f2d27a', B:'#ff7aa8', C:'#8d5a3b', D:'#ff9ec4', F:'#fff7f0', I:'#7b4a3a', J:'#ff9aa8', K:'#4f8ad9', L:'#3f6fc4', N:'#5d3a24', s:'#f6cfa8', e:'#3b2a2a' };   // the farmer's own colours
+const GIRL = [
+  ['..AAAA..','.ABBBBA.','AAAAAAAA','.CssssC.','.CsssesC','C.sssJ.C','.FDDDDF.','.sDDDDs.','..D..D..','..I..I..'],
+  ['..AAAA..','.ABBBBA.','AAAAAAAA','.CssssC.','.CsssesC','C.sssJ.C','.FDDDDF.','.sDDDDs.','.D....D.','.I....I.'],
 ];
+const BOY = [
+  ['..AAAA..','.AKKKKA.','AAAAAAAA','.NssssN.','.Nsssess','..ssss..','.FLLLLF.','.sLLLLs.','..L..L..','..I..I..'],
+  ['..AAAA..','.AKKKKA.','AAAAAAAA','.NssssN.','.Nsssess','..ssss..','.FLLLLF.','.sLLLLs.','.L....L.','.I....I.'],
+];
+const CLASSIC_HERO = Math.random() < 0.5 ? GIRL : BOY;   // picked fresh each time the game opens
+let HERO = GIRL;
 Object.assign(PAL, { d:'#3e2723', m:'#4e342e', n:'#2e7d9a', q:'#455a64', z:'#212121' });
 const DAD = ['..dddd..','.dddddd.','..ssss..','..ssse..','..ssss..','..mmmm..','.nnnnnn.','nnnnnnnn','s.nnnn.s','..qqqq..','..q..q..','..q..q..','..z..z..'];
 const hero = { x: 8, y: 14, face: 1, walk: 0, moving: false, target: null };
@@ -999,8 +1037,37 @@ function loadSlot(n) {
     for (const k in d.plots) { const q = d.plots[k]; if (isPlant(q) || q.type === 'sprinkler' || decorOf(q)) plots[k] = q; }
   }
 }
-function save() { if (!slot) return; try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay })); } catch (e) {} }
-addEventListener('pagehide', save);
+function save() {
+  if (!slot) return false;
+  try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay })); } catch (e) { return false; }
+  backupSoon(); return true;
+}
+// ---- Save backup (Mac app): saves are also written to a file on the Mac, so
+// they come back even if the browser forgets them ----
+const FG_APP = location.protocol === 'http:' && /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+function saveData() { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(floating-garden|fg-)/.test(k) && k !== 'fg-saved-at') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+function backup(keepalive) {
+  if (!FG_APP) return Promise.resolve(false);
+  const t = Date.now(); try { localStorage.setItem('fg-saved-at', String(t)); } catch (e) {}
+  const body = JSON.stringify({ t, data: saveData() });
+  return fetch('/fgsave', { method: 'POST', headers: { 'X-FG': '1', 'Content-Type': 'application/json' }, body, keepalive: keepalive && body.length < 60000 }).then(r => r.ok).catch(() => false);
+}
+let bakTimer = 0;
+function backupSoon() { if (FG_APP && !bakTimer) bakTimer = setTimeout(() => { bakTimer = 0; backup(); }, 2000); }
+async function restoreBackup() {
+  if (!FG_APP) return;
+  try {
+    const r = await fetch('/fgsave', { headers: { 'X-FG': '1' }, cache: 'no-store' }); if (!r.ok) return;
+    const b = await r.json(); if (!b || !b.data || !b.t) return;
+    const mine = +(localStorage.getItem('fg-saved-at') || 0), haveSlots = [1, 2, 3].some(n => localStorage.getItem(slotKey(n)));
+    if (b.t <= mine && haveSlots) return;   // the browser's copy is newer: keep it
+    for (const k in b.data) if (/^(floating-garden|fg-)/.test(k) && typeof b.data[k] === 'string') localStorage.setItem(k, b.data[k]);
+    localStorage.setItem('fg-saved-at', String(b.t));
+    if (!$('slots').hidden) showSlots();
+  } catch (e) {}
+}
+addEventListener('pagehide', () => { save(); backup(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); backup(true); } });
 
 // tool bar
 const toolsEl = $('tools'), toolBtns = {};
@@ -1136,17 +1203,27 @@ toolsEl.appendChild(myPetsBtn); window.myPetsBtn = myPetsBtn;
 const slotBtn = document.createElement('button');
 slotBtn.textContent = 'Save slots';
 slotBtn.onclick = () => { save(); showSlots(); };
-toolsEl.appendChild(slotBtn);
+const menuEl = document.createElement('span'); menuEl.className = 'tmenu'; toolsEl.appendChild(menuEl);   // small menu buttons, on the right
+const saveBtn = document.createElement('button'); saveBtn.className = 'savebtn';
+saveBtn.textContent = 'Save';
+saveBtn.onclick = async () => {
+  if (!slot) return msg('Pick a save slot first.');
+  if (!save()) return msg('Could not save! Your browser is blocking saves.', 4);
+  msg('Saved! ✓', 2); saveBtn.textContent = 'Saved ✓';
+  await backup(); setTimeout(() => saveBtn.textContent = 'Save', 1500);
+};
+menuEl.appendChild(saveBtn);
+menuEl.appendChild(slotBtn);
 const themeBtn = document.createElement('button');
 themeBtn.textContent = 'Theme';
 themeBtn.onclick = () => { const ids = Object.keys(THEMES); setTheme(ids[(ids.indexOf(themeId) + 1) % ids.length]); msg('Theme: ' + TH.name, 2); };
-toolsEl.appendChild(themeBtn);
+menuEl.appendChild(themeBtn);
 const howBtn = document.createElement('button');
 howBtn.textContent = 'How to play';
-toolsEl.appendChild(howBtn);
+menuEl.appendChild(howBtn);
 // ---- Mac / Windows app: install from Claude, it updates by itself ----
 const appBtn = document.createElement('button');
-appBtn.hidden = true; toolsEl.appendChild(appBtn);
+appBtn.hidden = true; menuEl.appendChild(appBtn);
 function appIcon() {   // a little floating island with a flower, drawn as the Dock icon
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x * 8, y * 8, w * 8, h * 8); };
   g.fillStyle = '#ffe0ee'; g.beginPath(); g.roundRect(0, 0, 256, 256, 56); g.fill();
@@ -1804,7 +1881,7 @@ function drawHero(x, y) {
   const frame = hero.moving ? HERO[Math.floor(hero.walk * 8) % 2] : HERO[0];
   const hx = Math.round(x - 4), hy = Math.round(y);
   softShadow(hx + 4, hy, 8, 2);
-  frame.forEach((line, j) => { for (let i = 0; i < 8; i++) { const ch = line[hero.face > 0 ? i : 7 - i]; if (ch !== '.') px(hx + i, hy - 10 + j - (hero.moving && Math.floor(hero.walk * 8) % 2 ? 1 : 0), 1, 1, PAL[ch]); } });
+  frame.forEach((line, j) => { for (let i = 0; i < 8; i++) { const ch = line[hero.face > 0 ? i : 7 - i]; if (ch !== '.') px(hx + i, hy - 10 + j - (hero.moving && Math.floor(hero.walk * 8) % 2 ? 1 : 0), 1, 1, HPAL[ch] || PAL[ch]); } });
   if (inside) return;
   if (tool === 'water') { px(hx + (hero.face > 0 ? 8 : -3), hy - 5, 3, 2, '#90a4ae'); }
   else if (tool === 'shovel') { px(hx + (hero.face > 0 ? 8 : -1), hy - 7, 1, 5, '#8d6e63'); px(hx + (hero.face > 0 ? 7 : -2), hy - 2, 3, 2, '#b0bec5'); }
@@ -1920,7 +1997,7 @@ function drawDream(e) {
   const hop = Math.round(Math.abs(Math.sin(e * 4)) * 4);
   bigSprite(MOON_BUNNY, 176, 102 - hop, 2, false);
   const fl = Math.round(Math.sin(e * 2) * 3);   // you, floating in your dream
-  HERO[0].forEach((l, j) => { for (let i = 0; i < 8; i++) if (l[i] !== '.') px(130 + i * 2, 86 + fl + j * 2, 2, 2, PAL[l[i]]); });
+  HERO[0].forEach((l, j) => { for (let i = 0; i < 8; i++) if (l[i] !== '.') px(130 + i * 2, 86 + fl + j * 2, 2, 2, HPAL[l[i]] || PAL[l[i]]); });
   if (Math.random() < .08) burst(165, 96, 1, ['#ffb3c7', '#fff59d', '#c7b8ff']);
   ctx.font = '12px VT323, monospace'; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText('z z z', 20, 20 + Math.sin(e) * 3);
 }
@@ -1984,6 +2061,7 @@ let TH = THEMES.cute, themeId = 'cute';
 function setTheme(id) {
   if (!THEMES[id]) id = 'cute';
   themeId = id; TH = THEMES[id];
+  HERO = id === 'cute' ? GIRL : id === 'glow' ? BOY : CLASSIC_HERO;
   SKY.splice(0, 6, ...TH.sky); DUSK_SKY.splice(0, 6, ...TH.dusk); NIGHT_SKY.splice(0, 6, ...TH.night);
   $('cuteCss').disabled = id !== 'cute'; $('glowCss').disabled = id !== 'glow';
   document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.t === id));
@@ -2038,6 +2116,27 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
+// ---- "New update!" popup: shows once for players who had an older version ----
+// To announce an update: change GAME_VERSION and write what's new in NEWS.
+const GAME_VERSION = '2026-12-12d';
+const NEWS = [
+  'A Save button! The game also saves by itself every few seconds.',
+  'A new farmer! A girl in the Cute theme, a boy in Night glow, and a surprise in Classic.',
+  'Tidier buttons at the top, and one music panel with tabs.',
+  'Q switches to your next seed when you run out.',
+  'E to pick plants, talk, sleep and pick things up. Click to plant and place.',
+  'A Skip tutorial button.',
+];
+{
+  let last = null; try { last = localStorage.getItem('fg-seen-ver'); } catch (e) {}
+  if (seen && last !== GAME_VERSION) {
+    $('newsl').innerHTML = ''; NEWS.forEach(t => { const li = document.createElement('li'); li.textContent = t; $('newsl').appendChild(li); });
+    $('news').hidden = false;
+  }
+  const done = () => { $('news').hidden = true; try { localStorage.setItem('fg-seen-ver', GAME_VERSION); } catch (e) {} };
+  $('newsok').onclick = done;
+  if (!seen) done();   // brand-new players just get the tutorial
+}
 let savedTheme = 'cute'; try { savedTheme = localStorage.getItem('fg-theme') || 'cute'; } catch (e) {}
 setTheme(savedTheme);
 function showSlots() {
@@ -2082,6 +2181,7 @@ function startSlot(n) {
   save();
 }
 showSlots();
+restoreBackup();
 requestAnimationFrame(loop);
 window.__game = { get market() { return market; }, setDay: v => dayNum = v, trySleep, innerCell, get inner() { return inner; }, actInside, grid, setTime: v => dayTime = v, get dayNum() { return dayNum; }, darkness, get inside() { return inside; }, room, setStats: o => Object.assign(stats, o), startSlot, get slot() { return slot; }, setCoins: v => coins = v, get house() { return house; }, get cut() { return cut; }, get coins() { return coins; }, get plots() { return plots; }, hero, heroCell, cellAt, islandX, islandY };
 }
