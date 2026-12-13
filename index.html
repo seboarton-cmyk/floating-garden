@@ -175,6 +175,54 @@ canvas{border:4px solid #fff;border-radius:14px;box-shadow:0 0 0 3px #f8bbd0,0 6
 @media (max-width:480px){.row .nm{font-size:19px}.row .buy{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style id="tuffCss" disabled>
+/* ---- Tuff theme: dark steel, fire and lightning ---- */
+:root{color-scheme:dark;--bg:#121214;--panel:#1e1e22;--edge:#ff5722;--ink:#f2f2f2;--leaf:#ff5722;--dim:#9e9e9e}
+body{background:#121214 repeating-linear-gradient(45deg,#17171a 0 10px,#121214 10px 20px);font-family:'Jersey 15',VT323,monospace;font-size:20px}
+h1{font:400 32px/1.05 Silkscreen,monospace;color:#ff5722;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,87,34,.6);text-align:center;letter-spacing:1px;text-transform:uppercase}
+h1::before,h1::after{content:'⚡';color:#ffc107;font-size:22px;margin:0 10px;vertical-align:middle;text-shadow:none}
+.bar{background:#1e1e22;border:3px solid #3a3a42;border-left:6px solid #ff5722;border-radius:4px;box-shadow:4px 4px 0 #000}
+.bar.music{border-left-color:#ffc107}
+button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#f2f2f2;background:#2e2e34;border:2px solid #000;border-bottom:4px solid #000;border-radius:3px;text-transform:uppercase;letter-spacing:.5px}
+button:hover,label.b:hover{background:#3a3a42;color:#ff7043}
+button:active{transform:translateY(2px)}
+button.on{background:#ff5722;color:#000;border-color:#000}
+button:focus-visible,label.b:focus-within{outline-color:#ffc107}
+#coins{color:#ffc107;font-size:24px;text-shadow:2px 2px 0 #000}
+#coins::before{content:'$ ';color:#4caf50}
+canvas{border:4px solid #000;border-radius:2px;box-shadow:0 0 0 3px #ff5722,6px 6px 0 3px #000}
+.it canvas,.row canvas{box-shadow:none;border:0}
+#msg{color:#ffccbc;font-size:20px;text-shadow:2px 2px 0 #000}
+#now{color:#ff7043}
+.help,#found,#tstep,#pnote{color:var(--dim);font-size:18px}
+#panel,#tut,#slots{background:rgba(0,0,0,.65)}
+.pbox,.card{background:#1e1e22;border:3px solid #ff5722;border-radius:3px;box-shadow:6px 6px 0 #000;animation:slam .18s ease-out}
+.phead h2,.card h2{font:400 20px/1.1 Silkscreen,monospace;color:#ff5722;text-transform:uppercase;text-shadow:2px 2px 0 #000}
+.card p{font-size:21px}
+@keyframes slam{0%{transform:scale(1.15);opacity:0}100%{transform:scale(1);opacity:1}}
+#ptimer{font:400 17px/1.2 'Jersey 15',monospace;color:#ffc107;background:#121214;border-radius:2px}
+.row{background:#26262b;border:2px solid #3a3a42;border-radius:3px}
+.row:hover{border-color:#ff5722}
+.row.on{background:#3a2418;border-color:#ff5722}.row.lock{background:#2a2a2e;border-color:#555}
+.row canvas{background:#121214;border-radius:2px}
+.row .nm{font-size:21px}.row .nm em{color:#ffc107;font-size:16px}
+.row .info{font-size:17px;color:var(--dim)}.row .stk{font-size:17px;color:#8bc34a}.row .stk.no{color:#ff5252}
+.row .buy{font-size:19px;background:#ff5722;color:#000}.row .buy.unl{background:#ffc107;color:#000}.row .buy:disabled{background:#333;color:#777}
+#cut .say{background:#1e1e22;border:3px solid #ff5722;border-radius:3px;font-size:21px;box-shadow:6px 6px 0 #000}
+#cut .who{font:400 14px/1 Silkscreen,monospace;color:#ffc107;text-transform:uppercase}
+#cut .row{background:none;border:0;color:var(--dim);font-size:18px}
+#shop{border-left-color:#ffc107}#shop span{color:#ffc107}
+.slot{border-top:2px solid #3a3a42}.slot .info{font-size:20px}.slot .info b{color:#ff5722;font-weight:400}
+.slot button.del.sure{background:#b71c1c}
+#sleepbtn{background:#2e2e34;font-size:21px}
+#use{background:#ff5722;color:#000;border:3px solid #000;font-size:24px}
+.dpad button{font-size:22px}
+#list div:hover{background:#3a3a42}#list div.cur{background:#3a2418}
+input[type=range]{accent-color:#ff5722}
+.tmenu .savebtn{background:#4caf50;color:#000}
+#tools .mapbtn{background:#ffc107;color:#000}
+@media (max-width:480px){.row .nm{font-size:19px}.row .buy{font-size:17px}}
+</style>
 <style id="glowCss" disabled>
 /* ---- Night glow theme ---- */
 :root{color-scheme:dark;--bg:#070718;--panel:#0d0d2b;--edge:#5ef7ff;--ink:#e6f6ff;--leaf:#00e5a8;--dim:#8fa3d6}
@@ -758,6 +806,12 @@ const BOY = [
   ['..AAAA..','.AKKKKA.','AAAAAAAA','.NssssN.','.Nsssess','..ssss..','.FLLLLF.','.sLLLLs.','..L..L..','..I..I..'],
   ['..AAAA..','.AKKKKA.','AAAAAAAA','.NssssN.','.Nsssess','..ssss..','.FLLLLF.','.sLLLLs.','.L....L.','.I....I.'],
 ];
+// Tuff theme = a tough lad: backwards cap, shades, hoodie and trainers
+const TUFF = [
+  ['..OOOO..','MOOOOOO.','.XssssX.','.XsGGGG.','..ssss..','.HHMMHH.','.sHHHHs.','..PPPP..','..P..P..','..W..W..'],
+  ['..OOOO..','MOOOOOO.','.XssssX.','.XsGGGG.','..ssss..','.HHMMHH.','.sHHHHs.','..PPPP..','.P....P.','.W....W.'],
+];
+Object.assign(HPAL, { O: '#1b1b1b', M: '#e53935', X: '#3e2723', G: '#111111', H: '#2b2b30', P: '#546e7a', W: '#fafafa' });
 const CLASSIC_HERO = Math.random() < 0.5 ? GIRL : BOY;   // picked fresh each time the game opens
 let HERO = GIRL;
 Object.assign(PAL, { d:'#3e2723', m:'#4e342e', n:'#2e7d9a', q:'#455a64', z:'#212121' });
@@ -2523,13 +2577,16 @@ const THEMES = {
   classic: { name: 'Classic', sky: ['#5fa8d3', '#75b7dc', '#8ecae6', '#a9d6ea', '#c6e2ee', '#f1dfe6'], dusk: ['#4a5fa8', '#7d6bb0', '#c47aa0', '#ef8f7a', '#f7a75c', '#ffc46b'], night: ['#0b1030', '#101640', '#151d52', '#1b2563', '#223070', '#2c3a7a'],
     cliff: ['#8d6e63', '#6d4c41', '#4e342e'], dot: '', grass: ['#558b2f', '#7cb342'], rim: '#6d4c41', tuft: '#558b2f', flower: false, soil: ['#5d4037', '#8d6e63', '#4e342e'], round: false, tint: [12, 14, 48, .5], heart: ['#fff59d', '#ffeb3b', '#ffffff'], pop: '#ffeb3b', clockBg: 'rgba(29,24,56,.75)', clockDay: '#fff176', clockNight: '#b3e5fc', cloud: '#ffffff', skyGrass: ['#9575cd', '#b39ddb'], water: '#3b8fd1' },
 };
+THEMES.tuff = { name: 'Tuff', sky: ['#17171c', '#241c1e', '#3d2019', '#662814', '#a63a16', '#e0601a'], dusk: ['#17171c', '#2a1c1c', '#4a1f16', '#7a2a12', '#b8401a', '#f07020'], night: ['#08080a', '#0e0e11', '#141317', '#1c1719', '#26191a', '#311b18'],
+  cliff: ['#3a3a42', '#2a2a30', '#1c1c22'], dot: '#ff5722', grass: ['#1c1c22', '#4a5a36'], rim: '#ff5722', tuft: '#36442a', flower: false, soil: ['#2b211c', '#4a3a30', '#1a1412'], round: false, tint: [20, 8, 4, .5],
+  heart: ['#ffc107', '#ff5722', '#ff9800'], bolt: true, pop: '#ffc107', clockBg: 'rgba(18,18,20,.88)', clockDay: '#ff7043', clockNight: '#ffc107', cloud: '#4a3c3c', embers: true, skyGrass: ['#1c1c22', '#546e7a'], water: '#2c4a5e', path: '#5a5a62' };
 let TH = THEMES.cute, themeId = 'cute';
 function setTheme(id) {
   if (!THEMES[id]) id = 'cute';
   themeId = id; TH = THEMES[id];
-  HERO = id === 'cute' ? GIRL : id === 'glow' ? BOY : CLASSIC_HERO;
+  HERO = id === 'cute' ? GIRL : id === 'glow' ? BOY : id === 'tuff' ? TUFF : CLASSIC_HERO;
   SKY.splice(0, 6, ...TH.sky); DUSK_SKY.splice(0, 6, ...TH.dusk); NIGHT_SKY.splice(0, 6, ...TH.night);
-  $('cuteCss').disabled = id !== 'cute'; $('glowCss').disabled = id !== 'glow';
+  $('cuteCss').disabled = id !== 'cute'; $('glowCss').disabled = id !== 'glow'; $('tuffCss').disabled = id !== 'tuff';
   document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.t === id));
   try { localStorage.setItem('fg-theme', id); } catch (e) {}
 }
@@ -2546,6 +2603,7 @@ function glowPass() {
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55; ctx.drawImage(bloomCv, 0, 0); ctx.restore();
 }
 const hearts = [];
+const EMBERS = Array.from({ length: 22 }, (_, i) => ({ x: Math.random() * VW, p: Math.random(), v: .08 + Math.random() * .1, c: ['#ff5722', '#ffc107', '#ff9800'][i % 3] }));
 // soft oval shadow on the ground
 function softShadow(cx, cy, w, h) { ctx.fillStyle = 'rgba(40,20,50,.22)'; ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(2, w / 2), h, 0, 0, Math.PI * 2); ctx.fill(); }
 // Night lighting: a dark layer with soft round holes where the lights are, plus a warm glow on top.
@@ -2564,6 +2622,8 @@ function nightLight(alpha, [r, g, b], lights, top, clip) {
   ctx.restore();
 }
 function heartPx(x, y, c) { x = Math.round(x); y = Math.round(y);
+  if (TH.bolt) {   // Tuff: little lightning bolts
+    px(x + 2, y, 2, 1, c); px(x + 1, y + 1, 2, 1, c); px(x, y + 2, 4, 1, c); px(x + 2, y + 3, 2, 1, c); px(x + 1, y + 4, 2, 1, c); px(x + 1, y + 5, 1, 1, c); return; }
   if (!TH.hearts) {   // Night glow and Classic use twinkly stars instead of hearts
     px(x + 2, y, 1, 5, c); px(x, y + 2, 5, 1, c); px(x + 1, y + 1, 3, 3, c); px(x + 2, y + 2, 1, 1, '#ffffff'); return; }
   px(x, y, 2, 1, c); px(x + 3, y, 2, 1, c); px(x, y + 1, 5, 1, c); px(x + 1, y + 2, 3, 1, c); px(x + 2, y + 3, 1, 1, c); }
@@ -2579,13 +2639,16 @@ function loop(now) {
   draw();
   drawHearts(dt);
   if (TH.glow) glowPass();
+  if (TH.embers && !(cut && cut.fx === 'moon')) EMBERS.forEach(g => { const k = (rt * g.v + g.p) % 1, x = g.x + Math.sin(rt * 2 + g.p * 9) * 6, y = VH - k * VH * 1.1;
+    ctx.globalAlpha = (1 - k) * .9; px(x, y, 1, 1, g.c); ctx.globalAlpha = 1; });
   requestAnimationFrame(loop);
 }
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
 // ---- "New update!" popup: shows once for players who had an older version ----
 // To announce an update: change GAME_VERSION and write what's new in NEWS.
-const GAME_VERSION = '2026-12-13a';
+const GAME_VERSION = '2026-12-13b';
 const NEWS = [
+  'NEW THEME: Tuff! Fire, lightning and a tough farmer with a cap and shades. Tap "Theme" to try it.',
   'New places! Tap "Map" (or press T) to visit the Village, the Pond and the Sky island.',
   'Go fishing at the Pond. Can you catch the super rare Rainbow fish?',
   'The Sky island grows rare seeds: Cloud berry, Moon melon and Rainbow rose.',
