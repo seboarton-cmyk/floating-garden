@@ -121,6 +121,7 @@ button,label.b{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 .tmenu{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .tmenu button{font-size:.85em;padding:4px 10px;min-height:36px}
 .tmenu .savebtn{background:#a5d6a7}
+#tools .mapbtn{background:#1e88e5;color:#fff}#tools .mapbtn:hover{background:#42a5f5}
 #tools .grow{margin-left:10px}
 #mtabs{display:flex;gap:6px;align-items:center;margin-bottom:-6px;padding:0 6px}
 #mtabs{overflow-x:auto;scrollbar-width:none}#mtabs button{border-radius:12px 12px 0 0;padding:6px 12px;opacity:.6;white-space:nowrap;flex:none}#mtabs button.on{opacity:1}
@@ -309,7 +310,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
     <span>Vol</span><input id="vol" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Volume">
     <div class="row2"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Song position"><span id="time">0:00 / 0:00</span></div>
     <div id="list"></div>
-    <div class="help">Walk with arrows or WASD · Click to use your tool · E to pick, talk, sleep or pick up · 1-5 pick a tool · Q next seed · P play/pause music · N next song · B back · M hide music</div>
+    <div class="help">Walk with arrows or WASD · Click to use your tool · E to pick, talk, sleep or pick up · 1-5 pick a tool · Q next seed · T map · P play/pause music · N next song · B back · M hide music</div>
   </div>
   <div class="bar spot">
     <div id="spLogin" class="row2">
@@ -398,7 +399,7 @@ function playTrack(i) {
   nowEl.textContent = '♪ ' + tracks[cur].name;
   drawList();
 }
-let spOn = false, ytOn = false, yt = null, srcOn = '', sc = null;
+let spOn = false, ytOn = false, yt = null, srcOn = '', sc = null, spPlaying = false, scPlaying = false;
 const sp = { player: null, device: null, token: '', exp: 0, refresh: '' };
 function togglePlay() {
   if (srcOn === 'sc' && sc) return sc.toggle();
@@ -527,7 +528,7 @@ async function spStart() {
       if (!st) return;
       const t = st.track_window.current_track;
       if (t) $('spnow').textContent = '♪ ' + t.name + ' - ' + t.artists.map(a => a.name).join(', ');
-      $('spplay').textContent = st.paused ? 'Play' : 'Pause';
+      $('spplay').textContent = st.paused ? 'Play' : 'Pause'; spPlaying = !st.paused;
       if (!st.paused) { if (srcOn) stopOthers('sp'); spOn = true; if (!audio.paused) audio.pause(); }
     });
     pl.addListener('account_error', () => spHelp('Spotify only lets games play music for Premium accounts.'));
@@ -718,7 +719,8 @@ async function scPlay() {
   const w = SC.Widget(f);
   sc = { toggle: () => w.toggle(), next: () => w.next(), prev: () => w.prev(), pause: () => w.pause() };
   w.bind(SC.Widget.Events.READY, () => { w.setVolume(Math.round($('vol').value * 100)); w.play(); });
-  w.bind(SC.Widget.Events.PLAY, () => { stopOthers('sc'); w.getCurrentSound(x => { if (x) $('rnow').textContent = '♪ ' + x.title; }); rHelp('Playing from SoundCloud! P = play/pause, N = next, B = back.'); });
+  w.bind(SC.Widget.Events.PAUSE, () => scPlaying = false); w.bind(SC.Widget.Events.FINISH, () => scPlaying = false);
+  w.bind(SC.Widget.Events.PLAY, () => { scPlaying = true; stopOthers('sc'); w.getCurrentSound(x => { if (x) $('rnow').textContent = '♪ ' + x.title; }); rHelp('Playing from SoundCloud! P = play/pause, N = next, B = back.'); });
   w.bind(SC.Widget.Events.ERROR, () => rHelp('SoundCloud couldn\'t play that. Try another link.'));
 }
 $('scgo').onclick = scPlay;
@@ -775,18 +777,23 @@ const PLANTS = {
   rose:      { name:'Rose', cost:15, sell:45, time:30, unlock:200, art:['..rrr...','.rrPrr..','.rPPrr..','..rrr...','...g.G..','.G.gGG..','.GGg....','...g....','...g....'] },
   pumpkin:   { name:'Pumpkin', cost:25, sell:80, time:50, unlock:400, art:['....g...','...gG...','.aAaAaa.','aaAaaAaa','aaAaaAaa','aaAaaAaa','.aAaaAa.'] },
   starflower:{ name:'Star flower', cost:60, sell:220, time:80, unlock:1000, magic:true, art:['...L....','..LYL...','.LYYYL..','..LYL...','...L....','...g....','.G.g.G..','.GGgGG..','...g....'] },
+  // rare seeds that only grow on the Sky island
+  cloudberry:{ name:'Cloud berry', cost:20, sell:70, time:30, sky:true, art:['...gG...','..GgGG..','.BwB.Bw.','BwwBBwwB','.BwB.Bw.','...g....','...g....'] },
+  moonmelon: { name:'Moon melon', cost:40, sell:150, time:50, sky:true, art:['....g...','...gG...','.RRxRRR.','RRxRRxRR','RRRxRRxR','RxRRxRRR','.RRRRRR.'] },
+  rainbowrose:{ name:'Rainbow rose', cost:80, sell:320, time:75, sky:true, magic:true, art:['.ryyo...','rRBGyo..','.rRBGo..','..rRo...','...g.G..','.G.gGG..','.GGg....','...g....','...g....'] },
 };
 let seedType = 'daisy', unlocked = [], bag = { daisy: 5 }, stock = {}, stockDay = 0;   // the shop restocks every morning
 // how many of each seed the shop gets: free ones always come in, fancy ones are rarer
 function rollStock() {
   stock = {};
   for (const id in PLANTS) {
-    const u = PLANTS[id].unlock || 0;
+    const u = PLANTS[id].sky ? 400 : PLANTS[id].unlock || 0;
     const chance = u ? (u >= 1000 ? .25 : u >= 400 ? .45 : .7) : 1;
     const most = u ? (u >= 1000 ? 2 : u >= 400 ? 4 : 8) : 25;
     stock[id] = Math.random() < chance ? Math.max(1, Math.round(most * (.4 + Math.random() * .6))) : 0;
   }
   stock.daisy = Math.max(stock.daisy, 15);
+  stock.cloudberry = Math.max(stock.cloudberry, 2);   // always a few sky seeds
   stockDay = dayNum;
 }
 function checkRestock(quiet) {
@@ -795,7 +802,7 @@ function checkRestock(quiet) {
   if (quiet) return true;
   if (!cut) msg('Good morning! The Seed shop has new seeds. Press 1 to have a look.', 5);
 }
-const hasSeed = id => !PLANTS[id].unlock || unlocked.includes(id);
+const hasSeed = id => PLANTS[id].sky ? !!world.sky : !PLANTS[id].unlock || unlocked.includes(id);
 Object.assign(PAL, { L:'#fff176', K:'#37474f', B:'#4fc3f7', S:'#9e9e9e', T:'#d84315', W:'#8d6e63', Y:'#ffca28' });
 const SPRINKLER = { cost: 40, art: ['...K....','..KKK...','...K....','...K....','..SSS...'] };
 const DECOR = [
@@ -813,6 +820,14 @@ const isPlant = p => p && PLANTS[p.type];
 const decorOf = p => p && p.type === 'decor' && DECOR.find(d => d.id === p.item);
 
 let coins = 0, cols = 6, plots = {}, tool = 'daisy', house = 0, newGame = true;
+// ---- New places: the Village, the Pond and the Sky island ----
+let area = 'home', skyPlots = {}, world = { pond: false, sky: false }, rod = 0, fishing = null;
+let farm = { hens: 0, hives: 0, eggs: 0, honey: 0, day: 1 }, orders = [], ordersDay = 0;
+const SKY_COLS = 8;
+const onSky = () => area === 'sky';
+const inScene = () => area === 'pond' || area === 'village';
+const field = () => onSky() ? skyPlots : plots;   // the garden you are standing in
+const fcols = () => onSky() ? SKY_COLS : cols;
 let t = 0, rainLeft = 0, nextRain = 90, saveT = 0, lastCell = null, msgT = 0;
 let drops = [], pops = [];
 const clouds = Array.from({ length: 7 }, () => ({ x: Math.random() * VW, y: 6 + Math.random() * 110, w: 16 + Math.random() * 26 | 0, v: 2 + Math.random() * 4 }));
@@ -938,7 +953,7 @@ function updateMarket(dt) {
 }
 const MERCHANT = ['..RRRR..', '.RRRRRR.', 'YYYYYYYY', '..ssss..', '..ssse..', '..wwww..', '.RwwwwR.', 'RRRYRRRR', '.RRYRRR.', '.RRRRRR.', '..k..k..'];
 const MERCH_Y = 34;   // where the merchant stands (island coords), just off the left edge
-const nearMerchant = () => market.here && marketAnim >= 1 && !inside && hero.x < 9 && Math.abs(hero.y - MERCH_Y) < 12;
+const nearMerchant = () => market.here && marketAnim >= 1 && !inside && area === 'home' && hero.x < 9 && Math.abs(hero.y - MERCH_Y) < 12;
 function openMarket() { openPanel('market', marketPanel); }
 function drawMarket(ox, oy) {
   if (!market.here) return;
@@ -1009,7 +1024,7 @@ function sleep() {
   setTimeout(() => {
     dayTime = 1 / 24; dayNum++; const fresh = checkRestock(true);
     let grew = 0;
-    for (const k in plots) { const p = plots[k]; if (isPlant(p) && p.stage < 2 && p.watered) { p.stage++; p.prog = 0; p.watered = false; grew++; } }
+    for (const F of [plots, skyPlots]) for (const k in F) { const p = F[k]; if (isPlant(p) && p.stage < 2 && p.watered) { p.stage++; p.prog = 0; p.watered = false; grew++; } }
     msg(`Good morning! Day ${dayNum}.` + (grew ? ` ${grew} watered plant${grew > 1 ? 's' : ''} grew overnight!` : '') + (fresh ? ' The Seed shop has new seeds!' : ''), 6);
     if (dream) setTimeout(() => specialEnding('secret'), 900);
     save();
@@ -1021,7 +1036,8 @@ let slot = 0, stats = { harvests: 0, decorSpent: 0, time: 0 }, ending = '';
 function readSlot(n) { try { return JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); } catch (e) { return null; } }
 function loadSlot(n) {
   inside = false; $('shop').hidden = true; slot = n; coins = 0; cols = 6; plots = {}; house = 0; newGame = true; ending = '';
-  stats = { harvests: 0, decorSpent: 0, time: 0 }; dayTime = 0; dayNum = 1; inner = { floor: {}, wall: {}, rugs: {} }; pets = []; activePet = ''; market = { next: 2, here: false, day: 0, offer: [] }; gifted = false; unlocked = []; bag = { daisy: 5 }; rollStock();
+  stats = { harvests: 0, decorSpent: 0, time: 0, fish: 0, orders: 0, fishSeen: {} }; dayTime = 0; dayNum = 1;
+  area = 'home'; skyPlots = {}; world = { pond: false, sky: false }; rod = 0; fishing = null; farm = { hens: 0, hives: 0, eggs: 0, honey: 0, day: 1 }; orders = []; ordersDay = 0; inner = { floor: {}, wall: {}, rugs: {} }; pets = []; activePet = ''; market = { next: 2, here: false, day: 0, offer: [] }; gifted = false; unlocked = []; bag = { daisy: 5 }; rollStock();
   Object.assign(hero, { x: 8, y: 14, face: 1, target: null });
   const d = readSlot(n);
   if (d) {
@@ -1038,11 +1054,20 @@ function loadSlot(n) {
     cols = Math.min(MAX_COLS, Math.max(6, d.cols | 0));
     Object.assign(stats, d.stats || { time: 1e6 });   // old saves: unknown play time
     for (const k in d.plots) { const q = d.plots[k]; if (isPlant(q) || q.type === 'sprinkler' || decorOf(q)) plots[k] = q; }
+    // new in the "new places" update: older saves just start with these empty
+    for (const k in d.skyPlots || {}) { const q = d.skyPlots[k]; if (isPlant(q) || q.type === 'sprinkler' || decorOf(q)) skyPlots[k] = q; }
+    if (d.world) world = { pond: !!d.world.pond, sky: !!d.world.sky };
+    rod = Math.min(2, Math.max(0, d.rod | 0));
+    if (d.farm) farm = { hens: Math.min(4, d.farm.hens | 0), hives: Math.min(3, d.farm.hives | 0), eggs: d.farm.eggs | 0, honey: d.farm.honey | 0, day: d.farm.day | 0 || dayNum };
+    else farm.day = dayNum;
+    if (Array.isArray(d.orders)) orders = d.orders.filter(o => o && o.need > 0 && (o.kind !== 'plant' || PLANTS[o.id]));
+    ordersDay = d.ordersDay | 0;
+    if (!stats.fishSeen) stats.fishSeen = {}; stats.fish = stats.fish | 0; stats.orders = stats.orders | 0;
   }
 }
 function save() {
   if (!slot) return false;
-  try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay })); } catch (e) { return false; }
+  try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay, skyPlots, world, rod, farm, orders, ordersDay })); } catch (e) { return false; }
   backupSoon(); return true;
 }
 // ---- Save backup (Mac app): saves are also written to a file on the Mac, so
@@ -1137,7 +1162,7 @@ const ENDINGS = [
     ['You', 'I decorated every single corner myself.'],
     ['Dad', 'Can I stay for hot chocolate?'],
     ['You', 'Only if you take your shoes off!'] ] },
-  { id: 'collector', title: 'The Seed Collector', fx: 'rainbow', test: () => Object.keys(PLANTS).every(hasSeed), lines: [
+  { id: 'collector', title: 'The Seed Collector', fx: 'rainbow', test: () => Object.keys(PLANTS).filter(id => !PLANTS[id].sky).every(hasSeed), lines: [
     ['Dad', 'You unlocked every kind of seed? Even the star flower?'],
     ['You', 'Every single one! Carrots, roses, cactuses, pumpkins... I love them all.'],
     ['Dad', 'You\'ve got the most colourful garden in the whole sky.'] ] },
@@ -1178,7 +1203,8 @@ let cut = null;
 function playCut(lines, done, fx, stay) {
   pops.length = 0;
   cut = { lines, i: -1, done, fx, t0: rt }; paused = true;
-  if (!stay) { inside = false; hero.x = cols * T / 2 + 10; hero.y = 12; hero.face = -1; }
+  fishing = null;
+  if (!stay) { inside = false; area = 'home'; $('shop').hidden = true; hero.x = cols * T / 2 + 10; hero.y = 12; hero.face = -1; resetPets(); }
   $('cut').hidden = false; nextLine();
 }
 function nextLine() {
@@ -1378,6 +1404,10 @@ const TUT = [
   ['Decorate your house', 'Your house starts empty! Inside, open the Furniture shop, pick something, and click (or tap Use) to place it where you stand. To move something, stand on it and press E (or tap E): you get your coins back. Bigger houses unlock fancier furniture.'],
   ['Day and night', 'A day lasts 5 minutes. At night, stand on your bed (buy one first!) and press E (or tap Sleep on a phone) to sleep until morning. Watered plants grow overnight!'],
   ['Pets', 'Every few days a pet merchant shows up on the left side of your island with 3 random pets. Some are rare! Walk up to them and press E (or tap E) to shop. One pet follows you. Choose which with "My pets", and the rest wait in your house.'],
+  ['New places', 'Open the Map (or press T) to travel. The Village has an Orders board, an Animal shop and a Fishing shop. Unlock the Pond to go fishing, and the Sky island to grow rare seeds.'],
+  ['Fishing', 'At the Pond, walk to the water or onto the dock and press E (or tap E) to cast. When the "!" pops up, press E again while the white line is in the green part. Rare fish are worth lots!'],
+  ['Orders, hens and bees', 'The Orders board in the Village pays bonus coins for things you grow, catch or collect. Buy hens and bee hives at the Animal shop. Every morning, walk to the right side of your home island and press E to sell eggs and honey.'],
+  ['Music bonus', 'While a song plays in the game, your plants grow faster and sell for more, and fish bite faster. Look for the "Music bonus" sign at the top of the game!'],
   ['Sprinklers and decor', 'A Sprinkler (4) waters the 8 squares around it by itself. Decor (5) opens a pop-up of pots, lamps, benches, ponds and more.'],
   ['Free Spotify', 'No Premium? Type a song in the Free Spotify box at the bottom and click Find on Spotify. It opens in your Spotify app (with ads) and keeps playing while you play. On a Mac, F7, F8 and F9 skip and pause.'],
   ['Spotify Premium', 'With Premium, use the green Spotify box at the bottom: click "Connect Spotify" and log in. Then click any playlist or Liked Songs. P, N and B work for Spotify too.'],
@@ -1457,16 +1487,17 @@ function expand() {
   coins -= growCost(); cols++; msg('The island grew bigger!'); save();
 }
 
-const islandX = () => Math.round(VW / 2 - cols * T / 2);
+const islandX = () => Math.round(VW / 2 - fcols() * T / 2);
 const islandY = () => 46 + Math.round(Math.sin(t * 1.3));
 
 function cellAt(px, py) {
   const c = Math.floor((px - islandX()) / T), r = Math.floor((py - islandY()) / T);
-  return c >= 0 && c < cols && r >= 0 && r < ROWS ? c + ',' + r : null;
+  return c >= 0 && c < fcols() && r >= 0 && r < ROWS ? c + ',' + r : null;
 }
 const heroCell = () => {
+  if (inScene()) return null;
   const c = Math.floor(hero.x / T), r = Math.floor((hero.y - 1) / T);
-  return c >= 0 && c < cols && r >= 0 && r < ROWS ? c + ',' + r : null;
+  return c >= 0 && c < fcols() && r >= 0 && r < ROWS ? c + ',' + r : null;
 };
 const E_KEY = () => touchUI ? 'tap E' : 'press E';
 // E: talk to the merchant, pick a grown plant, sleep in your bed, pick up furniture
@@ -1478,32 +1509,36 @@ function interact() {
     if (pickUpAt(c, r)) return;
     return msg('Nothing to use here. Stand on your bed at night, or on furniture to pick it up.');
   }
+  if (inScene()) return sceneUse();
   if (nearMerchant()) return openMarket();
-  const k = heroCell(); if (!k) return;
-  const p = plots[k];
+  const k = heroCell(), p = k && field()[k];
   if (isPlant(p) && p.stage === 2) return harvest(k);
-  msg(isPlant(p) ? 'Not grown yet. Keep watering it!' : 'Nothing to use here. Walk to a grown plant or the merchant.');
+  if (nearCoop()) return collect('egg');
+  if (nearHive()) return collect('honey');
+  if (!k) return;
+  msg(isPlant(p) ? 'Not grown yet. Keep watering it!' : 'Nothing to use here. Walk to a grown plant' + (area === 'home' ? ' or the merchant.' : '.'));
 }
 function harvest(k) {
-  const p = plots[k];
-  coins += PLANTS[p.type].sell; delete plots[k]; stats.harvests++;
+  const F = field(), p = F[k], val = Math.round(PLANTS[p.type].sell * (musicOn() ? 1.2 : 1));
+  coins += val; delete F[k]; stats.harvests++; orderProgress('plant', p.type);
   const [c, r] = k.split(',').map(Number);
-  pops.push({ x: islandX() + c * T + 2, y: islandY() + r * T, text: '+' + PLANTS[p.type].sell, life: 1.2 });
+  pops.push({ x: islandX() + c * T + 2, y: islandY() + r * T, text: '+' + val + (musicOn() ? '♪' : ''), life: 1.2 });
   burst(islandX() + c * T + 6, islandY() + r * T + 4, 3);
 }
 // click / Use: plant, water, place things with the tool you picked
 function act() {
   if (inside) return actInside();
+  if (inScene()) return sceneUse();
   if (nearMerchant() && !heroCell()) return msg('To talk to the merchant, ' + E_KEY() + '.');
   const k = heroCell();
   if (!k) return;
-  const [hc, hr] = k.split(',').map(Number);
-  if (tool === 'water' && plots[k] && plots[k].stage < 2 && !plots[k].watered)
+  const [hc, hr] = k.split(',').map(Number), F = field();
+  if (tool === 'water' && F[k] && F[k].stage < 2 && !F[k].watered)
     for (let i = 0; i < 6; i++) drops.push({ x: islandX() + hc * T + 4 + Math.random() * 8, y: islandY() + hr * T + 2, v: 40 + Math.random() * 30, end: islandY() + hr * T + 13 });
   use(k);
 }
 function use(k) {
-  const p = plots[k];
+  const plots = field(), p = plots[k];   // the garden you are standing in
   if (isPlant(p) && p.stage === 2 && tool !== 'shovel') return msg('This one is ready! ' + E_KEY()[0].toUpperCase() + E_KEY().slice(1) + ' to pick it and sell it.');
   if (tool === 'water') { if (isPlant(p) && p.stage < 2) p.watered = true; }
   else if (tool === 'shovel') { delete plots[k]; }
@@ -1518,6 +1553,7 @@ function use(k) {
     coins -= d.cost; stats.decorSpent += d.cost; plots[k] = { type: 'decor', item: d.id };
   } else {
     const P = PLANTS[seedType];
+    if (P.sky && !onSky()) return msg(`${P.name} only grows on the Sky island! Open the Map (or press T) to fly there.`, 4);
     if (!(bag[seedType] > 0)) { const any = Object.keys(bag).find(id => bag[id] > 0); return msg(any ? `Out of ${P.name}. ${touchUI ? 'Tap Q' : 'Press Q'} for your next seed.` : 'Your seed bag is empty! Press 1 (or tap Seeds) to buy seeds in the shop.', 4); }
     bag[seedType]--; seedLabel();
     plots[k] = { type: seedType, stage: 0, prog: 0, watered: false };
@@ -1563,6 +1599,7 @@ addEventListener('keydown', e => {
   else if (k === 'q' && !e.repeat) nextSeed();
   else if (k === 'b') prev();
   else if (k === 'm') document.body.classList.toggle('nomusic');
+  else if (k === 't' && !e.repeat) openMap();
   else if (k >= '1' && k <= '5') pick(TOOLS[+k - 1]);
 });
 
@@ -1582,6 +1619,8 @@ function update(dt) {
 
   let dx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
   let dy = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
+  if (fishing && (dx || dy)) { fishing = null; msg('You reeled your line back in.', 2); }
+  if (fishing) dx = dy = 0;
   if (dx || dy) hero.target = null;
   else if (hero.target) {
     const tx = hero.target.x - hero.x, ty = hero.target.y - hero.y, d = Math.hypot(tx, ty);
@@ -1595,19 +1634,23 @@ function update(dt) {
       const R = room();
       hero.x = Math.max(R.x0 + 6, Math.min(R.x0 + R.w - 6, hero.x + dx / l * sp * dt));
       hero.y = Math.max(R.floorTop + 10, Math.min(R.bottom, hero.y + dy / l * sp * dt));
+    } else if (inScene()) {
+      const nx = hero.x + dx / l * sp * dt, ny = hero.y + dy / l * sp * dt;
+      if (walkable(nx, hero.y)) hero.x = nx;
+      if (walkable(hero.x, ny)) hero.y = ny;
     } else {
-      hero.x = Math.max(3, Math.min(cols * T - 3, hero.x + dx / l * sp * dt));
+      hero.x = Math.max(3, Math.min(fcols() * T - 3, hero.x + dx / l * sp * dt));
       hero.y = Math.max(8, Math.min(ROWS * T, hero.y + dy / l * sp * dt));
     }
     if (dx) hero.face = dx > 0 ? 1 : -1;
     hero.walk += dt;
   }
-  updatePets(dt); updateMarket(dt);
+  updatePets(dt); updateMarket(dt); updatePlaces(dt);
   { const nm = nearMerchant();
     if (nm && !wasNearMerchant && panelKind !== 'market') msg(touchUI ? 'Tap E to see the merchant\'s pets.' : 'Press E to see the merchant\'s pets.', 3);
     wasNearMerchant = nm; }
   // Doors: walk up into the house, walk down out of it
-  if (!inside && house > 0) {
+  if (!inside && house > 0 && area === 'home') {
     const atDoor = hero.y <= 9 && Math.abs(hero.x - cols * T / 2) < 8;
     if (atDoor && !nearDoor) msg(house > 1 ? 'Keep walking up to go inside your house!' : 'Keep walking up to go inside your tent!', 2.5);
     nearDoor = atDoor;
@@ -1616,27 +1659,28 @@ function update(dt) {
     const R = room();
     if (dy > 0 && hero.y >= R.bottom - .01 && Math.abs(hero.x - R.door) < 9) exitHouse();
   }
-  for (const k in plots) {
-    const p = plots[k];
+  const grow = musicOn() ? 1.5 : 1;   // music bonus: plants grow faster while a song plays
+  for (const F of [plots, skyPlots]) for (const k in F) {
+    const p = F[k];
     if (p.type === 'sprinkler') {
       const [c, r] = k.split(',').map(Number);
       for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
-        const q = plots[(c + dc) + ',' + (r + dr)];
+        const q = F[(c + dc) + ',' + (r + dr)];
         if (isPlant(q) && q.stage < 2) q.watered = true;
       }
       continue;
     }
     if (!isPlant(p)) continue;
-    if (p.stage < 2 && (p.watered || PLANTS[p.type].dry) && (p.prog += dt) >= PLANTS[p.type].time) { p.prog = 0; p.stage++; p.watered = false; }
+    if (p.stage < 2 && (p.watered || PLANTS[p.type].dry) && (p.prog += dt * grow) >= PLANTS[p.type].time) { p.prog = 0; p.stage++; p.watered = false; }
   }
   if (rainLeft > 0) {
     rainLeft -= dt;
     for (let i = 0; i < 3; i++) drops.push({ x: Math.random() * VW, y: -4, v: 150 + Math.random() * 60 });
-    if (rainLeft <= 0) { for (const k in plots) if (plots[k].stage < 2) plots[k].watered = true; msg('The rain watered all your plants!'); }
+    if (rainLeft <= 0) { for (const F of [plots, skyPlots]) for (const k in F) if (F[k].stage < 2) F[k].watered = true; msg('The rain watered all your plants!'); }
   } else if ((nextRain -= dt) <= 0) { rainLeft = 6; nextRain = 120 + Math.random() * 120; msg("It's starting to rain..."); }
   drops.forEach(d => d.y += d.v * dt); drops = drops.filter(d => d.y < (d.end || VH));
   clouds.forEach(c => { c.x += c.v * dt; if (c.x > VW) c.x = -c.w; });
-  flies.forEach(f => f.x = (f.x + dt * 10) % (cols * T + 20));
+  flies.forEach(f => f.x = (f.x + dt * 10) % (fcols() * T + 20));
   pops.forEach(p => { p.y -= dt * 12; p.life -= dt; }); pops = pops.filter(p => p.life > 0);
   if ((msgT -= dt) <= 0) $('msg').textContent = '';
   if ((saveT += dt) > 5) { saveT = 0; save(); }
@@ -1885,7 +1929,8 @@ function drawHero(x, y) {
   const hx = Math.round(x - 4), hy = Math.round(y);
   softShadow(hx + 4, hy, 8, 2);
   frame.forEach((line, j) => { for (let i = 0; i < 8; i++) { const ch = line[hero.face > 0 ? i : 7 - i]; if (ch !== '.') px(hx + i, hy - 10 + j - (hero.moving && Math.floor(hero.walk * 8) % 2 ? 1 : 0), 1, 1, HPAL[ch] || PAL[ch]); } });
-  if (inside) return;
+  if (inside || area === 'village') return;
+  if (area === 'pond') { const rx = hx + (hero.face > 0 ? 7 : 0); for (let i = 0; i < 7; i++) px(rx + (hero.face > 0 ? i : -i), hy - 6 - i, 1, 1, '#8d6e63'); return; }
   if (tool === 'water') { px(hx + (hero.face > 0 ? 8 : -3), hy - 5, 3, 2, '#90a4ae'); }
   else if (tool === 'shovel') { px(hx + (hero.face > 0 ? 8 : -1), hy - 7, 1, 5, '#8d6e63'); px(hx + (hero.face > 0 ? 7 : -2), hy - 2, 3, 2, '#b0bec5'); }
 }
@@ -1912,20 +1957,28 @@ function draw() {
     if (c.w > 22) { px(c.x + 12, c.y + 2, c.w - 18, 2, cc); px(c.x + 13, c.y + 1, c.w - 20, 1, cc); }
   });
   ctx.globalAlpha = 1;
+  if (inScene()) return drawScene(dk);
 
+  const cols = fcols(), plots = field(), sky = onSky(), G = sky ? (TH.skyGrass || ['#c5b3f0', '#e6dcff']) : TH.grass;
   const ox = islandX(), oy = islandY(), w = cols * T, h = ROWS * T;
   for (let c = -1; c <= cols; c++) {
     const edge = 1 - Math.abs((c + .5) / cols - .5) * 1.5;
     const depth = Math.floor((12 + Math.abs(c * 7919 + 13) % 9) * Math.max(edge, .15) * 2);
+    if (sky) {   // the Sky island sits on a fluffy cloud
+      const cc = mix(TH.cloud, '#3f4a7a', dk * .7), bob = Math.round(Math.sin(t * 2 + c));
+      px(ox + c * T - 2, oy + h, T + 4, depth * .6 + 6, cc); px(ox + c * T + 2, oy + h + depth * .6 + 6 + bob, T - 4, 5, cc);
+      continue;
+    }
     px(ox + c * T, oy + h, T, depth, TH.cliff[0]);
     px(ox + c * T + 2, oy + h + depth, T - 4, 6, TH.cliff[1]);
     px(ox + c * T + 5, oy + h + depth + 6, T - 10, 4, TH.cliff[2]);
     if (TH.dot && (c * 7 + 3) % 4 === 0) px(ox + c * T + 6, oy + h + 3 + c % 3, 2, 2, TH.dot);
   }
-  px(ox - T + 1, oy - 3, w + 2 * T - 2, h + 6, TH.grass[0]); px(ox - T, oy - 2, w + 2 * T, h + 4, TH.grass[0]);
-  px(ox - T + 2, oy - 1, w + 2 * T - 4, h + 2, TH.grass[1]);
-  px(ox - T, oy + h + 3, w + 2 * T, 3, TH.rim);
-  drawHouse(ox + w / 2, oy);
+  px(ox - T + 1, oy - 3, w + 2 * T - 2, h + 6, G[0]); px(ox - T, oy - 2, w + 2 * T, h + 4, G[0]);
+  px(ox - T + 2, oy - 1, w + 2 * T - 4, h + 2, G[1]);
+  px(ox - T, oy + h + 3, w + 2 * T, 3, sky ? mix(TH.cloud, '#3f4a7a', dk * .7) : TH.rim);
+  if (sky) { for (let i = 0; i < 5; i++) { const sx = ox - 8 + ((i * 67) % (w + 10)), sy = oy - 8 - (i % 3) * 4 + Math.round(Math.sin(t * 2 + i) * 2); px(sx, sy, 1, 3, '#fff59d'); px(sx - 1, sy + 1, 3, 1, '#fff59d'); } }
+  else drawHouse(ox + w / 2, oy);
 
   for (let c = 0; c < cols; c++) for (let r = 0; r < ROWS; r++) {
     const x = ox + c * T, y = oy + r * T, p = plots[c + ',' + r];
@@ -1935,8 +1988,8 @@ function draw() {
       px(x + 3, y + 5, T - 6, 1, TH.soil[2]); px(x + 3, y + 10, T - 6, 1, TH.soil[2]);
     } else {
       const k = (c * 31 + r * 17) % 5;
-      px(x + 3 + k, y + 6 + k % 3, 1, 2, TH.tuft); px(x + 10 - k, y + 11 - k % 2, 1, 2, TH.tuft);
-      if (TH.flower && (c * 13 + r * 7) % 9 === 0) { px(x + 7, y + 7, 1, 1, '#ffb3c7'); px(x + 6, y + 8, 3, 1, '#ffb3c7'); px(x + 7, y + 9, 1, 1, '#ffb3c7'); px(x + 7, y + 8, 1, 1, '#fff59d'); }
+      const tf = sky ? G[0] : TH.tuft; px(x + 3 + k, y + 6 + k % 3, 1, 2, tf); px(x + 10 - k, y + 11 - k % 2, 1, 2, tf);
+      if (TH.flower && !sky && (c * 13 + r * 7) % 9 === 0) { px(x + 7, y + 7, 1, 1, '#ffb3c7'); px(x + 6, y + 8, 3, 1, '#ffb3c7'); px(x + 7, y + 9, 1, 1, '#ffb3c7'); px(x + 7, y + 8, 1, 1, '#fff59d'); }
     }
   }
   for (const key in plots) {
@@ -1970,7 +2023,7 @@ function draw() {
     if (cut.fx) drawEndFx(cut.fx, ox, oy, rt - cut.t0);
   }
   // gardener and pets
-  drawMarket(ox, oy);
+  if (!sky) { drawMarket(ox, oy); drawFarm(ox, oy, w); }
   drawPets(ox, oy);
   drawHero(ox + hero.x, oy + hero.y);
   const flap = t * 8 % 2 < 1 ? 1 : 0;
@@ -1984,6 +2037,414 @@ function draw() {
   if (dk > 0) {
     // soft round light from windows, lamps and glowing flowers
     nightLight(dk * TH.tint[3] * 1.25, TH.tint, lights.map(([kind, x, y]) => kind === 'win' ? [x + 2, y + 2, 14, [255, 220, 130]] : [x + 4, y - 7, 26, [255, 240, 160]]), oy - 70);
+    lights.forEach(([kind, x, y]) => { ctx.globalAlpha = dk; if (kind === 'win') px(x, y, 4, 4, '#ffe082'); else px(x + 2, y - 8, 4, 2, '#fff176'); ctx.globalAlpha = 1; });
+  }
+  drawOverlays();
+}
+// ================= New places: the Village, the Pond and the Sky island =================
+// Music bonus: while a song plays in the game, plants grow faster and sell for more.
+const musicOn = () => { try { return !audio.paused || (spOn && spPlaying) || scPlaying || spWas === 'playing' || dsState === 'playing' || !!(ytOn && yt && yt.getPlayerState && yt.getPlayerState() === 1); } catch (e) { return false; } };
+const oyS = () => Math.round(Math.sin(t * 1.3));   // places float up and down a tiny bit
+const inR = (x, y, r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
+const SCN = {
+  pond: { walk: [34, 76, 286, 162], water: [96, 96, 236, 150], dock: [159, 86, 171, 120] },
+  village: { walk: [16, 100, 304, 164], block: [[142, 122, 178, 142]] },
+};
+function walkable(x, y) {
+  const S = SCN[area]; if (!S || !inR(x, y, S.walk)) return false;
+  if (S.water && inR(x, y, S.water) && !inR(x, y, S.dock)) return false;
+  return !(S.block && S.block.some(b => inR(x, y, b)));
+}
+const capE = () => E_KEY()[0].toUpperCase() + E_KEY().slice(1);
+// ---- Map: travel between places ----
+const AREAS = [
+  { id: 'home', name: 'Home garden', cost: 0, info: 'Your island, your house and your plants.' },
+  { id: 'village', name: 'Village', cost: 0, info: 'Orders board, Animal shop, Fishing shop and friendly villagers.' },
+  { id: 'pond', name: 'Pond', cost: 80, info: 'Go fishing! Rare fish sell for lots of coins.' },
+  { id: 'sky', name: 'Sky island', cost: 400, info: 'A cloud island where rare seeds grow: Cloud berry, Moon melon and Rainbow rose.' },
+];
+const WELCOME = {
+  home: () => 'Home sweet home!',
+  village: () => `Welcome to the Village! Walk up to a shop or a villager and ${E_KEY()}.`,
+  pond: () => `Welcome to the Pond! Walk to the water (or onto the dock) and ${E_KEY()} to fish.`,
+  sky: () => 'Welcome to the Sky island! Rare seeds grow here. Get them in the Seed shop (1). Plants here need water too!',
+};
+function travel(id) {
+  if (inside) { inside = false; $('shop').hidden = true; }
+  fishing = null; area = id; lastSpot = ''; pops.length = 0; hearts.length = 0;
+  const P = { home: [8, 30], sky: [8, 30], pond: [60, 120], village: [160, 154] }[id];
+  hero.x = P[0]; hero.y = P[1]; hero.face = 1; hero.target = null; nearDoor = false; resetPets(); save();
+  msg(WELCOME[id](), 6);
+}
+function areaIcon(id) {
+  const f = () => {
+    if (id === 'home') { px(1, 10, 14, 2, '#7fcf8a'); px(3, 12, 10, 2, '#c9a08f'); roofTri(8, 2, 6, 4, '#e57373'); px(4, 6, 8, 4, '#ffe0b2'); px(7, 7, 2, 3, '#6d4c41'); }
+    else if (id === 'village') { roofTri(5, 2, 4, 4, '#c62828'); px(2, 6, 6, 5, '#ef9a9a'); roofTri(11, 4, 4, 3, '#00838f'); px(8, 7, 6, 4, '#b3e5fc'); px(0, 11, 16, 3, '#7fcf8a'); }
+    else if (id === 'pond') { px(0, 10, 16, 4, '#7fcf8a'); px(2, 5, 12, 7, '#4fc3f7'); px(1, 6, 14, 5, '#4fc3f7'); px(4, 7, 3, 1, '#e1f5fe'); drawFish(FISH[1], 7, 6); }
+    else { px(2, 10, 12, 3, '#ffffff'); px(1, 11, 14, 2, '#ffffff'); px(3, 8, 10, 2, '#c5b3f0'); px(7, 1, 1, 5, '#fff59d'); px(5, 3, 5, 1, '#fff59d'); sprite(PLANTS.rainbowrose.art.slice(0, 4), 9, 9); }
+  }; f.size = [16, 14]; return f;
+}
+function mapPanel() {
+  return { title: 'Map', note: `Where do you want to go? You have ${coins} coins. (Press T to open the map.)`,
+    items: AREAS.map(a => { const open = !a.cost || world[a.id], here = area === a.id && !inside; return {
+      icon: areaIcon(a.id), name: a.name, tag: here ? 'You are here' : '', info: open ? a.info : `${a.info} Unlock once for ${a.cost} coins.`,
+      lock: !open, on: here, btn: here ? 'Here' : open ? 'Go' : `Unlock ${a.cost}`, off: here,
+      click: () => {
+        if (!open) {
+          if (coins < a.cost) return msg(`You need ${a.cost} coins to unlock the ${a.name}.`);
+          coins -= a.cost; world[a.id] = true;
+          if (a.id === 'sky') { stock.cloudberry = Math.max(stock.cloudberry | 0, 3); stock.moonmelon = Math.max(stock.moonmelon | 0, 1); }
+          if (a.id === 'pond' && !orders.some(o => o.kind === 'fish') && orders.length < 4) { const o = makeOrder('fish'); if (o) orders.push(o); }
+        }
+        closePanel(); travel(a.id);
+        if (!open) msg(`You unlocked the ${a.name}! ` + WELCOME[a.id](), 7);
+      } }; }) };
+}
+function openMap() { if (!slot) return; openPanel('map', mapPanel); }
+const mapBtn = document.createElement('button');
+mapBtn.textContent = 'Map'; mapBtn.className = 'mapbtn'; mapBtn.title = 'Travel (T)'; mapBtn.onclick = openMap;
+toolsEl.insertBefore(mapBtn, toolBtns.seed);   // first, so it's easy to find on a phone
+// ---- Hens and bees: they live on the right side of your home island ----
+const EGG = 15, HONEY = 40;
+const nearCoop = () => area === 'home' && !inside && farm.hens > 0 && hero.x > cols * T - 12 && hero.y < 34;
+const nearHive = () => area === 'home' && !inside && farm.hives > 0 && hero.x > cols * T - 12 && hero.y >= 34;
+function collect(kind) {
+  const egg = kind === 'egg', n = egg ? farm.eggs : farm.honey;
+  if (!n) return msg(egg ? 'No eggs yet. Your hens lay new eggs every morning.' : 'No honey yet. Your bees make more every morning.', 3);
+  const val = n * (egg ? EGG : HONEY);
+  coins += val; if (egg) farm.eggs = 0; else farm.honey = 0;
+  orderProgress(kind, kind, n);
+  pops.push({ x: islandX() + hero.x - 6, y: islandY() + hero.y - 16, text: '+' + val, life: 1.4 }); burst(islandX() + hero.x, islandY() + hero.y - 10, 3);
+  msg(`You sold ${n} ${egg ? (n > 1 ? 'eggs' : 'egg') : (n > 1 ? 'jars of honey' : 'jar of honey')} for ${val} coins!`, 3); save();
+}
+function drawHive(x, bottom, n) {
+  for (let i = 0; i < n; i++) { const y = bottom - 5 * (i + 1); px(x, y, 10, 5, '#ffca28'); px(x, y + 4, 10, 1, '#f9a825'); }
+  px(x - 1, bottom - 5 * n - 2, 12, 2, '#8d6e63'); px(x + 4, bottom - 2, 2, 1, '#4e342e');
+}
+function drawFarm(ox, oy, w) {
+  if (farm.hens) {   // a little hen house
+    const x = ox + w + 1, b = oy + 18;
+    roofTri(x + 7, b - 18, 8, 6, '#c62828'); px(x + 1, b - 12, 13, 12, '#a1887f'); px(x + 1, b - 12, 13, 1, '#6d4c41'); px(x + 5, b - 7, 5, 7, '#4e342e');
+    for (let i = 0; i < Math.min(3, farm.eggs); i++) { px(x + 1 + i * 4, b + 1, 3, 3, '#fff8e1'); px(x + 2 + i * 4, b, 1, 1, '#fff8e1'); }
+    if (farm.eggs) heartPx(x + 5, b - 26 + Math.round(Math.sin(rt * 3) * 1.5), TH.heart[0]);
+    for (let i = 0; i < farm.hens; i++) {
+      const hx = Math.round(x - 12 + Math.sin(t * .6 + i * 2.1) * 7 + i * 3), hy = b + 9 + (i % 2) * 5, peck = Math.sin(t * 5 + i * 1.7) > .75 ? 1 : 0;
+      softShadow(hx + 3, hy, 6, 1); sprite(PETS.chicken.art, hx, hy + peck);
+    }
+  }
+  if (farm.hives) {   // bee hives with buzzing bees
+    const x = ox + w + 3, b = oy + 54;
+    softShadow(x + 5, b, 12, 2); drawHive(x, b, farm.hives);
+    for (let i = 0; i < Math.min(3, farm.honey); i++) { px(x - 6 + i * 0, b - 3 - i * 4, 4, 4, '#ffb300'); px(x - 6, b - 4 - i * 4, 4, 1, '#8d6e63'); }
+    for (let i = 0; i < 3; i++) { const a = t * 3 + i * 2.1; px(x + 5 + Math.cos(a) * 8, b - 10 - farm.hives * 3 + Math.sin(a * 1.3) * 5, 1, 1, '#212121'); px(x + 5 + Math.cos(a) * 8, b - 11 - farm.hives * 3 + Math.sin(a * 1.3) * 5, 1, 1, '#fff59d'); }
+    if (farm.honey) heartPx(x + 2, b - 10 - farm.hives * 5 - 6 + Math.round(Math.sin(rt * 3 + 1) * 1.5), TH.heart[0]);
+  }
+}
+// ---- Orders board: villagers pay bonus coins ----
+const orderName = o => o.kind === 'plant' ? `${PLANTS[o.id].name} x${o.need}` : o.kind === 'fish' ? `Any fish x${o.need}` : o.kind === 'egg' ? `Eggs x${o.need}` : `Honey x${o.need}`;
+function makeOrder(only) {
+  let c = Object.keys(PLANTS).filter(hasSeed).map(id => ['plant', id]);
+  if (world.pond) c.push(['fish', 'any'], ['fish', 'any']);
+  if (farm.hens) c.push(['egg', 'egg']);
+  if (farm.hives) c.push(['honey', 'honey']);
+  if (only) c = c.filter(([k]) => k === only);
+  c = c.filter(([k, id]) => !orders.some(o => o.kind === k && o.id === id));
+  if (!c.length) return null;
+  const [kind, id] = c[Math.random() * c.length | 0];
+  let need, each;
+  if (kind === 'plant') { each = PLANTS[id].sell; need = Math.max(2, Math.min(7, Math.round(40 / each))) + (Math.random() * 2 | 0); }
+  else if (kind === 'fish') { each = 18; need = 3 + (Math.random() * 3 | 0); }
+  else if (kind === 'egg') { each = EGG; need = Math.max(2, Math.min(6, farm.hens * 2)); }
+  else { each = HONEY; need = Math.max(1, Math.min(4, farm.hives * 2)); }
+  return { kind, id, need, have: 0, reward: Math.round(need * each * .6 + 15), due: dayNum + 2 + (Math.random() * 2 | 0) };
+}
+function refreshOrders() {
+  orders = orders.filter(o => o.have >= o.need || dayNum <= o.due);   // late ones are taken down
+  while (orders.length < 3) { const o = makeOrder(); if (!o) break; orders.push(o); }
+  ordersDay = dayNum; save();
+}
+function orderProgress(kind, id, n = 1) {
+  orders.forEach(o => {
+    if (o.kind !== kind || o.have >= o.need || (o.id !== 'any' && o.id !== id)) return;
+    o.have = Math.min(o.need, o.have + n);
+    if (o.have >= o.need) setTimeout(() => msg(`Order done: ${orderName(o)}! Go to the Orders board in the Village to get ${o.reward} bonus coins.`, 6), 1500);
+  });
+}
+function orderIcon(o) {
+  if (o.kind === 'plant') return artIcon(PLANTS[o.id].art);
+  const f = () => {
+    if (o.kind === 'fish') drawFish(FISH[2], 4, 5);
+    else if (o.kind === 'egg') { px(6, 3, 4, 8, '#fff8e1'); px(5, 4, 6, 6, '#fff8e1'); px(7, 4, 1, 2, '#ffffff'); }
+    else { px(4, 5, 8, 7, '#ffb300'); px(4, 3, 8, 2, '#8d6e63'); px(6, 7, 3, 3, '#ffe082'); }
+  }; f.size = [16, 14]; return f;
+}
+function boardPanel() {
+  return { title: 'Orders board', note: 'Villagers pay BONUS coins for these, on top of the normal price. Finish them before the day runs out!',
+    timer: `Today is Day ${dayNum}. New orders every morning`,
+    items: orders.length ? orders.map(o => { const done = o.have >= o.need; return {
+      icon: orderIcon(o), name: orderName(o), tag: done ? 'DONE!' : '', on: done,
+      info: `${o.kind === 'plant' ? 'Grow and pick' : o.kind === 'fish' ? 'Catch' : 'Collect'}: ${o.have} of ${o.need} · Bonus ${o.reward} coins · ` + (done ? 'Ready!' : `Until the end of Day ${o.due}`),
+      btn: done ? `Get ${o.reward}` : 'Not yet', off: !done,
+      click: () => {
+        if (!done) return;
+        coins += o.reward; stats.orders = (stats.orders | 0) + 1; orders = orders.filter(x => x !== o);
+        const nx = makeOrder(); if (nx) orders.push(nx);
+        msg(`The villagers say thank you! +${o.reward} bonus coins.` + (nx ? ' A new order went up on the board.' : ''), 4); save();
+      } }; })
+      : [{ name: 'No orders right now', info: 'Come back tomorrow morning!', btn: 'OK', off: true, click: () => {} }] };
+}
+// ---- Shops in the Village ----
+function buyAnimal(k, cost, max, name) {
+  if (farm[k] >= max) return;
+  if (coins < cost) return msg(`A ${name} costs ${cost} coins.`);
+  coins -= cost; farm[k]++; if (k === 'hens') farm.eggs++; else farm.honey++;   // a little welcome present
+  save(); msg(`You got a ${name}! It lives on the right side of your home island. Walk up to it and ${E_KEY()} every morning.`, 6);
+}
+function animalPanel() {
+  const hive = () => drawHive(3, 13, 2); hive.size = [16, 14];
+  return { title: 'Animal shop', note: `Animals live on the right side of your home island. Every morning, walk up to them and ${E_KEY()} to sell what they made.`,
+    items: [
+      { icon: artIcon(PETS.chicken.art), name: 'Hen', info: `Lays 1 egg every morning (sells for ${EGG}) · you have ${farm.hens} of 4`, btn: farm.hens >= 4 ? 'Full' : 'Buy 80', off: farm.hens >= 4, click: () => buyAnimal('hens', 80, 4, 'hen') },
+      { icon: hive, name: 'Bee hive', info: `Makes 1 jar of honey every morning (sells for ${HONEY}) · you have ${farm.hives} of 3`, btn: farm.hives >= 3 ? 'Full' : 'Buy 200', off: farm.hives >= 3, click: () => buyAnimal('hives', 200, 3, 'bee hive') },
+    ] };
+}
+const FISH = [
+  { id: 'minnow', name: 'Minnow', sell: 6, w: 30, sp: .7, c: '#b0bec5' },
+  { id: 'goldfish', name: 'Goldfish', sell: 12, w: 22, sp: .85, c: '#ffb300' },
+  { id: 'trout', name: 'Trout', sell: 20, w: 16, sp: 1, c: '#a1887f' },
+  { id: 'salmon', name: 'Salmon', sell: 35, w: 9, sp: 1.2, c: '#ff7043', rare: 1 },
+  { id: 'puffer', name: 'Pufferfish', sell: 50, w: 6, sp: 1.35, c: '#fdd835', rare: 1 },
+  { id: 'moonfish', name: 'Moon fish', sell: 90, w: 5, sp: 1.5, c: '#b39ddb', rare: 1, night: true },
+  { id: 'rainbow', name: 'Rainbow fish', sell: 150, w: 2, sp: 1.7, c: '#ec407a', rare: 2 },
+];
+const RODS = [{ name: 'Basic rod', cost: 0, zone: .26 }, { name: 'Good rod', cost: 150, zone: .34 }, { name: 'Super rod', cost: 500, zone: .42 }];
+const FISH_ART = ['..ff....', '.ffff.f.', 'fefffff.', '.ffff.f.', '..ff....'];
+function drawFish(f, x, y, dark) {
+  FISH_ART.forEach((l, j) => { for (let i = 0; i < 8; i++) if (l[i] !== '.') px(x + i, y + j, 1, 1, l[i] === 'e' ? (dark ? '#555' : '#222') : dark ? '#455a64' : f.id === 'rainbow' ? ['#ff9aa2', '#fff3a3', '#a0d8ff', '#c7b8ff'][(i + j) % 4] : f.c); });
+}
+function fishShopPanel() {
+  const rodIcon = () => { for (let i = 0; i < 10; i++) px(3 + i, 12 - i, 1, 1, '#8d6e63'); px(12, 3, 1, 8, '#eceff1'); px(11, 10, 3, 2, '#e53935'); }; rodIcon.size = [16, 14];
+  const seen = stats.fishSeen || {};
+  return { title: 'Fishing shop', note: 'A better rod gives you a bigger green zone and more rare fish. Below is your fish book.',
+    items: [...RODS.map((R, i) => ({ icon: rodIcon, name: R.name, tag: i === rod ? 'Yours' : '', on: i === rod,
+        info: i ? `${R.cost} coins · green zone ${Math.round(R.zone * 100)}% big · more rare fish` : 'Everyone starts with this one',
+        btn: i === rod ? 'Using' : i < rod ? 'Old' : `Buy ${R.cost}`, off: i <= rod,
+        click: () => {
+          if (i !== rod + 1) return msg(`Buy the ${RODS[rod + 1].name} first.`);
+          if (coins < R.cost) return msg(`The ${R.name} costs ${R.cost} coins.`);
+          coins -= R.cost; rod = i; save(); msg(`You got the ${R.name}! Go catch something big at the Pond.`, 4);
+        } })),
+      ...FISH.map(F => { const n = seen[F.id] | 0, f = () => drawFish(F, 4, 5, !n); f.size = [16, 14]; return {
+        icon: f, name: n ? F.name : '???', tag: F.rare === 2 ? 'SUPER RARE!' : F.rare ? 'RARE!' : '',
+        info: (n ? `Caught ${n} · ` : 'Not caught yet · ') + `sells for ${F.sell}` + (F.night ? ' · only bites at night' : ''),
+        btn: `${F.sell} coins`, off: true, click: () => {} }; })] };
+}
+// ---- Villagers ----
+const PERSON = ['..hhhh..', '.hhhhhh.', '.hssssh.', '.hssse..', '..ssss..', '.nnnnnn.', 'snnnnnns', '..nnnn..', '..qqqq..', '..q..q..', '..z..z..'];
+function drawPerson(p, x, y) {
+  const hx = Math.round(x - 4), bob = p.still ? 0 : Math.round(Math.abs(Math.sin(t * 6 + p.x0))), top = Math.round(y) - PERSON.length - bob;
+  softShadow(hx + 4, Math.round(y), 8, 2);
+  PERSON.forEach((l, j) => { for (let i = 0; i < 8; i++) { const ch = l[p.face > 0 ? i : 7 - i]; if (ch !== '.') px(hx + i, top + j, 1, 1, ch === 's' ? (p.skin || '#f1c27d') : ch === 'e' ? '#222' : ch === 'z' ? '#4e342e' : p.c[ch]); } });
+}
+const VILLAGERS = [
+  { name: 'Mia', x: 70, y: 146, x0: 36, x1: 128, face: 1, c: { h: '#ff8a65', n: '#66bb6a', q: '#3949ab' }, i: 0, lines: [
+    'Hi neighbour! Have you seen the Orders board? We pay extra coins for fresh food.',
+    'Rare seeds grow on the Sky island. Cloud berries taste like candy floss!',
+    'Tip: sprinklers save you lots of walking. Put one in the middle of your plants.',
+    'My hens lay an egg every single morning. You can buy hens at the Animal shop!'] },
+  { name: 'Grandpa Tom', x: 236, y: 154, x0: 196, x1: 286, face: -1, skin: '#e0ac69', c: { h: '#eeeeee', n: '#8d6e63', q: '#455a64' }, i: 0, lines: [
+    'In my day we fished with a stick and a bit of string! Have you tried the Pond?',
+    'Rainbow fish are super rare. A better rod from the Fishing shop really helps.',
+    'Some fish only come out at night... like the Moon fish. Spooky!',
+    'Bees make honey every morning. Honey sells for a pretty penny.'] },
+  { name: 'Lulu', x: 268, y: 92, still: true, face: -1, c: { h: '#9575cd', n: '#f06292', q: '#5e35b1' }, i: 0, lines: [
+    'Music makes plants happy! While a song plays, they grow faster and sell for more.',
+    'Play a song with the music player under the game, then look for the ♪ Music bonus sign.',
+    'Fish love music too! They bite faster when a song is playing.',
+    'La la laaa! Want to hear my new song? ...Okay, maybe later!'] },
+];
+function spots() {
+  if (area !== 'village') return [];
+  return [
+    { x: 48, y: 102, name: 'Orders board', act: () => openPanel('board', boardPanel) },
+    { x: 118, y: 102, name: 'Animal shop', act: () => openPanel('animals', animalPanel) },
+    { x: 200, y: 102, name: 'Fishing shop', act: () => openPanel('fishshop', fishShopPanel) },
+    ...VILLAGERS.map(v => ({ x: v.x, y: v.still ? 102 : v.y, name: v.name, talk: v, act: () => msg(`${v.name}: ${v.lines[v.i++ % v.lines.length]}`, 7) })),
+  ];
+}
+function nearSpot() { let best = null, bd = 17; spots().forEach(s => { const d = Math.hypot(s.x - hero.x, s.y - hero.y); if (d < bd) { bd = d; best = s; } }); return best; }
+// ---- Fishing: a little timing game ----
+function waterDist() { const W = SCN.pond.water, cx = Math.max(W[0], Math.min(W[2], hero.x)), cy = Math.max(W[1], Math.min(W[3], hero.y)); return Math.hypot(hero.x - cx, hero.y - cy); }
+const canFish = () => area === 'pond' && waterDist() < 11;
+function pickFish() {
+  const pool = FISH.filter(f => !f.night || isNight()), wts = pool.map(f => f.w * (f.rare ? 1 + rod * .8 : 1));
+  let r = Math.random() * wts.reduce((a, b) => a + b, 0), i = 0;
+  while ((r -= wts[i]) > 0 && i < pool.length - 1) i++;
+  return pool[i];
+}
+function castLine() {
+  const W = SCN.pond.water, cx = (W[0] + W[2]) / 2, cy = (W[1] + W[3]) / 2;
+  let bx = Math.max(W[0] + 4, Math.min(W[2] - 4, hero.x)), by = Math.max(W[1] + 4, Math.min(W[3] - 4, hero.y));
+  const d = Math.hypot(cx - bx, cy - by) || 1; bx = Math.round(bx + (cx - bx) / d * 14); by = Math.round(by + (cy - by) / d * 14);
+  hero.face = bx >= hero.x ? 1 : -1;
+  fishing = { st: 'wait', t: (1.2 + Math.random() * 2.2) * (musicOn() ? .6 : 1), bx, by };
+  msg('You cast your line... wait for a bite!', 3);
+}
+function reelPress() {
+  const f = fishing;
+  if (f.st === 'wait') { fishing = null; return msg(`Too early! Wait for the "!" and then ${E_KEY()}.`, 3); }
+  if (f.st !== 'reel') return;
+  if (f.pos < f.z0 || f.pos > f.z0 + f.zw) { fishing = { st: 'miss', t: 1, bx: f.bx, by: f.by }; return msg(`Oh no, the ${f.fish.rare ? f.fish.name : 'fish'} got away! Try again.`, 3); }
+  const F = f.fish;
+  coins += F.sell; stats.fish = (stats.fish | 0) + 1; stats.fishSeen = stats.fishSeen || {}; const first = !stats.fishSeen[F.id]; stats.fishSeen[F.id] = (stats.fishSeen[F.id] | 0) + 1;
+  orderProgress('fish', F.id);
+  pops.push({ x: hero.x - 8, y: oyS() + hero.y - 24, text: '+' + F.sell, life: 1.4 }); burst(hero.x, oyS() + hero.y - 12, 3);
+  fishing = { st: 'got', t: 1.3, fish: F, bx: f.bx, by: f.by };
+  msg(`You caught a ${F.name}! +${F.sell} coins.` + (F.rare === 2 ? ' SUPER RARE!' : F.rare ? ' Rare!' : '') + (first ? ' (New in your fish book!)' : ''), 4); save();
+}
+function sceneUse() {
+  if (fishing) return reelPress();
+  const s = nearSpot(); if (s) return s.act();
+  if (area === 'pond') return canFish() ? castLine() : msg(`Walk to the edge of the water, or onto the dock, then ${E_KEY()} to fish.`, 3);
+  msg(`Walk up to a shop or a villager and ${E_KEY()}. Open the Map to go home.`, 3);
+}
+// ---- Every frame: new day stuff, fishing, villagers and helpful hints ----
+let lastSpot = '';
+function updatePlaces(dt) {
+  if (!slot) return;
+  if (farm.day !== dayNum) {   // a new morning: hens lay eggs, bees make honey
+    const days = Math.max(1, Math.min(3, dayNum - farm.day));
+    farm.eggs = Math.min(farm.hens * 3, farm.eggs + farm.hens * days); farm.honey = Math.min(farm.hives * 3, farm.honey + farm.hives * days); farm.day = dayNum;
+  }
+  if (ordersDay !== dayNum) refreshOrders();
+  if (fishing) {
+    const f = fishing; f.t -= dt;
+    if (area !== 'pond') fishing = null;
+    else if (f.st === 'wait' && f.t <= 0) {
+      const F = pickFish(), zw = RODS[rod].zone * (F.rare === 2 ? .75 : 1);
+      Object.assign(f, { st: 'reel', t: 5, fish: F, pos: 0, dir: 1, zw, z0: .15 + Math.random() * (.8 - zw) });
+      msg(`A bite! ${capE()} when the white line is in the green!`, 3);
+    } else if (f.st === 'reel') {
+      f.pos += f.dir * f.fish.sp * dt;
+      if (f.pos > 1) { f.pos = 1; f.dir = -1; } else if (f.pos < 0) { f.pos = 0; f.dir = 1; }
+      if (f.t <= 0) { fishing = { st: 'miss', t: 1, bx: f.bx, by: f.by }; msg('Too slow! The fish swam away.', 3); }
+    } else if ((f.st === 'got' || f.st === 'miss') && f.t <= 0) fishing = null;
+  }
+  if (area === 'village') VILLAGERS.forEach(v => {
+    if (v.still) return;
+    if (Math.hypot(v.x - hero.x, v.y - hero.y) < 20) { v.face = hero.x > v.x ? 1 : -1; return; }   // stop to say hi
+    v.x += v.face * 7 * dt; if (v.x > v.x1) v.face = -1; else if (v.x < v.x0) v.face = 1;
+  });
+  let here = '';
+  if (inScene()) { const s = nearSpot(); here = fishing ? 'fishing' : s ? s.name : canFish() ? 'water' : ''; }
+  else if (nearCoop() && farm.eggs) here = 'coop'; else if (nearHive() && farm.honey) here = 'hive';
+  if (here && here !== lastSpot && here !== 'fishing' && !(here === 'water' && lastSpot === 'fishing') && $('panel').hidden) {
+    const s = inScene() && nearSpot();
+    msg(here === 'water' ? `${capE()} to cast your fishing line.` : here === 'coop' ? `${capE()} to collect and sell your eggs.` : here === 'hive' ? `${capE()} to collect and sell your honey.` : `${capE()} to ${s.talk ? 'talk to ' + s.name : 'open the ' + s.name}.`, 3);
+  }
+  lastSpot = here;
+}
+// ---- Drawing the Pond and the Village ----
+function drawGround(x0, y0, x1, y1, oy) {
+  for (let x = x0; x < x1; x += 16) { const d = 5 + Math.abs((x * 7919) % 7); px(x, oy + y1, 16, d, TH.cliff[0]); px(x + 3, oy + y1 + d, 10, 4, TH.cliff[1]); }
+  px(x0 + 2, oy + y0 - 2, x1 - x0 - 4, y1 - y0 + 4, TH.grass[0]); px(x0, oy + y0, x1 - x0, y1 - y0, TH.grass[0]);
+  px(x0 + 2, oy + y0, x1 - x0 - 4, y1 - y0 - 2, TH.grass[1]);
+  px(x0, oy + y1, x1 - x0, 2, TH.rim);
+  for (let i = 0; i < 40; i++) { const x = x0 + 6 + (i * 97) % (x1 - x0 - 12), y = y0 + 4 + (i * 53) % (y1 - y0 - 8); px(x, oy + y, 1, 2, TH.tuft); }
+}
+function sign(text, cx, y) {
+  ctx.font = '10px VT323, monospace'; const w = Math.ceil(ctx.measureText(text).width) + 6, x = Math.round(cx - w / 2);
+  px(x, y, w, 10, '#5d4037'); px(x + 1, y + 1, w - 2, 8, '#ffe0b2'); ctx.fillStyle = '#4e342e'; ctx.fillText(text, x + 3, y + 8);
+}
+function lampPost(x, y) { px(x, y - 16, 2, 16, '#37474f'); px(x - 2, y - 20, 6, 4, '#fff176'); px(x - 2, y - 21, 6, 1, '#37474f'); lights.push(['lamp', x - 3, y - 11]); }
+function drawPond(oy, dk) {
+  const W = SCN.pond.water, D = SCN.pond.dock, wc = mix(TH.water || '#5ec2f2', '#1a237e', dk * .5), lc = mix('#b3e5fc', '#3949ab', dk * .5);
+  drawGround(24, 66, 296, 168, oy);
+  // trees, rocks and flowers around the pond
+  [[46, 92], [270, 84], [258, 150]].forEach(([x, y], i) => { px(x - 1, oy + y - 6, 3, 8, '#6d4c41'); px(x - 7, oy + y - 18, 15, 12, i % 2 ? '#43a047' : '#66bb6a'); px(x - 5, oy + y - 22, 11, 4, i % 2 ? '#43a047' : '#66bb6a'); px(x - 3, oy + y - 16, 3, 2, '#a5d6a7'); });
+  [[70, 150], [252, 110]].forEach(([x, y]) => { px(x, oy + y, 8, 5, '#9e9e9e'); px(x + 1, oy + y - 1, 6, 1, '#bdbdbd'); });
+  [[60, 100], [80, 140], [244, 132], [276, 120]].forEach(([x, y], i) => { px(x, oy + y, 1, 3, '#43a047'); px(x - 1, oy + y - 1, 3, 1, ['#ff8fb3', '#fff176', '#b39ddb', '#ffffff'][i]); });
+  // the water, with soft round corners
+  px(W[0] + 4, oy + W[1], W[2] - W[0] - 8, W[3] - W[1], wc); px(W[0], oy + W[1] + 4, W[2] - W[0], W[3] - W[1] - 8, wc); px(W[0] + 1, oy + W[1] + 2, W[2] - W[0] - 2, W[3] - W[1] - 4, wc);
+  px(W[0] + 4, oy + W[1], W[2] - W[0] - 8, 1, lc);
+  for (let i = 0; i < 7; i++) { const x = W[0] + 8 + ((i * 37 + t * 5) % (W[2] - W[0] - 20)), y = W[1] + 8 + (i * 13) % (W[3] - W[1] - 14); px(x, oy + y, 4 + i % 3, 1, lc); }
+  for (let i = 0; i < 2; i++) { const x = W[0] + 20 + ((t * (8 + i * 5) + i * 60) % (W[2] - W[0] - 40)), y = W[1] + 20 + i * 18 + Math.sin(t + i) * 3; ctx.globalAlpha = .25; px(x, oy + y, 7, 3, '#0d47a1'); px(x + 7, oy + y - 1, 2, 5, '#0d47a1'); ctx.globalAlpha = 1; }   // fish swimming below
+  [[112, 136], [214, 108], [200, 142]].forEach(([x, y], i) => { px(x, oy + y, 7, 4, '#66bb6a'); px(x + 1, oy + y - 1, 5, 1, '#66bb6a'); px(x + 3, oy + y + 1, 2, 1, wc); if (i !== 1) { px(x + 2, oy + y - 2, 3, 2, '#ff8fb3'); px(x + 3, oy + y - 2, 1, 1, '#fff59d'); } });
+  [[W[0] - 2, W[3] - 10], [W[2] - 4, W[1] + 4], [W[0] + 6, W[1] - 2]].forEach(([x, y]) => { for (let i = 0; i < 4; i++) { px(x + i * 2, oy + y - 8 + (i % 2) * 2, 1, 10 - (i % 2) * 2, '#558b2f'); if (i % 2 === 0) px(x + i * 2, oy + y - 10, 1, 3, '#795548'); } });
+  // the wooden dock
+  px(D[0], oy + D[1], D[2] - D[0], D[3] - D[1], '#bc8f6a');
+  for (let y = D[1] + 3; y < D[3]; y += 4) px(D[0], oy + y, D[2] - D[0], 1, '#8d6e63');
+  px(D[0], oy + D[3], 2, 4, '#6d4c41'); px(D[2] - 2, oy + D[3], 2, 4, '#6d4c41');
+  px(D[2] - 1, oy + D[3] - 12, 2, 10, '#6d4c41'); px(D[2] - 2, oy + D[3] - 16, 4, 4, '#fff176'); lights.push(['lamp', D[2] - 4, oy + D[3] - 8]);
+  sign('POND', 70, oy + 72);
+}
+function drawVillage(oy, dk) {
+  const path = TH.path || mix(TH.grass[1], '#fff3d6', .6);
+  drawGround(8, 56, 312, 170, oy);
+  px(16, oy + 100, 288, 12, path); px(134, oy + 112, 52, 34, path); px(138, oy + 146, 44, 4, path);
+  // Orders board
+  px(30, oy + 66, 3, 34, '#6d4c41'); px(63, oy + 66, 3, 34, '#6d4c41');
+  px(26, oy + 64, 44, 26, '#8d6e63'); px(28, oy + 66, 40, 22, '#bcaaa4'); px(24, oy + 61, 48, 4, '#5d4037');
+  [[31, '#fafafa'], [44, '#fff59d'], [56, '#ffcdd2']].forEach(([x, c], i) => { px(x, oy + 69 + (i % 2) * 2, 10, 13, c); for (let j = 0; j < 3; j++) px(x + 2, oy + 72 + (i % 2) * 2 + j * 3, 6, 1, '#9e9e9e'); px(x + 4, oy + 68 + (i % 2) * 2, 2, 2, '#e53935'); });
+  if (orders.some(o => o.have >= o.need)) heartPx(46, oy + 50 + Math.round(Math.sin(rt * 4) * 2), TH.heart[0]);
+  sign('ORDERS', 48, oy + 89);
+  // Animal shop: a red barn
+  roofTri(118, oy + 44, 28, 18, '#8e2420'); px(94, oy + 62, 48, 36, '#d84343'); px(94, oy + 62, 48, 2, '#8e2420');
+  px(108, oy + 76, 20, 22, '#fafafa'); px(110, oy + 78, 16, 20, '#a1887f'); px(117, oy + 78, 2, 20, '#fafafa');
+  win(98, oy + 68); win(134, oy + 68);
+  sign('ANIMALS', 118, oy + 64);
+  sprite(PETS.chicken.art, 146, oy + 104 + (Math.sin(t * 5) > .7 ? 1 : 0));
+  // Fishing shop: a little blue hut
+  roofTri(200, oy + 54, 26, 14, '#00838f'); px(176, oy + 68, 48, 30, '#b3e5fc'); px(176, oy + 68, 48, 1, '#4fc3f7');
+  px(196, oy + 82, 8, 16, '#5d4037'); px(202, oy + 90, 1, 1, '#ffd54f'); win(182, oy + 76); win(214, oy + 76);
+  sign('FISHING', 200, oy + 70); drawFish(FISH[1], 226, oy + 88);
+  // Lulu's little music stage
+  px(250, oy + 88, 36, 8, '#8d6e63'); px(250, oy + 88, 36, 1, '#bcaaa4');
+  for (let i = 0; i < 6; i++) px(250 + i * 6, oy + 66 + (i % 2), 5, 3, ['#ff8fb3', '#fff176', '#81d4fa'][i % 3]);
+  px(250, oy + 64, 1, 24, '#6d4c41'); px(285, oy + 64, 1, 24, '#6d4c41');
+  // the fountain
+  px(142, oy + 124, 36, 16, '#b0bec5'); px(144, oy + 126, 32, 11, mix(TH.water || '#5ec2f2', '#1a237e', dk * .5));
+  px(158, oy + 114, 4, 12, '#cfd8dc');
+  for (let i = 0; i < 6; i++) { const k = (t * 1.5 + i / 6) % 1, a = i % 2 ? 1 : -1; px(160 + a * k * 12, oy + 112 - Math.sin(k * Math.PI) * 8 + k * 14, 1, 2, '#e1f5fe'); }
+  lampPost(88, oy + 122); lampPost(232, oy + 122);
+  [[24, 120], [296, 132], [60, 164], [262, 166]].forEach(([x, y]) => { px(x - 4, oy + y - 6, 9, 6, '#43a047'); px(x - 2, oy + y - 8, 5, 2, '#43a047'); px(x - 1, oy + y - 5, 1, 1, '#ff8fb3'); px(x + 2, oy + y - 4, 1, 1, '#fff176'); });
+  // villagers
+  VILLAGERS.forEach(v => {
+    drawPerson(v, v.x, oy + v.y);
+    if (v.still) {   // Lulu plays her guitar
+      px(v.x - 5, oy + v.y - 5, 4, 3, '#ff7043'); px(v.x - 8, oy + v.y - 6, 4, 1, '#6d4c41');
+      if (musicOn() || Math.floor(rt / 3) % 2) for (let i = 0; i < 2; i++) { const k = (rt * .7 + i / 2) % 1; ctx.globalAlpha = 1 - k; px(v.x + 4 + i * 5 + Math.sin(k * 6) * 2, oy + v.y - 14 - k * 14, 2, 2, '#fff176'); px(v.x + 5 + i * 5 + Math.sin(k * 6) * 2, oy + v.y - 18 - k * 14, 1, 4, '#fff176'); ctx.globalAlpha = 1; }
+    }
+  });
+}
+function drawScene(dk) {
+  const oy = oyS();
+  if (area === 'pond') drawPond(oy, dk); else drawVillage(oy, dk);
+  const sp = nearSpot();
+  if (sp && $('panel').hidden && !fishing) { const bx = Math.round(sp.talk ? sp.talk.x : sp.x) - 1, by = Math.round(oy + (sp.talk ? sp.talk.y - 22 : 54)) + Math.round(Math.sin(t * 4)); px(bx, by, 3, 4, '#fff59d'); px(bx, by + 5, 3, 1, '#fff59d'); }
+  drawPets(0, oy);
+  drawHero(hero.x, oy + hero.y);
+  if (fishing) {
+    const f = fishing, tipX = hero.x + (hero.face > 0 ? 9 : -9), tipY = oy + hero.y - 12;
+    const bob = f.st === 'reel' ? Math.round(Math.sin(t * 25)) : Math.round(Math.sin(t * 3));
+    if (f.st === 'wait' || f.st === 'reel') {
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(tipX + .5, tipY + .5);
+      ctx.quadraticCurveTo((tipX + f.bx) / 2, Math.max(tipY, oy + f.by) + 4, f.bx + .5, oy + f.by + bob - 1); ctx.stroke();
+      px(f.bx - 1, oy + f.by - 2 + bob, 3, 2, '#e53935'); px(f.bx - 1, oy + f.by + bob, 3, 1, '#fafafa');
+      if (f.st === 'reel') { const r = (t * 12) % 6; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.strokeRect(f.bx - r - .5, oy + f.by - r / 3 + .5, r * 2 + 1, r * .6 + 1); }
+    }
+    if (f.st === 'reel') {
+      ctx.font = '16px VT323, monospace'; ctx.fillStyle = '#fff59d'; ctx.fillText('!', Math.round(hero.x - 2), Math.round(oy + hero.y - 14 - Math.abs(Math.sin(t * 10)) * 2));
+      const bw = 80, bx = Math.round(Math.max(4, Math.min(VW - bw - 4, hero.x - bw / 2))), by = Math.round(Math.max(18, oy + hero.y - 38));
+      px(bx - 2, by - 2, bw + 4, 12, '#1d1838'); px(bx, by, bw, 8, '#546e7a'); px(bx + Math.round(f.z0 * bw), by, Math.round(f.zw * bw), 8, '#66bb6a');
+      px(bx + Math.round(f.pos * bw) - 1, by - 3, 2, 14, '#ffffff');
+    }
+    if (f.st === 'got') { const k = 1 - f.t / 1.3; drawFish(f.fish, Math.round(hero.x - 4), Math.round(oy + hero.y - 24 - Math.sin(k * Math.PI) * 8)); }
+  }
+  ctx.fillStyle = 'rgba(160,205,255,.8)';
+  drops.forEach(d => ctx.fillRect(Math.round(d.x), Math.round(d.y), 1, 3));
+  if (dk > 0) {
+    nightLight(dk * TH.tint[3] * 1.25, TH.tint, lights.map(([kind, x, y]) => kind === 'win' ? [x + 2, y + 2, 14, [255, 220, 130]] : [x + 4, y - 7, 26, [255, 240, 160]]), 30);
     lights.forEach(([kind, x, y]) => { ctx.globalAlpha = dk; if (kind === 'win') px(x, y, 4, 4, '#ffe082'); else px(x + 2, y - 8, 4, 2, '#fff176'); ctx.globalAlpha = 1; });
   }
   drawOverlays();
@@ -2046,6 +2507,8 @@ function drawOverlays() {
   const ct = clockText(), w = Math.ceil(ctx.measureText(ct).width) + 8;
   ctx.fillStyle = TH.clockBg; ctx.fillRect(VW - w - 2, 3, w - 2, 12); ctx.fillRect(VW - w - 3, 4, w, 10);
   ctx.fillStyle = isNight() ? TH.clockNight : TH.clockDay; ctx.fillText(ct, VW - w + 1, 12);
+  const tags = []; if (!inside && area !== 'home' && !cut) tags.push(AREAS.find(a => a.id === area).name); if (musicOn() && !cut) tags.push('♪ Music bonus!');
+  let ty = 3; tags.forEach(tx => { const tw = Math.ceil(ctx.measureText(tx).width) + 8; ctx.fillStyle = TH.clockBg; ctx.fillRect(3, ty + 1, tw, 10); ctx.fillRect(4, ty, tw - 2, 12); ctx.fillStyle = tx[0] === '♪' ? TH.pop : (isNight() ? TH.clockNight : TH.clockDay); ctx.fillText(tx, 7, ty + 9); ty += 14; });
   if (sleepFade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, Math.min(sleepFade, 2.4 - sleepFade) * 1.6)})`; ctx.fillRect(0, 0, VW, VH);
     ctx.font = '16px VT323, monospace'; ctx.fillStyle = '#fff'; if (sleepFade > .8 && sleepFade < 1.8) ctx.fillText('Zzz...', VW / 2 - 16, VH / 2); }
 }
@@ -2056,9 +2519,9 @@ const THEMES = {
   cute: { name: 'Cute', sky: ['#9fd3ff', '#b3dcff', '#c8e6ff', '#dbeeff', '#efe6ff', '#ffe0ee'], dusk: ['#8a86d6', '#ad8fd8', '#e09cc6', '#f7a9b4', '#ffbe9e', '#ffd8a0'], night: ['#231d4f', '#2b2560', '#352e70', '#41387e', '#4e438a', '#5d4f96'],
     cliff: ['#c9a08f', '#b2887a', '#9a7266'], dot: '#ffb3c7', grass: ['#7fcf8a', '#a6e3a1'], rim: '#b2887a', tuft: '#7fcf8a', flower: true, soil: ['#9c6f5e', '#c8a08a', '#8a5f50'], round: true, tint: [40, 24, 90, .42], heart: ['#ff7aa8', '#ffb3c7', '#f06292'], hearts: true, pop: '#ff5c93', clockBg: 'rgba(255,250,253,.85)', clockDay: '#e0789f', clockNight: '#7e57c2', cloud: '#ffffff' },
   glow: { name: 'Night glow', sky: ['#05051a', '#08082a', '#0c0c36', '#120f42', '#1a124d', '#251556'], dusk: ['#05051a', '#08082a', '#0c0c36', '#120f42', '#1a124d', '#251556'], night: ['#05051a', '#08082a', '#0c0c36', '#120f42', '#1a124d', '#251556'],
-    cliff: ['#24163f', '#1c1133', '#140c26'], dot: '#ff4fd8', grass: ['#00e5c0', '#0d2b33'], rim: '#7c6bff', tuft: '#14b88f', flower: false, soil: ['#2a1d4a', '#3a2a62', '#4a3a8a'], round: true, tint: [0, 0, 20, .15], heart: ['#ff4fd8', '#5ef7ff', '#ffe45e'], pop: '#5ef7ff', clockBg: 'rgba(13,13,43,.85)', clockDay: '#5ef7ff', clockNight: '#ff6bf3', cloud: '#3a2f7a', glow: true },
+    cliff: ['#24163f', '#1c1133', '#140c26'], dot: '#ff4fd8', grass: ['#00e5c0', '#0d2b33'], rim: '#7c6bff', tuft: '#14b88f', flower: false, soil: ['#2a1d4a', '#3a2a62', '#4a3a8a'], round: true, tint: [0, 0, 20, .15], heart: ['#ff4fd8', '#5ef7ff', '#ffe45e'], pop: '#5ef7ff', clockBg: 'rgba(13,13,43,.85)', clockDay: '#5ef7ff', clockNight: '#ff6bf3', cloud: '#3a2f7a', glow: true, skyGrass: ['#7c6bff', '#1d1550'], water: '#1f3fa8' },
   classic: { name: 'Classic', sky: ['#5fa8d3', '#75b7dc', '#8ecae6', '#a9d6ea', '#c6e2ee', '#f1dfe6'], dusk: ['#4a5fa8', '#7d6bb0', '#c47aa0', '#ef8f7a', '#f7a75c', '#ffc46b'], night: ['#0b1030', '#101640', '#151d52', '#1b2563', '#223070', '#2c3a7a'],
-    cliff: ['#8d6e63', '#6d4c41', '#4e342e'], dot: '', grass: ['#558b2f', '#7cb342'], rim: '#6d4c41', tuft: '#558b2f', flower: false, soil: ['#5d4037', '#8d6e63', '#4e342e'], round: false, tint: [12, 14, 48, .5], heart: ['#fff59d', '#ffeb3b', '#ffffff'], pop: '#ffeb3b', clockBg: 'rgba(29,24,56,.75)', clockDay: '#fff176', clockNight: '#b3e5fc', cloud: '#ffffff' },
+    cliff: ['#8d6e63', '#6d4c41', '#4e342e'], dot: '', grass: ['#558b2f', '#7cb342'], rim: '#6d4c41', tuft: '#558b2f', flower: false, soil: ['#5d4037', '#8d6e63', '#4e342e'], round: false, tint: [12, 14, 48, .5], heart: ['#fff59d', '#ffeb3b', '#ffffff'], pop: '#ffeb3b', clockBg: 'rgba(29,24,56,.75)', clockDay: '#fff176', clockNight: '#b3e5fc', cloud: '#ffffff', skyGrass: ['#9575cd', '#b39ddb'], water: '#3b8fd1' },
 };
 let TH = THEMES.cute, themeId = 'cute';
 function setTheme(id) {
@@ -2121,14 +2584,14 @@ function loop(now) {
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
 // ---- "New update!" popup: shows once for players who had an older version ----
 // To announce an update: change GAME_VERSION and write what's new in NEWS.
-const GAME_VERSION = '2026-12-12d';
+const GAME_VERSION = '2026-12-13a';
 const NEWS = [
-  'A Save button! The game also saves by itself every few seconds.',
-  'A new farmer! A girl in the Cute theme, a boy in Night glow, and a surprise in Classic.',
-  'Tidier buttons at the top, and one music panel with tabs.',
-  'Q switches to your next seed when you run out.',
-  'E to pick plants, talk, sleep and pick things up. Click to plant and place.',
-  'A Skip tutorial button.',
+  'New places! Tap "Map" (or press T) to visit the Village, the Pond and the Sky island.',
+  'Go fishing at the Pond. Can you catch the super rare Rainbow fish?',
+  'The Sky island grows rare seeds: Cloud berry, Moon melon and Rainbow rose.',
+  'The Orders board in the Village pays bonus coins.',
+  'Buy hens and bee hives for eggs and honey every morning.',
+  'Music bonus: while a song plays, plants grow faster and sell for more!',
 ];
 {
   let last = null; try { last = localStorage.getItem('fg-seen-ver'); } catch (e) {}
@@ -2186,7 +2649,7 @@ function startSlot(n) {
 showSlots();
 restoreBackup();
 requestAnimationFrame(loop);
-window.__game = { get market() { return market; }, setDay: v => dayNum = v, trySleep, innerCell, get inner() { return inner; }, actInside, grid, setTime: v => dayTime = v, get dayNum() { return dayNum; }, darkness, get inside() { return inside; }, room, setStats: o => Object.assign(stats, o), startSlot, get slot() { return slot; }, setCoins: v => coins = v, get house() { return house; }, get cut() { return cut; }, get coins() { return coins; }, get plots() { return plots; }, hero, heroCell, cellAt, islandX, islandY };
+window.__game = { travel, get area() { return area; }, get fishing() { return fishing; }, get farm() { return farm; }, get orders() { return orders; }, get skyPlots() { return skyPlots; }, get world() { return world; }, musicOn, get rod() { return rod; }, get stats() { return stats; }, sceneUse, interact, act, get market() { return market; }, setDay: v => dayNum = v, trySleep, innerCell, get inner() { return inner; }, actInside, grid, setTime: v => dayTime = v, get dayNum() { return dayNum; }, darkness, get inside() { return inside; }, room, setStats: o => Object.assign(stats, o), startSlot, get slot() { return slot; }, setCoins: v => coins = v, get house() { return house; }, get cut() { return cut; }, get coins() { return coins; }, get plots() { return plots; }, hero, heroCell, cellAt, islandX, islandY };
 }
 </script>
 </body>
