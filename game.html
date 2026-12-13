@@ -121,7 +121,20 @@ button,label.b{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 .tmenu{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .tmenu button{font-size:.85em;padding:4px 10px;min-height:36px}
 .tmenu .savebtn{background:#a5d6a7}
-#tools .mapbtn{background:#1e88e5;color:#fff}#tools .mapbtn:hover{background:#42a5f5}
+#tools .mapbtn{background:#1e88e5;color:#fff}
+#guide{display:flex;gap:10px;align-items:center;background:var(--panel);border:3px solid var(--edge);padding:8px 10px;animation:gpop .3s ease-out}
+#guide[hidden]{display:none}
+#guide .gtext{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+#guide b{font:400 14px/1.1 Silkscreen,monospace;color:var(--edge)}
+#guide span{font-size:21px;line-height:1.15}
+#guide small{font-size:17px;color:var(--dim)}
+#guide .gbtns{display:flex;flex-direction:column;gap:6px;flex:none}
+#guide .gbtns button{font-size:16px;min-height:34px;padding:4px 10px}
+#gok{background:#43a047!important;color:#fff!important}
+@keyframes gpop{0%{transform:translateY(-6px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes hint{0%,100%{box-shadow:0 0 0 3px #ffeb3b}50%{box-shadow:0 0 0 6px #ff9800}}
+.hint{animation:hint 1s ease-in-out infinite!important;position:relative;z-index:1}
+@media (max-width:480px){#guide{padding:6px 8px;gap:6px}#guide span{font-size:18px}#guide small{font-size:15px}#guide .gbtns button{font-size:14px;min-height:30px;padding:2px 6px}}#tools .mapbtn:hover{background:#42a5f5}
 #tools .grow{margin-left:10px}
 #mtabs{display:flex;gap:6px;align-items:center;margin-bottom:-6px;padding:0 6px}
 #mtabs{overflow-x:auto;scrollbar-width:none}#mtabs button{border-radius:12px 12px 0 0;padding:6px 12px;opacity:.6;white-space:nowrap;flex:none}#mtabs button.on{opacity:1}
@@ -308,6 +321,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
   <div class="bar" id="tools">
     <span id="coins">Coins: 10</span>
   </div>
+  <div id="guide" hidden><div class="gtext"><b id="gstep"></b><span id="gsay"></span><small id="gkeys"></small></div><div class="gbtns"><button id="gok" hidden>OK!</button><button id="gskip">Skip guide</button></div></div>
   <div class="stage">
     <canvas id="c" width="320" height="180"></canvas>
     <button id="sleepbtn" hidden>Sleep</button>
@@ -1704,7 +1718,7 @@ function update(dt) {
     if (dx) hero.face = dx > 0 ? 1 : -1;
     hero.walk += dt;
   }
-  updatePets(dt); updateMarket(dt); updatePlaces(dt);
+  updatePets(dt); updateMarket(dt); updatePlaces(dt); updateGuide();
   { const nm = nearMerchant();
     if (nm && !wasNearMerchant && panelKind !== 'market') msg(touchUI ? 'Tap E to see the merchant\'s pets.' : 'Press E to see the merchant\'s pets.', 3);
     wasNearMerchant = nm; }
@@ -2651,8 +2665,9 @@ function loop(now) {
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
 // ---- "New update!" popup: shows once for players who had an older version ----
 // To announce an update: change GAME_VERSION and write what's new in NEWS.
-const GAME_VERSION = '2026-12-13c';
+const GAME_VERSION = '2026-12-13d';
 const NEWS = [
+  'New games now start with a step-by-step guide: plant, water, pick, sell!',
   'Fixed: coins could break and show NaN. You can no longer buy things you can\'t afford.',
   'NEW THEME: Tuff! Fire, lightning and a tough farmer with a cap and shades. Tap "Theme" to try it.',
   'New places! Tap "Map" (or press T) to visit the Village, the Pond and the Sky island.',
@@ -2703,12 +2718,65 @@ function showSlots() {
   const f = found();
   $('found').textContent = `Endings found: ${f.length} of ${ENDINGS.length}: ` + ENDINGS.map(e => f.includes(e.id) ? e.title : e.hint ? '??? (' + e.hint + ')' : '???').join(' · ');
 }
+
+// ---- Step-by-step guide for new games: one small job at a time ----
+const tap = (keys, touch) => touchUI ? touch : keys;
+const plantList = () => Object.values(plots).filter(isPlant);
+const bagTotal = () => Object.values(bag).reduce((a, b) => a + (b | 0), 0);
+const GUIDE = [
+  { say: () => `You have 5 Daisy seeds! Walk onto a grass square and ${tap('click (or press Space)', 'tap Use')} to plant one.`,
+    keys: () => tap('Walk with the arrow keys or W A S D. The yellow square shows where you are standing.', 'Hold the arrow buttons to walk. The yellow square shows where you are standing.'),
+    hint: () => [touchUI && $('use')], done: () => plantList().length > 0 },
+  { say: () => `Your seed is planted! Plants need water to grow. ${tap('Press 2', 'Tap "2 Water"')} to pick the watering can.`,
+    hint: () => [toolBtns.water], done: () => tool === 'water' || plantList().some(p => p.watered || p.stage > 0) },
+  { say: () => `Now stand on your plant and ${tap('click (or press Space)', 'tap Use')} to water it.`,
+    keys: () => 'Thirsty plants have a little blue drop above them.',
+    hint: () => [touchUI && $('use')], done: () => plantList().some(p => p.watered || p.stage > 0) },
+  { say: () => 'Watch it grow! Each time the blue drop comes back, water it again.',
+    keys: () => 'A plant grows in 2 steps. When it is fully grown, it sparkles and bounces.',
+    done: () => plantList().some(p => p.stage === 2) },
+  { say: () => `It's fully grown! Stand on it and ${tap('press E', 'tap E')} to pick it and sell it for coins.`,
+    hint: () => [touchUI && $('ebtn')], start: g => g.n = stats.harvests, done: g => stats.harvests > g.n },
+  { say: () => `You earned coins! Now buy more seeds. ${tap('Press 1', 'Tap "1 Seeds"')} to open the Seed shop, then press a green Buy button.`,
+    keys: () => 'Bigger plants cost more, but they sell for more too.',
+    hint: () => [toolBtns.seed], start: g => g.n = bagTotal(), done: g => bagTotal() > g.n },
+  { say: () => 'Now plant your seeds and keep going: plant, water, pick, sell! Grow 3 plants at once.',
+    keys: () => tap('Press Q to switch to your next kind of seed.', 'Tap Q to switch to your next kind of seed.'),
+    done: () => plantList().length >= 3 },
+  { say: () => 'You\'ve got it! 🎉 Save your coins to grow your island and build a house.',
+    keys: () => `Tip: tap Map${touchUI ? '' : ' (or press T)'} to visit the Village and the Pond. "How to play" has more tips.`,
+    hint: () => [mapBtn], ok: true },
+];
+let guideCur = -1, guideState = {};
+function guideShow() {
+  const i = stats.guide, G = GUIDE[i];
+  document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint'));
+  if (!G) { $('guide').hidden = true; guideCur = -1; return; }
+  if (guideCur !== i) { guideCur = i; guideState = {}; if (G.start) G.start(guideState); }
+  $('gstep').textContent = i === GUIDE.length - 1 ? 'Well done!' : `Step ${i + 1} of ${GUIDE.length - 1}`;
+  $('gsay').textContent = G.say(); $('gkeys').textContent = G.keys ? G.keys() : '';
+  $('gok').hidden = !G.ok; $('gskip').hidden = !!G.ok;
+  (G.hint ? G.hint() : []).forEach(e => { if (!e) return; e.classList.add('hint'); if (toolsEl.contains(e)) toolsEl.scrollTo({ left: Math.max(0, e.offsetLeft - toolsEl.offsetLeft - 40), behavior: 'smooth' }); });   // phones: scroll the button into view
+  $('guide').hidden = false;
+}
+function guideNext() { stats.guide++; if (stats.guide >= GUIDE.length) stats.guide = -1; save(); guideShow(); }
+function updateGuide() {
+  if (!slot || !(stats.guide >= 0) || cut) { if (!$('guide').hidden) { $('guide').hidden = true; document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint')); guideCur = -1; } return; }
+  if (guideCur !== stats.guide || $('guide').hidden) guideShow();
+  const G = GUIDE[stats.guide];
+  if (G && G.done && G.done(guideState)) { burst(VW / 2, 40, 5); guideNext(); }
+}
+$('gok').onclick = () => { stats.guide = -1; save(); guideShow(); };
+$('gskip').onclick = () => { stats.guide = -1; save(); guideShow(); msg('Guide skipped. "How to play" at the top has all the tips.', 4); };
 function startSlot(n) {
   if (slot && slot !== n) save();
   loadSlot(n); seedType = 'daisy'; seedLabel(); ready = false; pick('seed'); ready = true; closePanel(); resetPets(); updatePetsBtn();
   marketAnim = 1;
   $('slots').hidden = true; paused = false;
   let introSeen = false; try { introSeen = localStorage.getItem('fg-intro-seen'); } catch (e) {}
+  const fresh = newGame;
+  if (fresh) { stats.guide = 0; seen = '1'; try { localStorage.setItem('fg-tut-done', '1'); } catch (e) {} }   // new games get the step-by-step guide instead of the long tutorial
+  guideCur = -1;
   if (newGame || !introSeen || !gifted) {
     try { localStorage.setItem('fg-intro-seen', '1'); } catch (e) {}
     playCut(INTRO, () => { if (!seen) showTut(0); });
