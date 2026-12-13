@@ -506,9 +506,13 @@ const REDIR = location.origin + '/';
 const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
   set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
 const spHelp = t => $('sphelp').textContent = t;
+// Inside another site's page (like itch.io), Spotify login can't work, so we point to the website version
+const EMBED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const WEB_URL = 'https://seboarton-cmyk.github.io/floating-garden/';
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 async function spConnect() {
+  if (EMBED) { window.open(WEB_URL, '_blank'); return spHelp('Spotify Premium login only works on the website version of the game, so it just opened in a new tab. (Your save here stays here.) Or use YouTube, SoundCloud or your own songs right here.'); }
   if (location.protocol === 'file:') return spHelp('To use Spotify, open the game with the "Start game" file, not by double-clicking game.html.');
   const id = $('spid').value.trim();
   if (!/^[0-9a-f]{32}$/i.test(id)) return spHelp('That doesn\'t look like a Client ID. It is 32 letters and numbers from your Spotify developer app.');
@@ -627,6 +631,7 @@ if (location.protocol === 'http:') setInterval(() => fetch('/ping', { cache: 'no
     try { await spGetToken(); spStart(); }
     catch (e) { store.set('fg-sp-refresh', ''); sp.refresh = ''; spHelp('Please connect Spotify again.'); }
   } else if (location.protocol === 'file:') spHelp('To use Spotify, open the game with the "Start game" file.');
+  if (EMBED && !sp.refresh && !sp.token) spHelp('Spotify Premium login only works on the website version of the game. Here, use YouTube, SoundCloud or your own songs.');
 })();
 
 // ================= Free music: YouTube =================
@@ -750,7 +755,7 @@ async function spFind() {
     if (!r.err) return spSay('Opened "' + q + '" in your Spotify app. Click the song there to play it. The buttons above and P, N and B control it from here.');
   }
   stopOthers('');
-  if (spTries++ % 2 === 0) {
+  if (!EMBED && spTries++ % 2 === 0) {
     location.href = 'spotify:search:' + encodeURIComponent(q);
     $('sphelp2').textContent = 'Opening your Spotify app... Press play on the song there, then come back here. Nothing happened? Click Find on Spotify again to use Spotify in the browser instead.';
   } else {
