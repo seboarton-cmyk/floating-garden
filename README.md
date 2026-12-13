@@ -2,6 +2,20 @@
 
 A cosy pixel-art game. You grow plants on a little island floating in the sky, sell them for coins, build your house, go fishing and listen to your own music while you play.
 
+## 🌤️ About the game
+
+At the start, your dad gives you a tiny patch of grass floating in the clouds and 20 coins. Your job is to turn it into the best island in the sky!
+
+- 🌱 **Grow and sell.** Plant daisies, tomatoes, pumpkins, star flowers and more. Water them, pick them and sell them for coins.
+- 🏠 **Build your dream house.** Start with a tent and keep upgrading until you have a mansion. Then fill it with furniture.
+- 🗺️ **Explore new places.** Visit the **Village** for orders and shops, the **Pond** to go fishing, and the **Sky island** to grow rare magic seeds.
+- 🎣 **Go fishing.** It's a timing game. Can you catch the super rare Rainbow fish?
+- 🐔 **Keep animals.** Hens lay eggs and bees make honey every morning. There are also pets that follow you around, like a baby dragon!
+- 🌙 **Day and night.** A day lasts 5 minutes. Sleep in your bed, and watered plants grow overnight.
+- 🎵 **Play your music.** Listen to your songs, Spotify, YouTube or SoundCloud while you play. Plants grow faster while music is on!
+- 🎨 **Pick a theme.** Choose from Cute, Night glow, Classic or Tuff.
+- 🏆 **Find all 12 endings.** How you play changes the ending you get, and one of them is a secret.
+
 ## ▶️ Play right now (easiest)
 
 **👉 [Play Floating Garden in your browser](https://seboarton-cmyk.github.io/floating-garden/)**
