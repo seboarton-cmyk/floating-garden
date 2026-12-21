@@ -855,11 +855,24 @@ const TUFF = [
   ['..OOOO..','MOOOOOO.','.XssssX.','.XsGGGG.','..ssss..','.HHMMHH.','.sHHHHs.','..PPPP..','.P....P.','.W....W.'],
 ];
 Object.assign(HPAL, { O: '#1b1b1b', M: '#e53935', X: '#3e2723', G: '#111111', H: '#2b2b30', P: '#546e7a', W: '#fafafa' });
+// Walking towards the camera (down) and away from it (up): [standing, step 1, step 2].
+// The head and body rows are the same in all three, only the feet change.
+const steps = (head, body, legs, foot) => [
+  [...head, ...body, `..${legs}..${legs}..`, `..${foot}..${foot}..`],
+  [...head, ...body, `..${legs}..${foot}..`, `..${foot}.....`],
+  [...head, ...body, `..${foot}..${legs}..`, `.....${foot}..`],
+];
+GIRL.down = steps(['..AAAA..', '.ABBBBA.', 'AAAAAAAA', '.CssssC.', '.CesseC.', 'C.JssJ.C'], ['.FDDDDF.', '.sDDDDs.'], 'D', 'I');
+GIRL.up = steps(['..AAAA..', '.ABBBBA.', 'AAAAAAAA', '.CCCCCC.', '.CCCCCC.', 'C.CssC.C'], ['.FDDDDF.', '.sDDDDs.'], 'D', 'I');
+BOY.down = steps(['..AAAA..', '.AKKKKA.', 'AAAAAAAA', '.NssssN.', '.NesseN.', '..ssss..'], ['.FLLLLF.', '.sLLLLs.'], 'L', 'I');
+BOY.up = steps(['..AAAA..', '.AKKKKA.', 'AAAAAAAA', '.NNNNNN.', '.NNNNNN.', '..ssss..'], ['.FLLLLF.', '.sLLLLs.'], 'L', 'I');
+TUFF.down = steps(['..OOOO..', '.OOOOOO.', '.XssssX.', '.XGGGGX.', '..ssss..'], ['.HHMMHH.', '.sHHHHs.', '..PPPP..'], 'P', 'W');
+TUFF.up = steps(['..OOOO..', '.OOOOOO.', '.MMMMMM.', '.XXXXXX.', '..ssss..'], ['.HHHHHH.', '.sHHHHs.', '..PPPP..'], 'P', 'W');
 const CLASSIC_HERO = Math.random() < 0.5 ? GIRL : BOY;   // picked fresh each time the game opens
 let HERO = GIRL;
 Object.assign(PAL, { d:'#3e2723', m:'#4e342e', n:'#2e7d9a', q:'#455a64', z:'#212121' });
 const DAD = ['..dddd..','.dddddd.','..ssss..','..ssse..','..ssss..','..mmmm..','.nnnnnn.','nnnnnnnn','s.nnnn.s','..qqqq..','..q..q..','..q..q..','..z..z..'];
-const hero = { x: 8, y: 14, face: 1, walk: 0, moving: false, target: null };
+const hero = { x: 8, y: 14, face: 1, dir: 'side', walk: 0, moving: false, target: null };   // dir: 'side', 'up' (away from you) or 'down' (towards you)
 const keys = {};
 const SPROUT = ['..G..G..','...GG...','....g...','....g...'];
 const YOUNG = ['.G....G.','.GG..GG.','..GGgG..','...gg...','....g...','....g...'];
@@ -1138,14 +1151,51 @@ function sleep() {
   }, 1100);
 }
 let inside = false, outPos = null, nearDoor = false;
+// ---- Where your house stands ----
+// x = the middle of the house (island pixels). r = the row its front door opens onto:
+// 0 is the top edge of the island (where it always used to be). Further down, the house
+// stands on the squares above that row, so nothing can be planted there.
+const HOUSE_HW = [9, 12, 15, 19, 25, 34];   // half the width of each house, empty lot to mansion
+let houseAt = { x: 48, r: 0 }, movingHouse = false;
+const houseBase = () => houseAt.r * T;
+function houseBox(x = houseAt.x, r = houseAt.r, lv = house) {
+  const hw = HOUSE_HW[lv] - 2, c0 = Math.max(0, Math.floor((x - hw) / T)), c1 = Math.min(cols - 1, Math.floor((x + hw - 1) / T));
+  return { c0, c1, r, L: c0 * T, R: (c1 + 1) * T };
+}
+function houseCells(x, r, lv) { const b = houseBox(x, r, lv), o = []; for (let c = b.c0; c <= b.c1; c++) for (let rr = 0; rr < b.r; rr++) o.push(c + ',' + rr); return o; }
+const houseX = (x, lv = house) => Math.max(HOUSE_HW[lv] - 8, Math.min(cols * T - HOUSE_HW[lv] + 8, x));   // keep it on the island
+// the gardener can't walk through the house
+function blockedByHouse(x, y) {
+  if (area !== 'home' || inside || !houseAt.r) return false;
+  const b = houseBox(); return y < b.r * T + 8 && x > b.L - 3 && x < b.R + 3;
+}
+// where the house would go if you put it down right now: its door just above where you stand
+function houseSpot() {
+  const r = Math.max(0, Math.min(ROWS - 1, Math.floor((hero.y - 1) / T))), x = houseX(Math.round(hero.x / 4) * 4);
+  const bad = houseCells(x, r).filter(k => plots[k]);
+  return { x, r, bad };
+}
+function startMoveHouse() {
+  closePanel();
+  if (area !== 'home' || inside) return msg('Go outside on your home island first, then pick Move house.', 4);
+  movingHouse = true;
+  msg(`Walk to where you want your ${house ? 'house' : 'house spot'}. The front door goes just above you. ${touchUI ? 'Tap Use' : 'Press Space'} to put it there, or ${touchUI ? 'tap E' : 'press E'} to keep it where it is.`, 9);
+}
+function placeHouse() {
+  const s = houseSpot();
+  if (s.bad.length) return msg('Something is in the way! Dig up the plants and decorations under the house first (Shovel), or pick another spot.', 4);
+  houseAt = { x: s.x, r: s.r }; movingHouse = false; sparkle = 1.2;
+  if (hero.y < houseBase() + 10) hero.y = houseBase() + 10;   // step out of the doorway
+  msg(house ? 'Your house moved! Walk up into the door to go inside.' : 'Your house spot moved! Build your house there.', 4); save();
+}
 let gifted = false;   // Dad's 20 coins: only once per save slot
 let slot = 0, stats = { harvests: 0, decorSpent: 0, time: 0 }, ending = '';
 function readSlot(n) { try { return JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); } catch (e) { return null; } }
 function loadSlot(n) {
-  inside = false; $('shop').hidden = true; slot = n; coins = 0; cols = 6; plots = {}; house = 0; newGame = true; ending = '';
+  inside = false; $('shop').hidden = true; slot = n; coins = 0; cols = 6; plots = {}; house = 0; newGame = true; ending = ''; houseAt = { x: cols * T / 2, r: 0 }; movingHouse = false;
   stats = { harvests: 0, decorSpent: 0, time: 0, fish: 0, orders: 0, fishSeen: {} }; dayTime = 0; dayNum = 1;
   area = 'home'; skyPlots = {}; world = { pond: false, sky: false }; rod = 0; fishing = null; flute = false; stopFlute(); farm = { hens: 0, hives: 0, eggs: 0, honey: 0, day: 1 }; orders = []; ordersDay = 0; inner = { floor: {}, wall: {}, rugs: {} }; pets = []; activePet = ''; market = { next: 2, here: false, day: 0, offer: [] }; gifted = false; unlocked = []; bag = { daisy: 5 }; rollStock();
-  Object.assign(hero, { x: 8, y: 14, face: 1, target: null });
+  Object.assign(hero, { x: 8, y: 14, face: 1, dir: 'side', target: null });
   const d = readSlot(n);
   if (d) {
     newGame = false; house = Math.min(5, d.house | 0); coins = Number.isFinite(d.coins) ? Math.max(0, Math.floor(d.coins)) : 0; ending = d.ending || '';
@@ -1159,8 +1209,11 @@ function loadSlot(n) {
     for (const k in inner.floor) if (inner.floor[k] === 'rug') { inner.rugs[k] = 'rug'; delete inner.floor[k]; }
     dayTime = +d.dayTime || 0; dayNum = d.dayNum | 0 || 1;
     cols = Math.min(MAX_COLS, Math.max(6, d.cols | 0));
+    // older saves have no house spot: the house stays where it was, top middle
+    houseAt = d.houseAt && Number.isFinite(d.houseAt.x) ? { x: houseX(+d.houseAt.x), r: Math.max(0, Math.min(ROWS - 1, d.houseAt.r | 0)) } : { x: cols * T / 2, r: 0 };
     Object.assign(stats, d.stats || { time: 1e6 });   // old saves: unknown play time
     for (const k in d.plots) { const q = d.plots[k]; if (isPlant(q) || q.type === 'sprinkler' || decorOf(q)) plots[k] = q; }
+    for (const k of houseCells()) delete plots[k];   // nothing can grow under the house
     // new in the "new places" update: older saves just start with these empty
     for (const k in d.skyPlots || {}) { const q = d.skyPlots[k]; if (isPlant(q) || q.type === 'sprinkler' || decorOf(q)) skyPlots[k] = q; }
     if (d.world) world = { pond: !!d.world.pond, sky: !!d.world.sky };
@@ -1175,7 +1228,7 @@ function loadSlot(n) {
 }
 function save() {
   if (!slot) return false;
-  try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay, skyPlots, world, rod, flute, farm, orders, ordersDay })); } catch (e) { return false; }
+  try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, houseAt, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay, skyPlots, world, rod, flute, farm, orders, ordersDay })); } catch (e) { return false; }
   backupSoon(); return true;
 }
 // ---- Save backup (Mac app): saves are also written to a file on the Mac, so
@@ -1219,7 +1272,7 @@ fluteBtn.onclick = () => toggleFlute();
 toolsEl.appendChild(fluteBtn);
 const growBtn = document.createElement('button');
 growBtn.className = 'grow';
-growBtn.onclick = expand;
+growBtn.onclick = () => cols >= MAX_COLS ? expand() : openPanel('grow', growPanel);
 toolsEl.appendChild(growBtn);
 const HOUSES = [
   { name: 'empty lot' },
@@ -1237,7 +1290,9 @@ function buildHouse() {
   const nx = HOUSES[house + 1];
   if (!nx) return msg('Your mansion is finished. You made it!');
   if (!canPay(nx.cost)) return msg(`You need ${nx.cost} coins to build the ${nx.name}.`);
-  coins -= nx.cost; house++; sparkle = 2; save(); if (inside) drawShop(); if (!$('panel').hidden) renderPanel();
+  const nxX = houseX(houseAt.x, house + 1);   // a bigger house needs more room
+  if (houseCells(nxX, houseAt.r, house + 1).some(k => plots[k])) return msg(`The ${nx.name} is bigger! Dig up the plants next to your house first, or move your house (Decor, then Move).`, 5);
+  houseAt.x = nxX; coins -= nx.cost; house++; sparkle = 2; save(); if (inside) drawShop(); if (!$('panel').hidden) renderPanel();
   if (house === 5) { const e = pickEnding(); ending = e.id; foundEnding(e.id); save(); const was = dayTime; dayTime = e.fx === 'stars' ? .7 : .3; playCut([...OUTRO, ...e.lines, [(TH.hearts ? '♥ The End ♥' : '✦ The End ✦'), `Ending: ${e.title}. You've found ${found().length} of ${ENDINGS.length} endings. Try a new save slot and play differently to find the rest! (You can keep playing this one too, and get 10,000 coins for a bonus ending!)`]], () => { dayTime = was; save(); }, e.fx); }
   else msg(`You built a ${nx.name}! ` + (HOUSES[house + 1] ? `Next up: ${HOUSES[house + 1].name}.` : ''));
 }
@@ -1316,7 +1371,7 @@ function playCut(lines, done, fx, stay) {
   pops.length = 0;
   cut = { lines, i: -1, done, fx, t0: rt }; paused = true;
   fishing = null;
-  if (!stay) { inside = false; area = 'home'; $('shop').hidden = true; hero.x = cols * T / 2 + 10; hero.y = 12; hero.face = -1; resetPets(); }
+  if (!stay) { inside = false; area = 'home'; $('shop').hidden = true; hero.x = Math.min(cols * T - 3, houseAt.x + 10); hero.y = houseBase() + 12; hero.face = -1; hero.dir = 'side'; resetPets(); }
   $('cut').hidden = false; nextLine();
 }
 function nextLine() {
@@ -1573,8 +1628,8 @@ function seedsPanel() {
 }
 function decorPanel() {
   return { title: 'Decorations', note: 'Pick one, then click (or tap Use) on a square to place it.',
-    items: DECOR.map((d, i) => ({ icon: artIcon(d.art), name: d.name, info: `${d.cost} coins each`, btn: i === decorIdx ? 'Picked' : 'Pick', on: i === decorIdx,
-      click: () => { decorIdx = i; toolBtns.decor.textContent = `5 ${d.name} (${d.cost})`; closePanel(); } })) };
+    items: [{ name: house ? 'Move your house' : 'Move your house spot', tag: 'free', info: 'Put your house anywhere on your island', btn: 'Move', click: startMoveHouse }].concat(DECOR.map((d, i) => ({ icon: artIcon(d.art), name: d.name, info: `${d.cost} coins each`, btn: i === decorIdx ? 'Picked' : 'Pick', on: i === decorIdx,
+      click: () => { decorIdx = i; toolBtns.decor.textContent = `5 ${d.name} (${d.cost})`; closePanel(); } }))) };
 }
 // Q: switch to the next seed you have (skips ones you have none of)
 function nextSeed() {
@@ -1596,10 +1651,25 @@ function pick(id) {
 let ready = false; seedLabel(); pick('seed'); ready = true;
 
 const growCost = () => 25 * (cols - 5);
-function expand() {
+// grow on the side you pick. The island always stays in the middle of the screen.
+function expand(left) {
   if (cols >= MAX_COLS) return msg('Your island is as big as it can get!');
   if (!canPay(growCost())) return msg(`You need ${growCost()} coins to grow the island.`);
-  coins -= growCost(); cols++; msg('The island grew bigger!'); save();
+  coins -= growCost(); cols++;
+  if (left) {   // a new column on the left: move everything one square to the right
+    const old = { ...plots };
+    for (const k in plots) delete plots[k];
+    for (const k in old) { const [c, r] = k.split(',').map(Number); plots[(c + 1) + ',' + r] = old[k]; }
+    houseAt.x += T;
+    if (inside) { if (outPos) outPos.x += T; }
+    else if (area === 'home') { hero.x += T; if (hero.target) hero.target.x += T; petPos.forEach(p => p.x += T); }
+  }
+  msg(`The island grew on the ${left ? 'left' : 'right'}!`); save();
+}
+function growPanel() {
+  const c = growCost(), item = (left) => ({ name: left ? '◀ Grow on the left' : 'Grow on the right ▶', info: `Adds ${ROWS} new squares on the ${left ? 'left' : 'right'} side`,
+    btn: `Grow ${c}`, click: () => { closePanel(); expand(left); } });
+  return { title: 'Grow island', note: `You have ${coins} coins. Which side should the island grow on? Your house and plants stay where they are.`, items: [item(true), item(false)] };
 }
 
 const islandX = () => Math.round(VW / 2 - fcols() * T / 2);
@@ -1624,6 +1694,7 @@ function interact() {
     if (pickUpAt(c, r)) return;
     return msg('Nothing to use here. Stand on your bed at night, or on furniture to pick it up.');
   }
+  if (movingHouse) { movingHouse = false; return msg('Your house stays where it is.', 2.5); }
   if (inScene()) return sceneUse();
   if (nearMerchant()) return openMarket();
   const k = heroCell(), p = k && field()[k];
@@ -1642,6 +1713,7 @@ function harvest(k) {
 }
 // click / Use: plant, water, place things with the tool you picked
 function act() {
+  if (movingHouse && !inside && area === 'home') return placeHouse();
   if (inside) return actInside();
   if (inScene()) return sceneUse();
   if (nearMerchant() && !heroCell()) return msg('To talk to the merchant, ' + E_KEY() + '.');
@@ -1707,6 +1779,7 @@ addEventListener('keydown', e => {
   if (!$('panel').hidden) { if (k === 'escape') closePanel(); return; }
   if (cut) { if ((k === ' ' || k === 'enter') && !e.repeat) nextLine(); else if (k === 'escape') endCut(); return; }
   if (paused) { if (k === 'escape') closeTut(); return; }
+  if (k === 'escape' && movingHouse) { movingHouse = false; return msg('Your house stays where it is.', 2.5); }
   if (fluteOn && FKEYS.includes(k)) { keys[k] = false; e.preventDefault(); if (!e.repeat) noteOn(FKEYS.indexOf(k)); return; }
   if (k === '6' || (fluteOn && k === 'escape')) { if (!e.repeat) toggleFlute(); return; }
   if (k === ' ' && !e.repeat) { if (e.target.tagName === 'BUTTON') e.target.blur(); act(); }
@@ -1736,6 +1809,8 @@ function update(dt) {
   if (false) {
   }
 
+  if (blockedByHouse(hero.x, hero.y)) hero.y = houseBase() + 10;   // never get stuck inside the house walls
+  if (movingHouse && (area !== 'home' || inside)) movingHouse = false;
   let dx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
   let dy = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
   if (fishing && (dx || dy)) { fishing = null; msg('You reeled your line back in.', 2); }
@@ -1758,10 +1833,13 @@ function update(dt) {
       if (walkable(nx, hero.y)) hero.x = nx;
       if (walkable(hero.x, ny)) hero.y = ny;
     } else {
-      hero.x = Math.max(3, Math.min(fcols() * T - 3, hero.x + dx / l * sp * dt));
-      hero.y = Math.max(8, Math.min(ROWS * T, hero.y + dy / l * sp * dt));
+      const nx = Math.max(3, Math.min(fcols() * T - 3, hero.x + dx / l * sp * dt)), ny = Math.max(8, Math.min(ROWS * T, hero.y + dy / l * sp * dt));
+      if (!blockedByHouse(nx, hero.y)) hero.x = nx;
+      if (!blockedByHouse(hero.x, ny)) hero.y = ny;
+      else if (dy < 0) hero.y = Math.min(hero.y, houseBase() + 8);   // walk right up to the front door
     }
-    if (dx) hero.face = dx > 0 ? 1 : -1;
+    if (Math.abs(dy) > Math.abs(dx) + .01) hero.dir = dy < 0 ? 'up' : 'down';
+    else if (dx) { hero.dir = 'side'; hero.face = dx > 0 ? 1 : -1; }
     hero.walk += dt;
   }
   updatePets(dt); updateMarket(dt); updatePlaces(dt); updateGuide();
@@ -1770,10 +1848,10 @@ function update(dt) {
     wasNearMerchant = nm; }
   // Doors: walk up into the house, walk down out of it
   if (!inside && house > 0 && area === 'home') {
-    const atDoor = hero.y <= 9 && Math.abs(hero.x - cols * T / 2) < 8;
+    const atDoor = hero.y <= houseBase() + 9 && Math.abs(hero.x - houseAt.x) < 8;
     if (atDoor && !nearDoor) msg(house > 1 ? 'Keep walking up to go inside your house!' : 'Keep walking up to go inside your tent!', 2.5);
     nearDoor = atDoor;
-    if (atDoor && dy < 0 && hero.y <= 8.01) enterHouse();
+    if (atDoor && dy < 0 && hero.y <= houseBase() + 8.01) enterHouse();
   } else if (inside) {
     const R = room();
     if (dy > 0 && hero.y >= R.bottom - .01 && Math.abs(hero.x - R.door) < 9) exitHouse();
@@ -1831,6 +1909,16 @@ function building(cx, base, w, h, wall, roof, roofH, wins, door) {
   wins.forEach(([x, y]) => win(Math.round(cx + x), base + y));
   px(Math.round(cx - 3), base - 9, 6, 9, door); px(Math.round(cx + 1), base - 5, 1, 1, '#ffd54f');
 }
+// Move house: a see-through house where it would go, with red squares on anything in the way
+function drawHouseGhost(ox, oy) {
+  const s = houseSpot(), keep = lights.length, sp = sparkle;
+  sparkle = 0; ctx.globalAlpha = .45 + .1 * Math.sin(t * 5);
+  drawHouse(ox + s.x, oy + s.r * T);
+  ctx.globalAlpha = 1; sparkle = sp; lights.length = keep;
+  ctx.strokeStyle = s.bad.length ? 'rgba(229,57,53,.95)' : 'rgba(255,255,255,.9)'; ctx.lineWidth = 1;
+  px(ox + s.x - 3, oy + s.r * T + 1, 6, 1, s.bad.length ? '#e53935' : '#ffffff');
+  s.bad.forEach(k => { const [c, r] = k.split(',').map(Number); ctx.strokeRect(ox + c * T + .5, oy + r * T + .5, T - 1, T - 1); });
+}
 function drawHouse(cx, base) {
   cx = Math.round(cx); base = base - 1;
   if (house === 0) {
@@ -1882,7 +1970,7 @@ function enterHouse() {
   msg(['', 'Cozy tent!', 'Welcome to your hut!', 'Welcome to your cottage!', 'Welcome to your big house!', 'Welcome to your mansion!'][house] + ' Walk out the door at the bottom to leave.', 4);
 }
 function exitHouse() {
-  inside = false; $('shop').hidden = true; hero.x = outPos ? outPos.x : cols * T / 2; hero.y = 14; nearDoor = true; resetPets();
+  inside = false; $('shop').hidden = true; hero.x = outPos ? outPos.x : houseAt.x; hero.y = houseBase() + 14; hero.dir = 'down'; nearDoor = true; resetPets();
 }
 const F = {
   bag: (x, y) => { px(x, y, 20, 7, '#2e7d32'); px(x, y, 6, 7, '#66bb6a'); px(x + 1, y + 1, 4, 4, '#fafafa'); },
@@ -2046,10 +2134,11 @@ function drawInside() {
   drawOverlays();
 }
 function drawHero(x, y) {
-  const frame = hero.moving ? HERO[Math.floor(hero.walk * 8) % 2] : HERO[0];
+  const step = Math.floor(hero.walk * 8) % 2, side = hero.dir === 'side' || !HERO[hero.dir] || fishing || fluteOn || area === 'pond';
+  const frame = side ? (hero.moving ? HERO[step] : HERO[0]) : HERO[hero.dir][hero.moving ? 1 + step : 0];
   const hx = Math.round(x - 4), hy = Math.round(y);
   softShadow(hx + 4, hy, 8, 2);
-  frame.forEach((line, j) => { for (let i = 0; i < 8; i++) { const ch = line[hero.face > 0 ? i : 7 - i]; if (ch !== '.') px(hx + i, hy - 10 + j - (hero.moving && Math.floor(hero.walk * 8) % 2 ? 1 : 0), 1, 1, HPAL[ch] || PAL[ch]); } });
+  frame.forEach((line, j) => { for (let i = 0; i < 8; i++) { const ch = line[!side || hero.face > 0 ? i : 7 - i]; if (ch !== '.') px(hx + i, hy - 10 + j - (hero.moving && Math.floor(hero.walk * 8) % 2 ? 1 : 0), 1, 1, HPAL[ch] || PAL[ch]); } });
   if (fluteOn) {   // a little wooden flute held sideways at the mouth
     const fx = hero.face > 0 ? hx + 5 : hx - 5, fy = hy - 5 + (hero.moving && Math.floor(hero.walk * 8) % 2 ? -1 : 0);
     px(fx, fy, 8, 1, '#d7a86e'); px(fx, fy + 1, 8, 1, '#a1693d');
@@ -2348,7 +2437,6 @@ function draw() {
   drawGrassEdge(ox, oy, w, sky);
   { const g = ctx.createLinearGradient(0, oy - 2, 0, oy + h + 2); g.addColorStop(0, 'rgba(255,255,230,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(20,10,40,.12)'); ctx.fillStyle = g; ctx.fillRect(ox - T + 2, oy - 2, w + 2 * T - 4, h + 4); }
   if (sky) { for (let i = 0; i < 5; i++) { const sx = ox - 8 + ((i * 67) % (w + 10)), sy = oy - 8 - (i % 3) * 4 + Math.round(Math.sin(t * 2 + i) * 2); px(sx, sy, 1, 3, '#fff59d'); px(sx - 1, sy + 1, 3, 1, '#fff59d'); } }
-  else drawHouse(ox + w / 2, oy);
 
   for (let c = 0; c < cols; c++) for (let r = 0; r < ROWS; r++) {
     const x = ox + c * T, y = oy + r * T, p = plots[c + ',' + r];
@@ -2363,8 +2451,12 @@ function draw() {
       if (TH.flower && !sky && (c * 13 + r * 7) % 9 === 0) { px(x + 7, y + 7, 1, 1, '#ffb3c7'); px(x + 6, y + 8, 3, 1, '#ffb3c7'); px(x + 7, y + 9, 1, 1, '#ffb3c7'); px(x + 7, y + 8, 1, 1, '#fff59d'); }
     }
   }
+  const houseRow = sky ? -1 : houseAt.r;
+  for (const behind of [true, false]) {
+  if (!behind && !sky) { drawHouse(ox + houseAt.x, oy + houseBase()); if (movingHouse) drawHouseGhost(ox, oy); }
   for (const key in plots) {
     const p = plots[key], [c, r] = key.split(',').map(Number);
+    if ((r < houseRow) !== behind) continue;
     if (!isPlant(p)) {
       const art = p.type === 'sprinkler' ? SPRINKLER.art : decorOf(p).art;
       const bx = ox + c * T + Math.floor((T - art[0].length) / 2), bb = oy + r * T + T - 3;
@@ -2384,6 +2476,7 @@ function draw() {
     if (p.stage === 2) heartPx(x + 1, bottom - art.length - 6 + Math.round(Math.sin(rt * 3 + c) * 1.5), TH.heart[0]);
     if (PLANTS[p.type].magic && p.stage === 2) lights.push(['lamp', x - 2, bottom + 2]);
     if (p.stage === 2 || PLANTS[p.type].dry) {} else if (!p.watered && t % 1 < .6) { px(x + 9, bottom - 10, 2, 3, '#29b6f6'); px(x + 9, bottom - 11, 1, 1, '#81d4fa'); }
+  }
   }
   const box = (k, col) => { if (!k) return; const [c, r] = k.split(',').map(Number); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(ox + c * T + .5, oy + r * T + .5, T - 1, T - 1); };
   box(heroCell(), 'rgba(255,245,157,.95)');
@@ -2446,7 +2539,7 @@ function travel(id) {
   if (inside) { inside = false; $('shop').hidden = true; }
   fishing = null; area = id; lastSpot = ''; pops.length = 0; hearts.length = 0;
   const P = { home: [8, 30], sky: [8, 30], pond: [60, 120], village: [160, 154] }[id];
-  hero.x = P[0]; hero.y = P[1]; hero.face = 1; hero.target = null; nearDoor = false; resetPets(); save();
+  hero.x = P[0]; hero.y = P[1]; hero.face = 1; hero.dir = 'side'; hero.target = null; nearDoor = false; resetPets(); save();
   msg(WELCOME[id](), 6);
 }
 function areaIcon(id) {
@@ -2762,7 +2855,7 @@ function castLine() {
   const W = SCN.pond.water, cx = (W[0] + W[2]) / 2, cy = (W[1] + W[3]) / 2;
   let bx = Math.max(W[0] + 4, Math.min(W[2] - 4, hero.x)), by = Math.max(W[1] + 4, Math.min(W[3] - 4, hero.y));
   const d = Math.hypot(cx - bx, cy - by) || 1; bx = Math.round(bx + (cx - bx) / d * 14); by = Math.round(by + (cy - by) / d * 14);
-  hero.face = bx >= hero.x ? 1 : -1;
+  hero.face = bx >= hero.x ? 1 : -1; hero.dir = 'side';
   fishing = { st: 'wait', t: (1.2 + Math.random() * 2.2) * (musicOn() ? .6 : 1), bx, by };
   msg('You cast your line... wait for a bite!', 3);
 }
@@ -2961,7 +3054,7 @@ function drawEndFx(fx, ox, oy, e) {
       if (Math.floor(e * 1.5 + i) % 3 === 0) heartPx(x - 2, cy - art.length - 7 - hop, '#ff7aa8'); });
   } else if (fx === 'cosy') {   // warm glow and a chimney puffing heart smoke
     ctx.fillStyle = 'rgba(255,190,120,.18)'; ctx.fillRect(0, 0, VW, VH);
-    for (let i = 0; i < 4; i++) { const k = (e * .5 + i / 4) % 1; ctx.globalAlpha = 1 - k; heartPx(ox + cols * T / 2 + 10 + Math.sin(k * 6 + i) * 4, oy - 40 - k * 50, i % 2 ? '#ffb3c7' : '#fff'); ctx.globalAlpha = 1; }
+    for (let i = 0; i < 4; i++) { const k = (e * .5 + i / 4) % 1; ctx.globalAlpha = 1 - k; heartPx(ox + houseAt.x + 10 + Math.sin(k * 6 + i) * 4, oy + houseBase() - 40 - k * 50, i % 2 ? '#ffb3c7' : '#fff'); ctx.globalAlpha = 1; }
   } else if (fx === 'rainbow') {   // a pastel rainbow over the island
     const R = ['#ff9aa2', '#ffcf9e', '#fff3a3', '#b5ead7', '#a0d8ff', '#c7b8ff'], grow = Math.min(1, e / 2);
     ctx.lineWidth = 3; R.forEach((c, i) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(VW / 2, oy + 24, 62 - i * 3, Math.PI, Math.PI + Math.PI * grow); ctx.stroke(); });
@@ -3225,7 +3318,7 @@ function startSlot(n) {
 showSlots();
 restoreBackup();
 requestAnimationFrame(loop);
-window.__game = { travel, get area() { return area; }, get fishing() { return fishing; }, get farm() { return farm; }, get orders() { return orders; }, get skyPlots() { return skyPlots; }, get world() { return world; }, musicOn, get rod() { return rod; }, get stats() { return stats; }, sceneUse, interact, act, get market() { return market; }, setDay: v => dayNum = v, trySleep, innerCell, get inner() { return inner; }, actInside, grid, setTime: v => dayTime = v, get dayNum() { return dayNum; }, darkness, get inside() { return inside; }, room, setStats: o => Object.assign(stats, o), startSlot, get slot() { return slot; }, setCoins: v => coins = v, get house() { return house; }, get cut() { return cut; }, get coins() { return coins; }, get plots() { return plots; }, hero, heroCell, cellAt, islandX, islandY };
+window.__game = { travel, get area() { return area; }, get fishing() { return fishing; }, get farm() { return farm; }, get orders() { return orders; }, get skyPlots() { return skyPlots; }, get world() { return world; }, musicOn, get rod() { return rod; }, get stats() { return stats; }, sceneUse, interact, act, get market() { return market; }, setDay: v => dayNum = v, trySleep, innerCell, get inner() { return inner; }, actInside, grid, setTime: v => dayTime = v, get dayNum() { return dayNum; }, darkness, get inside() { return inside; }, room, setStats: o => Object.assign(stats, o), startSlot, get slot() { return slot; }, setCoins: v => coins = v, get house() { return house; }, get cut() { return cut; }, get coins() { return coins; }, get plots() { return plots; }, hero, heroCell, cellAt, islandX, islandY, expand, startMoveHouse, placeHouse, buildHouse, get houseAt() { return houseAt; }, get cols() { return cols; }, get movingHouse() { return movingHouse; } };
 }
 </script>
 </body>
