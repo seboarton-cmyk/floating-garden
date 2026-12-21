@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Floating Garden (Spotify)</title>
+<title>Melody Meadow</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
 <meta name="claude:search" content="A pixel-art gardening game on a small island floating in the sky. Plant seeds, water them, sell grown flowers and vegetables for coins, and grow the island bigger. It has a built-in music player for loading your own songs to listen to while you play. Similar to cozy farming games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,6 +75,13 @@ canvas{width:100%;aspect-ratio:16/9;image-rendering:pixelated;display:block;bord
 .card h2{font:400 20px/1.1 Silkscreen,monospace;color:var(--edge);margin:0}
 .card p{margin:0;font-size:22px}
 .card .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.logo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:2px 0 8px;border-bottom:2px solid #463c80;animation:float 3s ease-in-out infinite}
+.logo span{font:400 38px/1 Silkscreen,monospace;letter-spacing:2px;color:var(--edge);text-shadow:3px 3px 0 #120f24}
+.logo .l2{color:#9ccc65}
+.logo small{font-size:18px;color:var(--dim);margin-top:4px}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#slots{align-items:flex-start}#slots .card{margin:auto}
+@media (max-height:540px),(max-width:500px){.logo{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:12px}.logo span{font-size:26px}.logo small{display:none}}
 #tstep{color:var(--dim);margin-right:auto}
 #msg{min-height:24px;text-align:center;color:#fff}
 #now{flex:1 1 200px;color:var(--edge);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
@@ -148,6 +155,9 @@ body.nomusic .music,body.nomusic #spbar,body.nomusic #mtabs{display:none!importa
 body{background:#fde7f1 radial-gradient(#f8c8dc 1.5px,transparent 1.6px) 0 0/22px 22px;font-family:'Jersey 15',VT323,monospace;font-size:20px}
 h1{font:600 30px/1.05 'Pixelify Sans',monospace;color:#f06292;text-shadow:2px 2px 0 #fff,4px 4px 0 #f8bbd0;text-align:center}
 h1::before,h1::after{content:'♥';color:#ff8fb3;font-size:20px;margin:0 10px;vertical-align:middle}
+.logo{border-bottom-color:#f8bbd0}.logo span{font:600 42px/1 'Pixelify Sans',monospace;letter-spacing:1px;color:#f06292;text-shadow:2px 2px 0 #fff,4px 4px 0 #f8bbd0}
+.logo .l2{color:#81c784;text-shadow:2px 2px 0 #fff,4px 4px 0 #c8e6c9}.logo .l2::before,.logo .l2::after{content:'♥';color:#ff8fb3;font-size:22px;margin:0 8px;vertical-align:middle;text-shadow:none}
+@media (max-height:540px),(max-width:500px){.logo span{font-size:28px}}
 .bar{background:var(--panel);border:3px solid #f8bbd0;border-radius:14px;box-shadow:0 3px 0 #f3c6d9}
 .bar.music{border-color:#d1c4e9}
 button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#4a2f55;background:#d9ccff;border-bottom:3px solid #a993e6;border-radius:10px;transition:transform .08s}
@@ -194,6 +204,8 @@ canvas{border:4px solid #fff;border-radius:14px;box-shadow:0 0 0 3px #f8bbd0,0 6
 body{background:#121214 repeating-linear-gradient(45deg,#17171a 0 10px,#121214 10px 20px);font-family:'Jersey 15',VT323,monospace;font-size:20px}
 h1{font:400 32px/1.05 Silkscreen,monospace;color:#ff5722;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,87,34,.6);text-align:center;letter-spacing:1px;text-transform:uppercase}
 h1::before,h1::after{content:'⚡';color:#ffc107;font-size:22px;margin:0 10px;vertical-align:middle;text-shadow:none}
+.logo{border-bottom-color:#333}.logo span{color:#ff5722;text-transform:uppercase;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,87,34,.6)}
+.logo .l2{color:#ffc107;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,193,7,.5)}.logo .l2::before,.logo .l2::after{content:'⚡';font-size:24px;margin:0 8px;vertical-align:middle;text-shadow:none}
 .bar{background:#1e1e22;border:3px solid #3a3a42;border-left:6px solid #ff5722;border-radius:4px;box-shadow:4px 4px 0 #000}
 .bar.music{border-left-color:#ffc107}
 button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#f2f2f2;background:#2e2e34;border:2px solid #000;border-bottom:4px solid #000;border-radius:3px;text-transform:uppercase;letter-spacing:.5px}
@@ -242,6 +254,9 @@ input[type=range]{accent-color:#ff5722}
 body{background:#070718 radial-gradient(rgba(94,247,255,.18) 1px,transparent 1.4px) 0 0/26px 26px;font-family:'Jersey 15',VT323,monospace;font-size:20px}
 h1{font:600 30px/1.05 'Pixelify Sans',monospace;color:#ff6bf3;text-shadow:0 0 6px #ff2fd6,0 0 16px #ff2fd6;text-align:center}
 h1::before,h1::after{content:'✦';color:#5ef7ff;text-shadow:0 0 8px #5ef7ff;font-size:20px;margin:0 10px;vertical-align:middle}
+.logo{border-bottom-color:#2a2a5a}.logo span{font:600 42px/1 'Pixelify Sans',monospace;letter-spacing:1px;color:#ff6bf3;text-shadow:0 0 6px #ff2fd6,0 0 16px #ff2fd6}
+.logo .l2{color:#5ef7ff;text-shadow:0 0 6px #00bcd4,0 0 16px #00bcd4}.logo .l2::before,.logo .l2::after{content:'✦';font-size:22px;margin:0 8px;vertical-align:middle}
+@media (max-height:540px),(max-width:500px){.logo span{font-size:28px}}
 .bar{background:#0d0d2b;border:2px solid #5ef7ff;border-radius:12px;box-shadow:0 0 10px rgba(94,247,255,.45),inset 0 0 8px rgba(94,247,255,.15)}
 .bar.music{border-color:#ff6bf3;box-shadow:0 0 10px rgba(255,107,243,.4)}
 button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#e6f6ff;background:#16163a;border:1px solid #7c6bff;border-bottom:3px solid #7c6bff;border-radius:9px;text-shadow:0 0 6px rgba(124,107,255,.9)}
@@ -315,7 +330,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
 </head>
 <body>
 <main>
-  <h1>Floating Garden</h1>
+  <h1>Melody Meadow</h1>
   <div class="bar" id="shop" hidden></div>
 
   <div class="bar" id="tools">
@@ -339,6 +354,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
       <div id="pnote"></div><div id="ptimer"></div><div id="pgrid"></div>
     </div></div>
     <div id="slots" hidden><div class="card">
+      <div class="logo" role="img" aria-label="Melody Meadow"><span class="l1">Melody</span><span class="l2">Meadow</span><small>A cosy island in the sky</small></div>
       <h2>Choose a save slot</h2>
       <div id="slotlist"></div>
       <div id="found"></div>
@@ -2007,29 +2023,269 @@ function drawHero(x, y) {
   if (tool === 'water') { px(hx + (hero.face > 0 ? 8 : -3), hy - 5, 3, 2, '#90a4ae'); }
   else if (tool === 'shovel') { px(hx + (hero.face > 0 ? 8 : -1), hy - 7, 1, 5, '#8d6e63'); px(hx + (hero.face > 0 ? 7 : -2), hy - 2, 3, 2, '#b0bec5'); }
 }
+// ================= Fancy graphics: smooth sky, sun rays, far islands, cloud sea, particles =================
+// Everything here is drawn on the same small 320x180 canvas, so it stays fast on phones.
+// If the game ever runs slowly, FX.lite turns off the heaviest bits by itself.
+const FX = { lite: false, slow: 0, bands: [], sun: null, shoot: [], dust: [], notes: [], sparks: [], rings: [], noteT: 0, vig: null, vigFor: '' };
+const lerpC = (A, B, k) => [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k];
+const rgbS = (A, a) => a === undefined ? `rgb(${A[0] | 0},${A[1] | 0},${A[2] | 0})` : `rgba(${A[0] | 0},${A[1] | 0},${A[2] | 0},${a})`;
+const skyAt = y => FX.bands[Math.max(0, Math.min(FX.bands.length - 1, Math.floor(y / VH * FX.bands.length)))] || [128, 160, 200];
+// smooth sky: 36 thin bands instead of 6 thick ones
+function drawSkyGrad(dk, ss) {
+  const N = 36, bh = VH / N, D = SKY.map(hex), U = DUSK_SKY.map(hex), Ni = NIGHT_SKY.map(hex), dm = ss * (1 - dk * .6);
+  for (let k = 0; k < N; k++) {
+    const f = Math.max(0, Math.min(5, (k + .5) / N * 6 - .5)), i = Math.min(4, Math.floor(f)), e = f - i;
+    const c = lerpC(lerpC(lerpC(D[i], D[i + 1], e), lerpC(U[i], U[i + 1], e), dm), lerpC(Ni[i], Ni[i + 1], e), dk);
+    FX.bands[k] = c; px(0, Math.floor(k * bh), VW, Math.ceil(bh) + 1, rgbS(c));
+  }
+}
+// twinkling stars with little sparkle crosses, plus the odd shooting star
+function drawStarsFx(dk, dt) {
+  if (dk <= .15) { FX.shoot.length = 0; return; }
+  const a0 = Math.min(1, (dk - .15) / .7);
+  STARS.forEach((st, i) => {
+    const tw = .35 + .65 * Math.abs(Math.sin(rt * (.6 + (i % 5) * .25) + i * 1.7));
+    ctx.globalAlpha = a0 * tw; const c = i % 9 === 0 ? '#ffe9b0' : i % 11 === 0 ? '#c9d8ff' : '#ffffff';
+    px(st.x, st.y, 1, 1, c);
+    if (st.s > 1) { ctx.globalAlpha = a0 * tw * .55; px(st.x - 1, st.y, 3, 1, c); px(st.x, st.y - 1, 1, 3, c); if (tw > .85) { ctx.globalAlpha = a0 * .3; px(st.x - 2, st.y, 5, 1, c); px(st.x, st.y - 2, 1, 5, c); } }
+  });
+  ctx.globalAlpha = 1;
+  if (dk > .6 && Math.random() < dt * .09 && FX.shoot.length < 2) FX.shoot.push({ x: 60 + Math.random() * 260, y: 4 + Math.random() * 40, vx: -(90 + Math.random() * 60), vy: 28 + Math.random() * 20, life: .9 });
+  for (let i = FX.shoot.length - 1; i >= 0; i--) {
+    const s = FX.shoot[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    if (s.life <= 0) { FX.shoot.splice(i, 1); continue; }
+    const len = 12, n = Math.hypot(s.vx, s.vy);
+    for (let j = 0; j < len; j++) { ctx.globalAlpha = a0 * Math.min(1, s.life * 2) * (1 - j / len); px(s.x - s.vx / n * j * 1.2, s.y - s.vy / n * j * 1.2, 1, 1, j < 2 ? '#ffffff' : '#cfe3ff'); }
+  }
+  ctx.globalAlpha = 1;
+}
+// soft northern lights on clear nights
+const AURORA = { classic: ['#5dffb0', '#8f7bff'], cute: ['#ff9ad5', '#9fe6ff'], glow: ['#5ef7ff', '#ff6bf3'] };
+function drawAurora(dk) {
+  const A = AURORA[themeId]; if (!A || dk < .55 || FX.lite) return;
+  const k = (dk - .55) / .45;
+  const C0 = hex(A[0]), C1 = hex(A[1]);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let x = 0; x < VW; x += 2) {
+    const col = rgbS(lerpC(C0, C1, .5 + .5 * Math.sin(x * .017 + rt * .2)));
+    const y0 = 14 + Math.sin(x * .028 + rt * .25) * 9 + Math.sin(x * .011 - rt * .17) * 6, hh = 16 + Math.sin(x * .05 + rt * .45) * 7;
+    const a = k * .16 * (.45 + .55 * Math.sin(x * .021 + rt * .35)) ;
+    if (a <= 0) continue;
+    ctx.globalAlpha = a; px(x, y0, 2, hh, col);
+    ctx.globalAlpha = a * 1.3; px(x, y0, 2, 2, '#ffffff');
+    ctx.globalAlpha = a * .5; px(x, y0 + hh, 2, 8, col);
+  }
+  ctx.restore();
+}
+// the sun and moon get a soft glow, slowly turning rays and moon craters
+function drawSunMoon(hr, ss, dk) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (hr >= 6 && hr < 19.5) {
+    const k = (hr - 6) / 13.5, sx = 10 + k * 300, sy = 70 - Math.sin(k * Math.PI) * 60, warm = ss > .3 || themeId === 'tuff';
+    FX.sun = { x: sx, y: sy };
+    const gr = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34);
+    gr.addColorStop(0, warm ? 'rgba(255,170,80,.55)' : 'rgba(255,245,190,.5)'); gr.addColorStop(.4, warm ? 'rgba(255,120,60,.16)' : 'rgba(255,240,180,.14)'); gr.addColorStop(1, 'rgba(255,220,150,0)');
+    ctx.fillStyle = gr; ctx.fillRect(sx - 34, sy - 34, 68, 68);
+    ctx.restore();
+    const col = warm ? '#ffb74d' : '#fff176', hot = warm ? '#ffe0b2' : '#fffde7';
+    for (let i = 0; i < 12; i++) {   // little pixel rays that slowly turn
+      const a = rt * .25 + i * Math.PI / 6, r0 = 10 + (i % 2) * 2, len = i % 2 ? 2 : 4;
+      ctx.globalAlpha = .55 + .35 * Math.sin(rt * 2 + i);
+      for (let j = 0; j < len; j++) px(sx + Math.cos(a) * (r0 + j) - .5, sy + Math.sin(a) * (r0 + j) - .5, 1, 1, col);
+    }
+    ctx.globalAlpha = 1;
+    px(sx - 5, sy - 5, 10, 10, col); px(sx - 3, sy - 7, 6, 14, col); px(sx - 7, sy - 3, 14, 6, col);
+    px(sx - 4, sy - 4, 5, 3, hot); px(sx - 5, sy - 2, 2, 2, hot);
+  } else {
+    FX.sun = null;
+    const k = ((hr - 19.5 + 24) % 24) / 10.5, mx = 10 + k * 300, my = 70 - Math.sin(k * Math.PI) * 58;
+    const gr = ctx.createRadialGradient(mx, my, 3, mx, my, 28);
+    gr.addColorStop(0, 'rgba(200,220,255,.35)'); gr.addColorStop(1, 'rgba(160,190,255,0)');
+    ctx.fillStyle = gr; ctx.fillRect(mx - 28, my - 28, 56, 56);
+    ctx.restore();
+    px(mx - 5, my - 5, 10, 10, '#eceff1'); px(mx - 3, my - 7, 6, 14, '#eceff1'); px(mx - 7, my - 3, 14, 6, '#eceff1');
+    px(mx - 1, my - 3, 3, 3, '#cfd8dc'); px(mx - 5, my + 1, 2, 2, '#cfd8dc'); px(mx + 3, my + 2, 2, 2, '#d7dde0'); px(mx + 2, my - 5, 1, 1, '#cfd8dc');
+    px(mx + 4, my - 3, 3, 6, '#b0bec5'); px(mx + 2, my + 4, 3, 2, '#b0bec5'); px(mx - 4, my - 5, 2, 1, '#ffffff');
+  }
+}
+// sun beams fanning down through the sky in the daytime
+function drawGodRays(dk) {
+  if (!FX.sun || FX.lite || themeId === 'glow' || dk > .75) return;
+  const { x, y } = FX.sun, base = Math.atan2(VH + 40 - y, VW / 2 - x), warm = themeId === 'tuff' || sunset() > .3;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 5; i++) {
+    const a = base + (i - 2) * .2 + Math.sin(rt * .15 + i * 1.3) * .05, wd = .045 + (i % 2) * .03, L = 150;
+    ctx.globalAlpha = (1 - dk) * (.07 + .04 * Math.sin(rt * .4 + i * 2));
+    const g = ctx.createLinearGradient(x, y, x + Math.cos(a) * L, y + Math.sin(a) * L), c = warm ? '255,176,112' : '255,244,208';
+    g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a - wd) * L, y + Math.sin(a - wd) * L); ctx.lineTo(x + Math.cos(a + wd) * L, y + Math.sin(a + wd) * L); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+// tiny far-away islands drifting in the haze, for depth
+const FAR_ISLES = [{ x: 18, y: 92, w: 22, v: 1.1, tree: 1, fall: 1 }, { x: 262, y: 64, w: 14, v: .7, tree: 0, fall: 0 }, { x: 150, y: 132, w: 10, v: .45, tree: 1, fall: 0 }, { x: 300, y: 118, w: 18, v: .9, tree: 1, fall: 1 }];
+function drawFarIsles(dk) {
+  const G = onSky() ? (TH.skyGrass || TH.grass) : TH.grass;
+  FAR_ISLES.forEach((I, n) => {
+    const x = Math.round(((I.x + rt * I.v) % (VW + 50)) - 25), y = Math.round(I.y + Math.sin(rt * .7 + n * 2) * 1.5);
+    const S = skyAt(y), haze = .5 + (n % 2) * .12, g = rgbS(lerpC(hex(G[0]), S, haze)), gl = rgbS(lerpC(hex(G[1]), S, haze)), cl = rgbS(lerpC(hex(TH.cliff[1]), S, haze + .08)), cd = rgbS(lerpC(hex(TH.cliff[2]), S, haze + .12));
+    if (I.fall) { ctx.globalAlpha = .45; px(x + I.w - 4, y + 2, 1, 16, rgbS(lerpC([200, 235, 255], S, .4))); ctx.globalAlpha = .25; px(x + I.w - 4, y + 18, 1, 8, '#ffffff'); ctx.globalAlpha = 1; }
+    for (let j = 0, r = 0; j < I.w / 2; j += 2, r++) px(x + j * .8, y + 2 + j, I.w - j * 1.6, 2, r > 2 ? cd : cl);
+    px(x - 1, y, I.w + 2, 2, g); px(x, y - 1, I.w, 1, gl);
+    if (I.tree) { const tx = x + Math.round(I.w * .3); px(tx, y - 4, 1, 3, cd); px(tx - 2, y - 7, 5, 3, g); px(tx - 1, y - 8, 3, 1, gl); }
+  });
+}
+// a sea of clouds far below; the front layer drifts past the bottom of the island
+function cloudSea(base, speed, alpha, mixK, dk, amp) {
+  const cc = lerpC(hex(TH.cloud), [63, 74, 122], dk * .85), S = skyAt(base), c = rgbS(lerpC(cc, S, mixK)), hi = rgbS(lerpC(lerpC(cc, [255, 255, 255], .35 * (1 - dk)), S, mixK * .6));
+  const off = rt * speed;
+  ctx.globalAlpha = alpha;
+  for (let x = 0; x < VW; x += 2) {
+    const h = amp + Math.sin((x + off) * .045) * amp * .6 + Math.sin((x + off * 1.6) * .12) * 2 + Math.sin((x - off * .7) * .021) * amp * .5, top = Math.round(base - h);
+    px(x, top, 2, VH - top, c); px(x, top, 2, 1, hi);
+  }
+  ctx.globalAlpha = 1;
+}
+// puffy clouds with a bright top and a soft shadow underneath
+function drawCloudsFx(dk) {
+  const cc = hex(mix(TH.cloud, '#3f4a7a', dk * .85)), base = rgbS(cc), shade = rgbS(lerpC(cc, [90, 100, 150], .28)), hi = rgbS(lerpC(cc, [255, 255, 255], .6 * (1 - dk)));
+  clouds.forEach(c => {
+    ctx.globalAlpha = .85;
+    px(c.x + 2, c.y + 7, c.w - 4, 2, shade);
+    px(c.x + 2, c.y + 4, c.w - 4, 4, base); px(c.x, c.y + 5, c.w, 2, base); px(c.x + 1, c.y + 7, c.w - 2, 1, shade);
+    px(c.x + 4, c.y + 1, 8, 3, base); px(c.x + 5, c.y, 6, 1, hi); px(c.x + 4, c.y + 1, 1, 1, hi);
+    if (c.w > 22) { px(c.x + 12, c.y + 2, c.w - 18, 2, base); px(c.x + 13, c.y + 1, c.w - 20, 1, hi); }
+    px(c.x + 2, c.y + 4, 2, 1, hi);
+  });
+  ctx.globalAlpha = 1;
+}
+// under the island: rock layers, swaying roots and vines, shiny crystals and a little waterfall
+function drawIslandUnder(ox, oy, w, h, cols, dk) {
+  const top = oy + h + 6;
+  for (let c = -1; c <= cols; c++) {
+    const edge = 1 - Math.abs((c + .5) / cols - .5) * 1.5, depth = Math.floor((12 + Math.abs(c * 7919 + 13) % 9) * Math.max(edge, .15) * 2), x = ox + c * T;
+    ctx.globalAlpha = .55;
+    if (depth > 8) px(x + 1 + (c & 1) * 3, oy + h + 7 + (c % 3), T - 6, 1, TH.cliff[1]);
+    if (depth > 16) px(x + 4 - (c & 1) * 2, oy + h + 15 + (c % 2) * 2, T - 7, 1, TH.cliff[2]);
+    ctx.globalAlpha = .18; px(x, oy + h + 6, T, 3, '#000000'); ctx.globalAlpha = 1;
+    if ((c * 7 + 9) % 3 === 0) {   // hanging vine
+      const len = 6 + Math.abs(c * 13) % 11, vx = x + 3 + Math.abs(c * 11) % 9;
+      for (let j = 0; j < len; j++) {
+        const sx = vx + Math.sin(rt * 1.4 + c + j * .32) * j * .1;
+        px(sx, top + j, 1, 1, TH.tuft);
+        if (j % 3 === 2) px(sx + (j % 2 ? 1 : -1), top + j, 1, 1, TH.grass[1]);
+      }
+      if (TH.flower) px(vx + Math.sin(rt * 1.4 + c + len * .32) * len * .1 - 1, top + len, 3, 1, '#ffb3c7');
+      if (TH.glow) { ctx.globalAlpha = .6 + .4 * Math.sin(rt * 3 + c); px(vx + Math.sin(rt * 1.4 + c + len * .32) * len * .1, top + len, 1, 1, '#5ef7ff'); ctx.globalAlpha = 1; }
+    }
+    if ((c * 5 + 2) % 7 === 0 && depth > 10) {   // crystal
+      const cx = x + 6, cy = oy + h + 10 + (c & 1) * 3, cc = TH.dot || '#8fe3ff';
+      px(cx, cy - 2, 1, 1, cc); px(cx - 1, cy - 1, 3, 2, cc); px(cx, cy + 1, 1, 2, cc);
+      ctx.globalAlpha = Math.max(0, Math.sin(rt * 2.2 + c * 1.7)); px(cx, cy - 1, 1, 1, '#ffffff'); ctx.globalAlpha = 1;
+      if (dk > .3) lights.push(['gem', cx, cy]);
+    }
+  }
+  // waterfall pouring out of the rock
+  const fx = ox + Math.round(w * .7), wc = TH.water || '#4fb3ff', foam = '#e3f6ff', fall = 54;
+  px(fx - 2, top - 1, 6, 2, wc);
+  for (let j = 0; j < fall; j++) {
+    const a = j < fall - 22 ? .85 : .85 * (fall - j) / 22, wob = j > 6 ? Math.round(Math.sin(j * .3 + rt * 3) * .6) : 0;
+    ctx.globalAlpha = a; px(fx + wob, top + j, 2, 1, wc);
+    if ((j + Math.floor(rt * 30)) % 5 === 0) px(fx + wob, top + j, 1, 1, foam);
+    if ((j + Math.floor(rt * 22)) % 7 === 0) { ctx.globalAlpha = a * .7; px(fx + wob + 2, top + j, 1, 1, foam); }
+  }
+  ctx.globalAlpha = .5;
+  for (let i = 0; i < 4; i++) { const k = (rt * .8 + i * .25) % 1; px(fx - 2 + Math.sin(i * 2 + rt) * 4 * k, top + fall - 18 + k * 14, 1, 1, foam); }
+  ctx.globalAlpha = 1;
+}
+// a bright rim of grass along the island's edge with little blades poking up
+function drawGrassEdge(ox, oy, w, sky) {
+  const G = sky ? (TH.skyGrass || ['#c5b3f0', '#e6dcff']) : TH.grass, hl = rgbS(lerpC(hex(G[1]), [255, 255, 240], .35));
+  ctx.globalAlpha = .9; px(ox - T + 2, oy - 3, w + 2 * T - 4, 1, hl); ctx.globalAlpha = 1;
+  for (let x = ox - T + 3; x < ox + w + T - 3; x += 3) {
+    const k = Math.abs(x * 37) % 5; if (k > 2) continue;
+    const sway = Math.sin(rt * 2 + x * .15) > .6 ? 1 : 0;
+    px(x + sway, oy - 4 - (k === 0 ? 1 : 0), 1, k === 0 ? 2 : 1, k === 1 ? hl : G[1]);
+  }
+}
+// floating pollen and petals by day, fireflies at night
+const MOTES = Array.from({ length: 26 }, (_, i) => ({ x: Math.random() * VW, y: 20 + Math.random() * 150, v: 3 + Math.random() * 6, f: .5 + Math.random(), p: Math.random() * 7, s: i % 4 === 0 ? 2 : 1 }));
+function drawMotes(dk) {
+  if (TH.embers || inside) return;
+  const day = Math.max(0, 1 - dk * 1.6), night = TH.glow ? 0 : Math.max(0, (dk - .4) / .6), petals = TH.flower;
+  MOTES.forEach((m, i) => {
+    const x = (m.x + rt * m.v + Math.sin(rt * m.f + m.p) * 4) % (VW + 4) - 2, y = m.y + Math.sin(rt * m.f * .8 + m.p) * 7;
+    if (day > 0 && i % 2 === 0) {
+      ctx.globalAlpha = day * (.45 + .35 * Math.sin(rt * 2 + m.p));
+      if (petals) { const flip = Math.sin(rt * 3 + m.p) > 0; px(x, y, flip ? 2 : 1, flip ? 1 : 2, i % 3 ? '#ffc1d9' : '#ffffff'); }
+      else px(x, y, 1, 1, i % 3 ? '#fff9c4' : '#ffffff');
+    }
+    if (night > 0 && i % 2 === 1) {
+      const pulse = Math.max(0, Math.sin(rt * 1.7 + m.p * 3));
+      ctx.globalAlpha = night * pulse * .35; px(x - 1, y - 1, 3, 3, '#d4ff6a');
+      ctx.globalAlpha = night * (.3 + .7 * pulse); px(x, y, 1, 1, '#f4ffb0');
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+// floating music notes while a song is playing, little dust puffs when walking, sparkles when you harvest
+function heroScreen() { return inScene() ? [hero.x, oyS() + hero.y] : [islandX() + hero.x, islandY() + hero.y]; }
+function fxBurst(x, y, cols = TH.heart) {
+  FX.rings.push({ x, y, r: 1, life: .45 });
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.random() * .3, s = 30 + Math.random() * 30; FX.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 15, life: .5 + Math.random() * .35, c: i % 3 ? cols[i % cols.length] : '#ffffff' }); }
+}
+function drawParticles(dt) {
+  if (inside || (cut && cut.fx === 'moon')) { FX.dust.length = FX.notes.length = 0; return; }
+  const [hx, hy] = heroScreen();
+  if (hero.moving && !paused && Math.random() < dt * 14) FX.dust.push({ x: hx - hero.face * 3 + (Math.random() - .5) * 2, y: hy - 1, vx: -hero.face * (4 + Math.random() * 6), life: .45 });
+  FX.noteT -= dt;
+  if (!paused && FX.noteT <= 0 && musicOn()) { FX.noteT = .7 + Math.random() * .5; FX.notes.push({ x: hx + (Math.random() - .5) * 10, y: hy - 14, p: Math.random() * 6, life: 2.2, two: Math.random() < .4, c: TH.heart[Math.floor(Math.random() * TH.heart.length)] }); }
+  const dc = onSky() ? 'rgba(255,255,255,.7)' : 'rgba(235,225,200,.75)';
+  for (let i = FX.dust.length - 1; i >= 0; i--) { const d = FX.dust[i]; d.life -= dt; d.x += d.vx * dt; d.y -= 6 * dt; if (d.life <= 0) { FX.dust.splice(i, 1); continue; } ctx.globalAlpha = d.life * 1.6; ctx.fillStyle = dc; const s = d.life > .25 ? 1 : 2; ctx.fillRect(Math.round(d.x), Math.round(d.y), s, s); }
+  for (let i = FX.notes.length - 1; i >= 0; i--) {
+    const n = FX.notes[i]; n.life -= dt; n.y -= 12 * dt; if (n.life <= 0) { FX.notes.splice(i, 1); continue; }
+    const x = Math.round(n.x + Math.sin(rt * 3 + n.p) * 3), y = Math.round(n.y);
+    ctx.globalAlpha = Math.min(1, n.life, (2.2 - n.life) * 4);
+    px(x, y + 3, 2, 2, n.c); px(x + 1, y, 1, 4, n.c);
+    if (n.two) { px(x + 4, y + 3, 2, 2, n.c); px(x + 5, y, 1, 4, n.c); px(x + 1, y, 5, 1, n.c); } else px(x + 2, y + 1, 1, 1, n.c);
+  }
+  for (let i = FX.rings.length - 1; i >= 0; i--) {
+    const r = FX.rings[i]; r.life -= dt; r.r += 40 * dt; if (r.life <= 0) { FX.rings.splice(i, 1); continue; }
+    ctx.globalAlpha = r.life * 1.8; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * .6, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  for (let i = FX.sparks.length - 1; i >= 0; i--) {
+    const s = FX.sparks[i]; s.life -= dt; s.vy += 60 * dt; s.vx *= .94; s.x += s.vx * dt; s.y += s.vy * dt; if (s.life <= 0) { FX.sparks.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.min(1, s.life * 2.5); px(s.x, s.y, 1, 1, s.c); if (s.life > .4) { ctx.globalAlpha *= .4; px(s.x - 1, s.y, 3, 1, s.c); px(s.x, s.y - 1, 1, 3, s.c); }
+  }
+  ctx.globalAlpha = 1;
+}
+// the final touch: warm sunset colour and a soft dark edge around the picture
+function postFx(ss, dk) {
+  if (ss > .02 && themeId !== 'glow') { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = ss * (1 - dk * .5) * .55; ctx.fillStyle = '#ff9a4a'; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
+  const key = themeId;
+  if (FX.vigFor !== key) {
+    FX.vigFor = key; FX.vig = document.createElement('canvas'); FX.vig.width = VW; FX.vig.height = VH;
+    const v = FX.vig.getContext('2d'), g = v.createRadialGradient(VW / 2, VH / 2, VH * .45, VW / 2, VH / 2, VW * .62);
+    const vc = { cute: '120,60,120', glow: '10,0,40', tuff: '0,0,0', classic: '10,20,50' }[key] || '0,0,0';
+    g.addColorStop(0, `rgba(${vc},0)`); g.addColorStop(1, `rgba(${vc},${key === 'cute' ? .22 : .38})`); v.fillStyle = g; v.fillRect(0, 0, VW, VH);
+  }
+  ctx.drawImage(FX.vig, 0, 0);
+}
+// keep things smooth: if frames get slow for a few seconds, switch the heaviest effects off
+function fxPerf(dt) { FX.slow = FX.slow * .97 + (dt > .028 ? 1 : 0) * .03; if (!FX.lite && FX.slow > .6) FX.lite = true; }
 function draw() {
   if (cut && cut.fx === 'moon') return drawDream(rt - cut.t0);
   if (inside) return drawInside();
   const band = VH / SKY.length;
   lights = [];
   const dk = darkness(), ss = sunset(), hr = hourNow();
-  SKY.forEach((c, i) => px(0, i * band, VW, band + 1, mix(mix(c, DUSK_SKY[i], ss * (1 - dk * .6)), NIGHT_SKY[i], dk)));
-  if (dk > .2) { ctx.globalAlpha = (dk - .2) / .8; STARS.forEach((st, i) => { if (Math.sin(t * 2 + i) > -.6) px(st.x, st.y, st.s, st.s, '#ffffff'); }); ctx.globalAlpha = 1; }
-  if (hr >= 6 && hr < 19.5) {   // sun crosses the sky
-    const k = (hr - 6) / 13.5, sx = 10 + k * 300, sy = 70 - Math.sin(k * Math.PI) * 60;
-    px(sx - 5, sy - 5, 10, 10, ss > .3 ? '#ffb74d' : '#fff176'); px(sx - 3, sy - 7, 6, 14, ss > .3 ? '#ffb74d' : '#fff176'); px(sx - 7, sy - 3, 14, 6, ss > .3 ? '#ffb74d' : '#fff176');
-  } else {                      // moon
-    const k = ((hr - 19.5 + 24) % 24) / 10.5, mx = 10 + k * 300, my = 70 - Math.sin(k * Math.PI) * 58;
-    px(mx - 5, my - 5, 10, 10, '#eceff1'); px(mx - 3, my - 7, 6, 14, '#eceff1'); px(mx - 7, my - 3, 14, 6, '#eceff1'); px(mx - 1, my - 3, 3, 3, '#cfd8dc');
-  }
-  ctx.globalAlpha = .85;
-  const cc = mix(TH.cloud, '#3f4a7a', dk * .85);
-  clouds.forEach(c => {   // round puffy clouds
-    px(c.x + 2, c.y + 4, c.w - 4, 4, cc); px(c.x, c.y + 5, c.w, 2, cc);
-    px(c.x + 4, c.y + 1, 8, 3, cc); px(c.x + 5, c.y, 6, 1, cc);
-    if (c.w > 22) { px(c.x + 12, c.y + 2, c.w - 18, 2, cc); px(c.x + 13, c.y + 1, c.w - 20, 1, cc); }
-  });
-  ctx.globalAlpha = 1;
+  drawSkyGrad(dk, ss);
+  drawStarsFx(dk, FX.dt || 0);
+  drawAurora(dk);
+  drawSunMoon(hr, ss, dk);
+  drawGodRays(dk);
+  if (!inScene()) { drawFarIsles(dk); cloudSea(166, 6, .55, .55, dk, 7); }
+  drawCloudsFx(dk);
   if (inScene()) return drawScene(dk);
 
   const cols = fcols(), plots = field(), sky = onSky(), G = sky ? (TH.skyGrass || ['#c5b3f0', '#e6dcff']) : TH.grass;
@@ -2047,9 +2303,12 @@ function draw() {
     px(ox + c * T + 5, oy + h + depth + 6, T - 10, 4, TH.cliff[2]);
     if (TH.dot && (c * 7 + 3) % 4 === 0) px(ox + c * T + 6, oy + h + 3 + c % 3, 2, 2, TH.dot);
   }
+  if (!sky) drawIslandUnder(ox, oy, w, h, cols, dk);
   px(ox - T + 1, oy - 3, w + 2 * T - 2, h + 6, G[0]); px(ox - T, oy - 2, w + 2 * T, h + 4, G[0]);
   px(ox - T + 2, oy - 1, w + 2 * T - 4, h + 2, G[1]);
   px(ox - T, oy + h + 3, w + 2 * T, 3, sky ? mix(TH.cloud, '#3f4a7a', dk * .7) : TH.rim);
+  drawGrassEdge(ox, oy, w, sky);
+  { const g = ctx.createLinearGradient(0, oy - 2, 0, oy + h + 2); g.addColorStop(0, 'rgba(255,255,230,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(20,10,40,.12)'); ctx.fillStyle = g; ctx.fillRect(ox - T + 2, oy - 2, w + 2 * T - 4, h + 4); }
   if (sky) { for (let i = 0; i < 5; i++) { const sx = ox - 8 + ((i * 67) % (w + 10)), sy = oy - 8 - (i % 3) * 4 + Math.round(Math.sin(t * 2 + i) * 2); px(sx, sy, 1, 3, '#fff59d'); px(sx - 1, sy + 1, 3, 1, '#fff59d'); } }
   else drawHouse(ox + w / 2, oy);
 
@@ -2059,6 +2318,7 @@ function draw() {
       const sc = p.watered || p.stage === 2 ? TH.soil[0] : TH.soil[1];
       if (TH.round) { px(x + 2, y + 1, T - 4, T - 2, sc); px(x + 1, y + 2, T - 2, T - 4, sc); } else px(x + 1, y + 1, T - 2, T - 2, sc);
       px(x + 3, y + 5, T - 6, 1, TH.soil[2]); px(x + 3, y + 10, T - 6, 1, TH.soil[2]);
+      ctx.globalAlpha = .35; px(x + 2, y + 1, T - 4, 1, '#000000'); ctx.globalAlpha = .2; px(x + 2, y + T - 2, T - 4, 1, '#ffffff'); ctx.globalAlpha = 1;
     } else {
       const k = (c * 31 + r * 17) % 5;
       const tf = sky ? G[0] : TH.tuft; px(x + 3 + k, y + 6 + k % 3, 1, 2, tf); px(x + 10 - k, y + 11 - k % 2, 1, 2, tf);
@@ -2106,12 +2366,14 @@ function draw() {
   });
   ctx.fillStyle = 'rgba(160,205,255,.8)';
   drops.forEach(d => ctx.fillRect(Math.round(d.x), Math.round(d.y), 1, 3));
+  if (!FX.lite) cloudSea(184, 14, .5, .25, dk, 9);
   // night: darken the island, then light up windows and lamps
   if (dk > 0) {
     // soft round light from windows, lamps and glowing flowers
-    nightLight(dk * TH.tint[3] * 1.25, TH.tint, lights.map(([kind, x, y]) => kind === 'win' ? [x + 2, y + 2, 14, [255, 220, 130]] : [x + 4, y - 7, 26, [255, 240, 160]]), oy - 70);
-    lights.forEach(([kind, x, y]) => { ctx.globalAlpha = dk; if (kind === 'win') px(x, y, 4, 4, '#ffe082'); else px(x + 2, y - 8, 4, 2, '#fff176'); ctx.globalAlpha = 1; });
+    nightLight(dk * TH.tint[3] * 1.25, TH.tint, lights.map(([kind, x, y]) => kind === 'win' ? [x + 2, y + 2, 14, [255, 220, 130]] : kind === 'gem' ? [x, y, 9, [150, 220, 255]] : [x + 4, y - 7, 26, [255, 240, 160]]), oy - 70);
+    lights.forEach(([kind, x, y]) => { ctx.globalAlpha = dk; if (kind === 'win') px(x, y, 4, 4, '#ffe082'); else if (kind !== 'gem') px(x + 2, y - 8, 4, 2, '#fff176'); ctx.globalAlpha = 1; });
   }
+  drawMotes(dk);
   drawOverlays();
 }
 // ================= New places: the Village, the Pond and the Sky island =================
@@ -2573,8 +2835,10 @@ function drawEndFx(fx, ox, oy, e) {
   }
 }
 function drawOverlays() {
-  ctx.font = '16px VT323, monospace'; ctx.fillStyle = TH.pop;
-  pops.forEach(p => ctx.fillText(p.text, Math.round(p.x), Math.round(p.y)));
+  if (!inside) postFx(sunset(), darkness());
+  ctx.font = '16px VT323, monospace';
+  pops.forEach(p => { const x = Math.round(p.x), y = Math.round(p.y); ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = 'rgba(30,20,50,.7)'; ctx.fillText(p.text, x + 1, y + 1); ctx.fillStyle = TH.pop; ctx.fillText(p.text, x, y); });
+  ctx.globalAlpha = 1;
   // clock
   ctx.font = '12px VT323, monospace';
   const ct = clockText(), w = Math.ceil(ctx.measureText(ct).width) + 8;
@@ -2646,7 +2910,7 @@ function heartPx(x, y, c) { x = Math.round(x); y = Math.round(y);
   if (!TH.hearts) {   // Night glow and Classic use twinkly stars instead of hearts
     px(x + 2, y, 1, 5, c); px(x, y + 2, 5, 1, c); px(x + 1, y + 1, 3, 3, c); px(x + 2, y + 2, 1, 1, '#ffffff'); return; }
   px(x, y, 2, 1, c); px(x + 3, y, 2, 1, c); px(x, y + 1, 5, 1, c); px(x + 1, y + 2, 3, 1, c); px(x + 2, y + 3, 1, 1, c); }
-function burst(x, y, n = 4, cols = TH.heart) { for (let i = 0; i < n; i++) hearts.push({ x: x + (Math.random() - .5) * 10, y, vx: (Math.random() - .5) * 14, vy: -18 - Math.random() * 14, life: 1.2 + Math.random() * .5, c: cols[i % cols.length] }); }
+function burst(x, y, n = 4, cols = TH.heart) { if (n >= 3) fxBurst(x, y, cols); for (let i = 0; i < n; i++) hearts.push({ x: x + (Math.random() - .5) * 10, y, vx: (Math.random() - .5) * 14, vy: -18 - Math.random() * 14, life: 1.2 + Math.random() * .5, c: cols[i % cols.length] }); }
 function drawHearts(dt) {
   for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i]; h.x += h.vx * dt; h.y += h.vy * dt; h.life -= dt; if (h.life <= 0) { hearts.splice(i, 1); continue; }
     ctx.globalAlpha = Math.min(1, h.life * 1.5); heartPx(h.x, h.y, h.c); ctx.globalAlpha = 1; }
@@ -2655,7 +2919,9 @@ function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   rt += dt;
   if (!paused) update(dt);
+  FX.dt = dt; fxPerf(dt);
   draw();
+  drawParticles(dt);
   drawHearts(dt);
   if (TH.glow) glowPass();
   if (TH.embers && !(cut && cut.fx === 'moon')) EMBERS.forEach(g => { const k = (rt * g.v + g.p) % 1, x = g.x + Math.sin(rt * 2 + g.p * 9) * 6, y = VH - k * VH * 1.1;
@@ -2665,8 +2931,9 @@ function loop(now) {
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
 // ---- "New update!" popup: shows once for players who had an older version ----
 // To announce an update: change GAME_VERSION and write what's new in NEWS.
-const GAME_VERSION = '2026-12-13d';
+const GAME_VERSION = '2026-12-21a';
 const NEWS = [
+  'The game has a new name: Melody Meadow! Look for it on the start screen.',
   'New games now start with a step-by-step guide: plant, water, pick, sell!',
   'Fixed: coins could break and show NaN. You can no longer buy things you can\'t afford.',
   'NEW THEME: Tuff! Fire, lightning and a tough farmer with a cap and shades. Tap "Theme" to try it.',
