@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Floating Garden (Spotify)</title>
+<title>Floating Garden</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
 <meta name="claude:search" content="A pixel-art gardening game on a small island floating in the sky. Plant seeds, water them, sell grown flowers and vegetables for coins, and grow the island bigger. It has a built-in music player for loading your own songs to listen to while you play. Similar to cozy farming games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,6 +75,13 @@ canvas{width:100%;aspect-ratio:16/9;image-rendering:pixelated;display:block;bord
 .card h2{font:400 20px/1.1 Silkscreen,monospace;color:var(--edge);margin:0}
 .card p{margin:0;font-size:22px}
 .card .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.logo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:2px 0 8px;border-bottom:2px solid #463c80;animation:float 3s ease-in-out infinite}
+.logo span{font:400 38px/1 Silkscreen,monospace;letter-spacing:2px;color:var(--edge);text-shadow:3px 3px 0 #120f24}
+.logo .l2{color:#9ccc65}
+.logo small{font-size:18px;color:var(--dim);margin-top:4px}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#slots{align-items:flex-start}#slots .card{margin:auto}
+@media (max-height:540px),(max-width:500px){.logo{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:12px}.logo span{font-size:26px}.logo small{display:none}}
 #tstep{color:var(--dim);margin-right:auto}
 #msg{min-height:24px;text-align:center;color:#fff}
 #now{flex:1 1 200px;color:var(--edge);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
@@ -148,6 +155,9 @@ body.nomusic .music,body.nomusic #spbar,body.nomusic #mtabs{display:none!importa
 body{background:#fde7f1 radial-gradient(#f8c8dc 1.5px,transparent 1.6px) 0 0/22px 22px;font-family:'Jersey 15',VT323,monospace;font-size:20px}
 h1{font:600 30px/1.05 'Pixelify Sans',monospace;color:#f06292;text-shadow:2px 2px 0 #fff,4px 4px 0 #f8bbd0;text-align:center}
 h1::before,h1::after{content:'♥';color:#ff8fb3;font-size:20px;margin:0 10px;vertical-align:middle}
+.logo{border-bottom-color:#f8bbd0}.logo span{font:600 42px/1 'Pixelify Sans',monospace;letter-spacing:1px;color:#f06292;text-shadow:2px 2px 0 #fff,4px 4px 0 #f8bbd0}
+.logo .l2{color:#81c784;text-shadow:2px 2px 0 #fff,4px 4px 0 #c8e6c9}.logo .l2::before,.logo .l2::after{content:'♥';color:#ff8fb3;font-size:22px;margin:0 8px;vertical-align:middle;text-shadow:none}
+@media (max-height:540px),(max-width:500px){.logo span{font-size:28px}}
 .bar{background:var(--panel);border:3px solid #f8bbd0;border-radius:14px;box-shadow:0 3px 0 #f3c6d9}
 .bar.music{border-color:#d1c4e9}
 button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#4a2f55;background:#d9ccff;border-bottom:3px solid #a993e6;border-radius:10px;transition:transform .08s}
@@ -194,6 +204,8 @@ canvas{border:4px solid #fff;border-radius:14px;box-shadow:0 0 0 3px #f8bbd0,0 6
 body{background:#121214 repeating-linear-gradient(45deg,#17171a 0 10px,#121214 10px 20px);font-family:'Jersey 15',VT323,monospace;font-size:20px}
 h1{font:400 32px/1.05 Silkscreen,monospace;color:#ff5722;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,87,34,.6);text-align:center;letter-spacing:1px;text-transform:uppercase}
 h1::before,h1::after{content:'⚡';color:#ffc107;font-size:22px;margin:0 10px;vertical-align:middle;text-shadow:none}
+.logo{border-bottom-color:#333}.logo span{color:#ff5722;text-transform:uppercase;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,87,34,.6)}
+.logo .l2{color:#ffc107;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,193,7,.5)}.logo .l2::before,.logo .l2::after{content:'⚡';font-size:24px;margin:0 8px;vertical-align:middle;text-shadow:none}
 .bar{background:#1e1e22;border:3px solid #3a3a42;border-left:6px solid #ff5722;border-radius:4px;box-shadow:4px 4px 0 #000}
 .bar.music{border-left-color:#ffc107}
 button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#f2f2f2;background:#2e2e34;border:2px solid #000;border-bottom:4px solid #000;border-radius:3px;text-transform:uppercase;letter-spacing:.5px}
@@ -242,6 +254,9 @@ input[type=range]{accent-color:#ff5722}
 body{background:#070718 radial-gradient(rgba(94,247,255,.18) 1px,transparent 1.4px) 0 0/26px 26px;font-family:'Jersey 15',VT323,monospace;font-size:20px}
 h1{font:600 30px/1.05 'Pixelify Sans',monospace;color:#ff6bf3;text-shadow:0 0 6px #ff2fd6,0 0 16px #ff2fd6;text-align:center}
 h1::before,h1::after{content:'✦';color:#5ef7ff;text-shadow:0 0 8px #5ef7ff;font-size:20px;margin:0 10px;vertical-align:middle}
+.logo{border-bottom-color:#2a2a5a}.logo span{font:600 42px/1 'Pixelify Sans',monospace;letter-spacing:1px;color:#ff6bf3;text-shadow:0 0 6px #ff2fd6,0 0 16px #ff2fd6}
+.logo .l2{color:#5ef7ff;text-shadow:0 0 6px #00bcd4,0 0 16px #00bcd4}.logo .l2::before,.logo .l2::after{content:'✦';font-size:22px;margin:0 8px;vertical-align:middle}
+@media (max-height:540px),(max-width:500px){.logo span{font-size:28px}}
 .bar{background:#0d0d2b;border:2px solid #5ef7ff;border-radius:12px;box-shadow:0 0 10px rgba(94,247,255,.45),inset 0 0 8px rgba(94,247,255,.15)}
 .bar.music{border-color:#ff6bf3;box-shadow:0 0 10px rgba(255,107,243,.4)}
 button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#e6f6ff;background:#16163a;border:1px solid #7c6bff;border-bottom:3px solid #7c6bff;border-radius:9px;text-shadow:0 0 6px rgba(124,107,255,.9)}
@@ -339,6 +354,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
       <div id="pnote"></div><div id="ptimer"></div><div id="pgrid"></div>
     </div></div>
     <div id="slots" hidden><div class="card">
+      <div class="logo" role="img" aria-label="Floating Garden"><span class="l1">Floating</span><span class="l2">Garden</span><small>A cosy island in the sky</small></div>
       <h2>Choose a save slot</h2>
       <div id="slotlist"></div>
       <div id="found"></div>
@@ -2665,8 +2681,9 @@ function loop(now) {
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
 // ---- "New update!" popup: shows once for players who had an older version ----
 // To announce an update: change GAME_VERSION and write what's new in NEWS.
-const GAME_VERSION = '2026-12-13d';
+const GAME_VERSION = '2026-12-21a';
 const NEWS = [
+  'The game now shows its name, Floating Garden, on the start screen!',
   'New games now start with a step-by-step guide: plant, water, pick, sell!',
   'Fixed: coins could break and show NaN. You can no longer buy things you can\'t afford.',
   'NEW THEME: Tuff! Fire, lightning and a tough farmer with a cap and shades. Tap "Theme" to try it.',
