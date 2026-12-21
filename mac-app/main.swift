@@ -1,0 +1,304 @@
+// Melody Meadow for Mac: a real app window for the game, with no browser.
+//
+// The game runs inside a WebKit view (the same engine as Safari). Behind it, the
+// game's tiny private server (server.pl) runs on http://127.0.0.1:5173 only, so
+// Spotify login, save backups and Spotify app control all work as before.
+// Build with build.sh (needs a Mac with Xcode or the Command Line Tools).
+
+import Cocoa
+import WebKit
+
+let appName = "Melody Meadow"
+let gameURL = URL(string: "http://127.0.0.1:5173/")!
+let serverVersionPath = "fgv6"   // the server in this app answers this; older ones get replaced
+let selfTestOut = ProcessInfo.processInfo.environment["MM_SELFTEST"]   // used by the build checks only
+
+// ---------------- The game's private server ----------------
+final class GameServer {
+    private var process: Process?
+    private let res = Bundle.main.resourceURL!
+    private let lock = NSLock()   // one start-up at a time
+
+    private func ping(_ path: String) -> Bool {
+        var req = URLRequest(url: gameURL.appendingPathComponent(path))
+        req.timeoutInterval = 1
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        let done = DispatchSemaphore(value: 0)
+        var ok = false
+        URLSession.shared.dataTask(with: req) { _, resp, _ in
+            ok = (resp as? HTTPURLResponse)?.statusCode == 204
+            done.signal()
+        }.resume()
+        _ = done.wait(timeout: .now() + 1.5)
+        return ok
+    }
+
+    /// Makes sure this app's server is running. Returns false if it could not start.
+    @discardableResult
+    func ensureRunning() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        if ping(serverVersionPath) { return true }
+        // An older copy (from the old Floating Garden app) may hold the port: stop it.
+        let kill = Process()
+        kill.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+        kill.arguments = ["-f", "Contents/Resources/server.pl"]
+        try? kill.run(); kill.waitUntilExit()
+        Thread.sleep(forTimeInterval: 0.3)
+
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
+        p.arguments = [res.appendingPathComponent("server.pl").path,
+                       res.appendingPathComponent("game.html").path, "noopen"]
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return false }
+        process = p
+        for _ in 0..<20 { if ping(serverVersionPath) { return true }; Thread.sleep(forTimeInterval: 0.25) }
+        return false
+    }
+
+    func stop() {
+        if let p = process, p.isRunning { p.terminate() }
+        process = nil
+    }
+}
+
+// ---------------- The window ----------------
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+    let server = GameServer()
+    var window: NSWindow!
+    var web: WKWebView!
+    var keepAlive: Timer?
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        buildMenu()
+
+        let cfg = WKWebViewConfiguration()
+        cfg.mediaTypesRequiringUserActionForPlayback = []   // music can start on its own
+        cfg.websiteDataStore = .default()                   // saves are kept between launches
+        cfg.preferences.javaScriptCanOpenWindowsAutomatically = true
+        if #available(macOS 12.3, *) { cfg.preferences.isElementFullscreenEnabled = true }
+
+        web = WKWebView(frame: .zero, configuration: cfg)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.allowsBackForwardNavigationGestures = false
+        web.allowsMagnification = true
+        web.setValue(false, forKey: "drawsBackground")       // no white flash while loading
+        if #available(macOS 13.3, *) { web.isInspectable = true }
+
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1120, height: 860),
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          backing: .buffered, defer: false)
+        window.title = appName
+        window.minSize = NSSize(width: 480, height: 400)
+        window.backgroundColor = NSColor(calibratedRed: 0.07, green: 0.06, blue: 0.14, alpha: 1)
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.contentView = web
+        window.center()
+        window.setFrameAutosaveName("MelodyMeadowWindow")   // remembers size and place
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let ok = self.server.ensureRunning()
+            DispatchQueue.main.async {
+                if ok {
+                    self.web.load(URLRequest(url: gameURL))
+                } else {
+                    // No server (very unusual): play from the file. Spotify login needs the server.
+                    let f = Bundle.main.resourceURL!.appendingPathComponent("game.html")
+                    self.web.loadFileURL(f, allowingReadAccessTo: f.deletingLastPathComponent())
+                }
+                if selfTestOut != nil { self.runSelfTest(serverOK: ok) }
+            }
+        }
+
+        // Keep the server awake while the app is open (the game pings it too, but a
+        // hidden window's timers can be slowed down), and restart it if it stopped.
+        keepAlive = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            DispatchQueue.global(qos: .utility).async { self?.server.ensureRunning() }
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationWillTerminate(_ note: Notification) {
+        // Give the game a moment to save, then stop the server.
+        let done = DispatchSemaphore(value: 0)
+        web?.evaluateJavaScript("try{save();backup(true)}catch(e){}") { _, _ in done.signal() }
+        let deadline = Date().addingTimeInterval(1.0)
+        while done.wait(timeout: .now()) == .timedOut && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        Thread.sleep(forTimeInterval: 0.3)
+        server.stop()
+    }
+
+    // ---------- Links and Spotify login ----------
+    private func isGame(_ url: URL) -> Bool {
+        ((url.host == "127.0.0.1" || url.host == "localhost") && url.port == 5173) || url.isFileURL
+    }
+    private func isSpotifyLogin(_ url: URL) -> Bool {
+        guard let h = url.host else { return false }
+        // Spotify's login pages, and the Google/Facebook/Apple sign-in buttons on them
+        let hosts = ["accounts.spotify.com", "challenge.spotify.com", "www.spotify.com", "spotify.com",
+                     "accounts.google.com", "www.facebook.com", "m.facebook.com", "appleid.apple.com"]
+        return hosts.contains(h)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = action.request.url else { return decisionHandler(.cancel) }
+        let scheme = url.scheme?.lowercased() ?? ""
+        if scheme == "about" || scheme == "data" || scheme == "blob" { return decisionHandler(.allow) }
+        // Frames inside the game (YouTube, SoundCloud and Spotify players) load as normal.
+        if action.targetFrame != nil && action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
+        if isGame(url) || isSpotifyLogin(url) { return decisionHandler(.allow) }
+        // Everything else (spotify: links, web pages) opens in its own app or the browser.
+        NSWorkspace.shared.open(url)
+        decisionHandler(.cancel)
+    }
+
+    // window.open / links that open a new tab: show them in the browser instead.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url, url.scheme != "about" { NSWorkspace.shared.open(url) }
+        return nil
+    }
+
+    // If the page ever fails to load (for example the server was stopped), try again.
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation nav: WKNavigation!, withError error: Error) {
+        DispatchQueue.global().async {
+            if self.server.ensureRunning() {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { webView.load(URLRequest(url: gameURL)) }
+            }
+        }
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+
+    // ---------- Pop-ups and file pickers the game uses ----------
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let a = NSAlert(); a.messageText = appName; a.informativeText = message
+        a.addButton(withTitle: "OK")
+        a.beginSheetModal(for: window) { _ in completionHandler() }
+    }
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let a = NSAlert(); a.messageText = appName; a.informativeText = message
+        a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+        a.beginSheetModal(for: window) { r in completionHandler(r == .alertFirstButtonReturn) }
+    }
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
+                 defaultText: String?, initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (String?) -> Void) {
+        let a = NSAlert(); a.messageText = appName; a.informativeText = prompt
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        field.stringValue = defaultText ?? ""
+        a.accessoryView = field
+        a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+        a.beginSheetModal(for: window) { r in completionHandler(r == .alertFirstButtonReturn ? field.stringValue : nil) }
+    }
+    // "Add songs" and "Add a folder" buttons
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let p = NSOpenPanel()
+        p.allowsMultipleSelection = parameters.allowsMultipleSelection
+        p.canChooseDirectories = parameters.allowsDirectories
+        p.canChooseFiles = !parameters.allowsDirectories
+        p.beginSheetModal(for: window) { r in completionHandler(r == .OK ? p.urls : nil) }
+    }
+
+    // ---------- Menus (Copy/Paste need these, for pasting links) ----------
+    private func buildMenu() {
+        let main = NSMenu()
+        func sub(_ title: String, _ items: [NSMenuItem]) {
+            let top = NSMenuItem(); let m = NSMenu(title: title)
+            items.forEach { m.addItem($0) }; top.submenu = m; main.addItem(top)
+            if title == "Window" { NSApp.windowsMenu = m }
+        }
+        func item(_ t: String, _ a: Selector?, _ k: String, _ mods: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+            let i = NSMenuItem(title: t, action: a, keyEquivalent: k); i.keyEquivalentModifierMask = mods; return i
+        }
+        sub(appName, [
+            item("About \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
+            .separator(),
+            item("Hide \(appName)", #selector(NSApplication.hide(_:)), "h"),
+            item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
+            item("Show All", #selector(NSApplication.unhideAllApplications(_:)), ""),
+            .separator(),
+            item("Quit \(appName)", #selector(NSApplication.terminate(_:)), "q"),
+        ])
+        sub("Edit", [
+            item("Undo", Selector(("undo:")), "z"),
+            item("Redo", Selector(("redo:")), "z", [.command, .shift]),
+            .separator(),
+            item("Cut", #selector(NSText.cut(_:)), "x"),
+            item("Copy", #selector(NSText.copy(_:)), "c"),
+            item("Paste", #selector(NSText.paste(_:)), "v"),
+            item("Select All", #selector(NSText.selectAll(_:)), "a"),
+        ])
+        sub("View", [
+            item("Reload Game", #selector(reloadGame), "r"),
+            item("Actual Size", #selector(zoomReset), "0"),
+            item("Zoom In", #selector(zoomIn), "="),
+            item("Zoom Out", #selector(zoomOut), "-"),
+            .separator(),
+            item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
+        ])
+        sub("Window", [
+            item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
+            item("Zoom", #selector(NSWindow.performZoom(_:)), ""),
+            item("Close", #selector(NSWindow.performClose(_:)), "w"),
+        ])
+        NSApp.mainMenu = main
+    }
+    @objc func reloadGame() { web.load(URLRequest(url: gameURL)) }
+    @objc func zoomReset() { web.pageZoom = 1 }
+    @objc func zoomIn() { web.pageZoom = min(web.pageZoom + 0.1, 2) }
+    @objc func zoomOut() { web.pageZoom = max(web.pageZoom - 0.1, 0.5) }
+
+    // ---------- Build check (only when MM_SELFTEST is set) ----------
+    // Waits for the game to load, checks it from the inside, saves a picture of
+    // the window next to the report, then quits.
+    private func runSelfTest(serverOK: Bool) {
+        let out = URL(fileURLWithPath: selfTestOut!)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+            let js = """
+            (async () => {
+              const r = { title: document.title, url: location.href, app: typeof FG_APP !== 'undefined' && FG_APP,
+                          canvas: !!document.querySelector('canvas'), slots: !!document.getElementById('slots') };
+              try { r.ping = (await fetch('/ping', {cache:'no-store'})).status; } catch (e) { r.ping = String(e); }
+              try { r.sp = (await fetch('/sp/state', {headers:{'X-FG':'1'}, cache:'no-store'})).status; } catch (e) { r.sp = String(e); }
+              try { r.saveGet = (await fetch('/fgsave', {headers:{'X-FG':'1'}, cache:'no-store'})).status; } catch (e) { r.saveGet = String(e); }
+              try { localStorage.setItem('mm-test', '1'); r.storage = localStorage.getItem('mm-test') === '1'; localStorage.removeItem('mm-test'); } catch (e) { r.storage = String(e); }
+              try { await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{videoCapabilities:[{contentType:'video/mp4; codecs="avc1.42E01E"'}]}]); r.widevine = true; } catch (e) { r.widevine = false; }
+              r.audio = new Audio().canPlayType('audio/mpeg');
+              return JSON.stringify(r);
+            })()
+            """
+            self.web.callAsyncJavaScript("return await \(js)", arguments: [:], in: nil, in: .page) { result in
+                var report = "serverOK=\(serverOK)\n"
+                switch result {
+                case .success(let v): report += "js=\(v)\n"
+                case .failure(let e): report += "jsError=\(e)\n"
+                }
+                try? report.write(to: out, atomically: true, encoding: .utf8)
+                self.web.takeSnapshot(with: nil) { img, _ in
+                    if let img = img, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+                       let png = rep.representation(using: .png, properties: [:]) {
+                        try? png.write(to: out.deletingPathExtension().appendingPathExtension("png"))
+                    }
+                    NSApp.terminate(nil)
+                }
+            }
+        }
+    }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.regular)   // its own Dock icon and menu bar
+let delegate = AppDelegate()
+app.delegate = delegate
+app.run()
