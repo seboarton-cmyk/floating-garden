@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel   # Intel Mac; it still builds for Apple silicon too
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
