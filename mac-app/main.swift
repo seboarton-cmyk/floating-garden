@@ -12,6 +12,7 @@ let appName = "Melody Meadow"
 let gameURL = URL(string: "http://127.0.0.1:5173/")!
 let serverVersionPath = "fgv6"   // the server in this app answers this; older ones get replaced
 let selfTestOut = ProcessInfo.processInfo.environment["MM_SELFTEST"]   // used by the build checks only
+let diagOut = ProcessInfo.processInfo.environment["MM_DIAG"]   // problem report: opens the game as normal, notes any errors, quits
 
 // ---------------- The game's private server ----------------
 final class GameServer {
@@ -64,7 +65,7 @@ final class GameServer {
 }
 
 // ---------------- The window ----------------
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     let server = GameServer()
     var window: NSWindow!
     var web: WKWebView!
@@ -79,6 +80,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = true
         if #available(macOS 12.3, *) { cfg.preferences.isElementFullscreenEnabled = true }
 
+        // Notes any error in the game (kept in errors.log, and used by the blank-screen check below).
+        let catcher = "window.__errs=[];const __note=m=>{__errs.push(m);try{webkit.messageHandlers.mmerr.postMessage(m)}catch(e){}};addEventListener('error',e=>__note(String(e.message)+' @'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>__note('promise: '+String(e.reason)));"
+        cfg.userContentController.addUserScript(WKUserScript(source: catcher, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        cfg.userContentController.add(self, name: "mmerr")
         web = WKWebView(frame: .zero, configuration: cfg)
         web.navigationDelegate = self
         web.uiDelegate = self
@@ -111,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                     self.web.loadFileURL(f, allowingReadAccessTo: f.deletingLastPathComponent())
                 }
                 if selfTestOut != nil { self.runSelfTest(serverOK: ok) }
+                if diagOut != nil { self.runDiag(serverOK: ok) }
             }
         }
 
@@ -126,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func applicationWillTerminate(_ note: Notification) {
         // Give the game a moment to save, then stop the server.
         let done = DispatchSemaphore(value: 0)
-        web?.evaluateJavaScript("try{save();backup(true)}catch(e){}") { _, _ in done.signal() }
+        web?.evaluateJavaScript("try{dispatchEvent(new Event('pagehide'))}catch(e){}") { _, _ in done.signal() }
         let deadline = Date().addingTimeInterval(1.0)
         while done.wait(timeout: .now()) == .timedOut && Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.05))
@@ -156,14 +162,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if action.targetFrame != nil && action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
         if isGame(url) || isSpotifyLogin(url) { return decisionHandler(.allow) }
         // Everything else (spotify: links, web pages) opens in its own app or the browser.
-        NSWorkspace.shared.open(url)
+        openOutside(url)
         decisionHandler(.cancel)
+    }
+
+    /// Opens a link outside the game. Spotify web links go straight to the Spotify
+    /// app when it is installed, so the game never sends you to a website for it.
+    func openOutside(_ url: URL) {
+        if url.host == "open.spotify.com",
+           NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.spotify.client") != nil {
+            let parts = url.path.split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
+                .filter { !$0.hasPrefix("intl-") }
+            var uri = "spotify:" + parts.map { $0.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? $0 }.joined(separator: ":")
+            if parts.isEmpty { uri = "spotify:" }
+            if let s = URL(string: uri) { NSWorkspace.shared.open(s); return }
+        }
+        NSWorkspace.shared.open(url)
     }
 
     // window.open / links that open a new tab: show them in the browser instead.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = action.request.url, url.scheme != "about" { NSWorkspace.shared.open(url) }
+        if let url = action.request.url, url.scheme != "about" { openOutside(url) }
         return nil
     }
 
@@ -179,6 +199,65 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+
+    // ---------- Never a blank garden ----------
+    let dataDir = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/Floating Garden")
+    var triedBundled = false
+
+    func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "mmerr", let text = message.body as? String else { return }
+        let line = "\(Date()) \(text)\n"
+        let log = dataDir.appendingPathComponent("errors.log")
+        try? FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
+        if let h = try? FileHandle(forWritingTo: log) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile() }
+        else { try? line.write(to: log, atomically: true, encoding: .utf8) }
+    }
+
+    func webView(_ webView: WKWebView, didFinish nav: WKNavigation!) {
+        guard selfTestOut == nil, diagOut == nil, webView.url.map(isGame) == true else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { self.checkGarden() }
+    }
+
+    /// If the garden is still blank a few seconds after loading, the game hit a problem.
+    /// A downloaded update is set aside and the copy built into the app is used instead;
+    /// if that is blank too, the error is shown so it can be fixed.
+    func checkGarden() {
+        let js = "(()=>{const c=document.querySelector('canvas');if(!c)return JSON.stringify({lit:-1,errs:window.__errs||[]});let lit=1;try{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>30)n++;lit=n/(d.length/16)}catch(e){}return JSON.stringify({lit,errs:window.__errs||[]})})()"
+        web.evaluateJavaScript(js) { v, _ in
+            guard let s = v as? String, let d = s.data(using: .utf8),
+                  let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
+            let lit = (o["lit"] as? Double) ?? 1
+            let errs = (o["errs"] as? [String]) ?? []
+            guard lit < 0.01 else { return }   // the garden is drawing: all good
+            let bundled = (try? String(contentsOf: Bundle.main.resourceURL!.appendingPathComponent("version.txt"), encoding: .utf8))?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            URLSession.shared.dataTask(with: gameURL.appendingPathComponent("fgver")) { data, _, _ in
+                let served = data.flatMap { String(data: $0, encoding: .utf8) }?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                DispatchQueue.main.async {
+                    if !self.triedBundled && !served.isEmpty && served != bundled {
+                        self.triedBundled = true
+                        let upd = self.dataDir.appendingPathComponent("update")
+                        try? FileManager.default.createDirectory(at: upd, withIntermediateDirectories: true)
+                        try? served.write(to: upd.appendingPathComponent("skip.txt"), atomically: true, encoding: .utf8)
+                        self.web.load(URLRequest(url: gameURL))
+                    } else {
+                        self.showProblem(errs)
+                    }
+                }
+            }.resume()
+        }
+    }
+
+    func showProblem(_ errs: [String]) {
+        let a = NSAlert()
+        a.messageText = "The garden didn't load"
+        a.informativeText = "Melody Meadow hit a problem drawing the garden. Please take a screenshot of this message and send it so it can be fixed.\n\n" +
+            (errs.isEmpty ? "No error message was given." : errs.prefix(4).joined(separator: "\n")) +
+            "\n\nmacOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        a.addButton(withTitle: "Reload"); a.addButton(withTitle: "Close")
+        a.beginSheetModal(for: window) { r in if r == .alertFirstButtonReturn { self.reloadGame() } }
+    }
 
     // ---------- Pop-ups and file pickers the game uses ----------
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
@@ -275,7 +354,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                           canvas: !!document.querySelector('canvas'), slots: !!document.getElementById('slots') };
               try { r.ping = (await fetch('/ping', {cache:'no-store'})).status; } catch (e) { r.ping = String(e); }
               try { r.sp = (await fetch('/sp/state', {headers:{'X-FG':'1'}, cache:'no-store'})).status; } catch (e) { r.sp = String(e); }
-              try { r.backup = await backup(); } catch (e) { r.backup = String(e); }
+              try { const rb = await fetch('/fgsave', {method:'GET', headers:{'X-FG':'1'}, cache:'no-store'}); const body = await rb.text(); r.backup = (await fetch('/fgsave', {method:'POST', headers:{'X-FG':'1','Content-Type':'application/json'}, body: body.startsWith('{') ? body : '{}'})).ok; } catch (e) { r.backup = String(e); }
               try { r.saveGet = (await fetch('/fgsave', {headers:{'X-FG':'1'}, cache:'no-store'})).status; } catch (e) { r.saveGet = String(e); }
               try { localStorage.setItem('mm-test', '1'); r.storage = localStorage.getItem('mm-test') === '1'; localStorage.removeItem('mm-test'); } catch (e) { r.storage = String(e); }
               try { await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{videoCapabilities:[{contentType:'video/mp4; codecs="avc1.42E01E"'}]}]); r.widevine = true; } catch (e) { r.widevine = false; }
@@ -291,11 +370,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 }
                 try? report.write(to: out, atomically: true, encoding: .utf8)
                 self.web.takeSnapshot(with: nil) { img, _ in
-                    if let img = img, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-                       let png = rep.representation(using: .png, properties: [:]) {
-                        try? png.write(to: out.deletingPathExtension().appendingPathExtension("png"))
-                    }
+                    self.savePNG(img, out.deletingPathExtension().appendingPathExtension("png"))
+                    self.themeTests(["glow", "cute", "classic", "tuff"], out: out)
+                }
+            }
+        }
+    }
+}
+
+extension AppDelegate {
+    /// Writes what the game looks like from the inside (errors, version, canvas) without changing anything.
+    func runDiag(serverOK: Bool) {
+        let out = URL(fileURLWithPath: diagOut!)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+            let js = "(()=>{const c=document.querySelector('canvas');let lit='?';try{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]>60)n++;lit=(n/(d.length/4)).toFixed(3)}catch(e){lit='err '+e}const ls={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);ls[k]=k==='fg-theme'||k==='fg-seen-ver'?localStorage.getItem(k):localStorage.getItem(k).length}}catch(e){}let gv='?';try{gv=GAME_VERSION}catch(e){gv='err '+e}return JSON.stringify({title:document.title,gv,ua:navigator.userAgent,dpr:devicePixelRatio,w:innerWidth,h:innerHeight,cw:c&&c.width,ch:c&&c.height,lit,errs:window.__errs||[],ls,buttons:[...document.querySelectorAll('#tools button')].map(b=>b.textContent).slice(0,12)})})()"
+            self.web.evaluateJavaScript(js) { v, e in
+                let txt = "serverOK=\(serverOK)\nmacOS=\(ProcessInfo.processInfo.operatingSystemVersionString)\ndiag=\(v ?? "nil")\nerr=\(e.map { "\($0)" } ?? "")\n"
+                try? txt.write(to: out, atomically: true, encoding: .utf8)
+                self.web.takeSnapshot(with: nil) { img, _ in
+                    self.savePNG(img, out.deletingPathExtension().appendingPathExtension("png"))
                     NSApp.terminate(nil)
+                }
+            }
+        }
+    }
+
+    func savePNG(_ img: NSImage?, _ url: URL) {
+        if let img = img, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+           let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: url) }
+    }
+    func appendReport(_ line: String, _ out: URL) {
+        let old = (try? String(contentsOf: out, encoding: .utf8)) ?? ""
+        try? (old + line + "\n").write(to: out, atomically: true, encoding: .utf8)
+    }
+    /// Plays a game in each theme and checks the garden really draws (not a black box).
+    func themeTests(_ themes: [String], out: URL) {
+        guard let th = themes.first else { NSApp.terminate(nil); return }
+        let setup = "localStorage.setItem('fg-theme','\(th)');localStorage.setItem('fg-tut-done','1');localStorage.setItem('fg-intro-seen','1');try{localStorage.setItem('fg-seen-ver',GAME_VERSION)}catch(e){};1"
+        web.evaluateJavaScript(setup) { _, _ in
+            self.web.reload()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                let start = "(()=>{const b=[...document.querySelectorAll('#slotlist button')][0];if(b)b.click();return 1})()"
+                self.web.evaluateJavaScript(start) { _, _ in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                        let check = "(()=>{const c=document.querySelector('canvas');let lit='?';try{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]>60)n++;lit=(n/(d.length/4)).toFixed(3)}catch(e){lit='err '+e}return JSON.stringify({theme:document.body.className,lit,errs:(window.__errs||[]).slice(0,8)})})()"
+                        self.web.evaluateJavaScript(check) { v, e in
+                            self.appendReport("theme-\(th)=\(v ?? "nil") \(e.map { "\($0)" } ?? "")", out)
+                            self.web.takeSnapshot(with: nil) { img, _ in
+                                self.savePNG(img, out.deletingLastPathComponent().appendingPathComponent("selftest-\(th).png"))
+                                self.themeTests(Array(themes.dropFirst()), out: out)
+                            }
+                        }
+                    }
                 }
             }
         }
