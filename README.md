@@ -1,6 +1,66 @@
-# 🌸 Floating Garden
+# 🌸 Melody Meadow
 
 A cosy pixel-art game. You grow plants on a little island floating in the sky, sell them for coins, build your house, go fishing and listen to your own music while you play.
+
+## 🍎 Install on a Mac (picture guide)
+
+Get Melody Meadow as a real Mac app, with its own window and Dock icon. It takes about two minutes.
+
+### Step 1: Throw away the old Floating Garden app
+
+The old app opens the game in a browser. Close any game windows, open **Finder → Applications** and drag **Floating Garden** to the **Bin**. Your saves are safe.
+
+![Step 1: Throw away the old Floating Garden app](docs/install/step-1.png)
+
+### Step 2: Download the zip
+
+Click **[Melody-Meadow-Mac.zip](https://github.com/seboarton-cmyk/floating-garden/releases/download/mac-app-latest/Melody-Meadow-Mac.zip)**. It goes into your **Downloads** folder.
+
+![Step 2: Download the zip](docs/install/step-2.png)
+
+### Step 3: Unzip it
+
+In Finder, click **Downloads** and double-click the zip. A **Melody-Meadow-Mac** folder appears. Open it. *(If the file is just called “melody meadow” with no .zip, click it, press Return, add **.zip** to the end of the name and click **Use .zip**.)*
+
+![Step 3: Unzip it](docs/install/step-3.png)
+
+### Step 4: Drag the app into Applications
+
+Drag **Melody Meadow** onto **Applications** in the Finder sidebar.
+
+![Step 4: Drag the app into Applications](docs/install/step-4.png)
+
+### Step 5: Open it, then click Done
+
+Double-click **Melody Meadow** in Applications. The first time, your Mac blocks it. Click **Done** (not Move to Bin).
+
+![Step 5: Open it, then click Done](docs/install/step-5.png)
+
+### Step 6: Go to Privacy & Security
+
+Apple menu → **System Settings** → **Privacy & Security**.
+
+![Step 6: Go to Privacy & Security](docs/install/step-6.png)
+
+### Step 7: Scroll down and click Open Anyway
+
+Scroll to **Security**. Next to *“Melody Meadow” was blocked*, click **Open Anyway**.
+
+![Step 7: Scroll down and click Open Anyway](docs/install/step-7.png)
+
+### Step 8: Confirm with your password
+
+Click **Open Anyway** again and type your Mac password or use Touch ID. You only do steps 5 to 8 once.
+
+![Step 8: Confirm with your password](docs/install/step-8.png)
+
+### Step 9: Play! (and keep it in the Dock)
+
+It opens in its own window, with no tabs or address bar. Right-click its Dock icon → **Options → Keep in Dock**.
+
+![Step 9: Play! (and keep it in the Dock)](docs/install/step-9.png)
+
+---
 
 ## 🌤️ About the game
 
@@ -30,37 +90,7 @@ This works on any computer, phone or tablet. You don't need to download anything
 
 ### Mac
 
-Melody Meadow is a real Mac app: it opens in its own window with its own icon in the Dock, no browser needed. It works on Apple silicon and Intel Macs (macOS 11 Big Sur or newer).
-
-**Step 1: Download it**
-
-1. Download **[Melody-Meadow-Mac.zip](https://github.com/seboarton-cmyk/floating-garden/raw/main/downloads/Melody-Meadow-Mac.zip)**.
-2. Open your **Downloads** folder and double-click the zip. You get a folder with the **Melody Meadow** app and a *How to install* guide.
-
-**Step 2: Put it in Applications**
-
-1. Open a new Finder window and click **Applications** on the left.
-2. Drag **Melody Meadow** into it.
-
-**Step 3: Open it the first time**
-
-1. Double-click **Melody Meadow** in Applications.
-2. Your Mac says *"Apple could not verify Melody Meadow…"*. That's normal for games that aren't from the App Store. Click **Done**.
-3. Open **System Settings** and click **Privacy & Security** on the left.
-4. Scroll down to **Security**. Next to *"Melody Meadow was blocked…"*, click **Open Anyway**.
-5. Type your Mac password (or use Touch ID), then click **Open Anyway** again.
-
-You only do this once. After that it opens like any other app.
-
-**Step 4 (optional): Keep it in the Dock**
-
-While the game is open, right-click its icon in the Dock and choose **Options → Keep in Dock**.
-
-Good to know:
-
-- ✨ **It updates by itself.** When there's a new version, the app picks it up the next time you open it.
-- 🎵 **Spotify:** the first time the game controls your Spotify app, your Mac asks *"Melody Meadow wants to control Spotify"*. Click **Allow**.
-- 💾 Saves from the old **Floating Garden** app come with you, so you can delete the old app.
+Follow the **[picture guide at the top of this page](#-install-on-a-mac-picture-guide)**.
 
 ### Windows
 
