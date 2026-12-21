@@ -138,7 +138,7 @@ button,label.b{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 #guide small{font-size:17px;color:var(--dim)}
 #guide .gbtns{display:flex;flex-direction:column;gap:6px;flex:none}
 #guide .gbtns button{font-size:16px;min-height:34px;padding:4px 10px}
-#gok{background:#43a047!important;color:#fff!important}
+#gok,#gnext{background:#43a047!important;color:#fff!important}
 @keyframes gpop{0%{transform:translateY(-6px);opacity:0}100%{transform:none;opacity:1}}
 @keyframes hint{0%,100%{box-shadow:0 0 0 3px #ffeb3b}50%{box-shadow:0 0 0 6px #ff9800}}
 .hint{animation:hint 1s ease-in-out infinite!important;position:relative;z-index:1}
@@ -347,7 +347,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
   <div class="bar" id="tools">
     <span id="coins">Coins: 10</span>
   </div>
-  <div id="guide" hidden><div class="gtext"><b id="gstep"></b><span id="gsay"></span><small id="gkeys"></small></div><div class="gbtns"><button id="gok" hidden>OK!</button><button id="gskip">Skip guide</button></div></div>
+  <div id="guide" hidden><div class="gtext"><b id="gstep"></b><span id="gsay"></span><small id="gkeys"></small></div><div class="gbtns"><button id="gok" hidden>OK!</button><button id="gnext" hidden>Next ›</button><button id="gskip">Skip guide</button></div></div>
   <div class="stage">
     <canvas id="c" width="320" height="180"></canvas>
     <button id="sleepbtn" hidden>Sleep</button>
@@ -384,7 +384,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
     </div></div>
     <div id="tut" hidden><div class="card">
       <h2 id="ttitle"></h2><p id="ttext"></p>
-      <div class="nav"><span id="tstep"></span><button id="tskip">Skip tutorial</button><button id="tback">Back</button><button id="tnext">Next</button></div>
+      <div class="nav"><span id="tstep"></span><button id="tguide" title="Replay the step-by-step guide">Guide me</button><button id="tskip">Skip tutorial</button><button id="tback">Back</button><button id="tnext">Next</button></div>
     </div></div>
   </div>
   <div id="msg"></div>
@@ -1207,6 +1207,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { sav
 
 // tool bar
 const toolsEl = $('tools'), toolBtns = {};
+const gEv = { plant: 0, water: 0, save: 0 };   // counts things you do, so the guide can tell when a step is done
 TOOLS.forEach((id, i) => {
   const b = document.createElement('button');
   b.textContent = LABEL[id];
@@ -1349,7 +1350,7 @@ saveBtn.textContent = 'Save';
 saveBtn.onclick = async () => {
   if (!slot) return msg('Pick a save slot first.');
   if (!save()) return msg('Could not save! Your browser is blocking saves.', 4);
-  msg('Saved! ✓', 2); saveBtn.textContent = 'Saved ✓';
+  msg('Saved! ✓', 2); saveBtn.textContent = 'Saved ✓'; gEv.save++;
   await backup(); setTimeout(() => saveBtn.textContent = 'Save', 1500);
 };
 menuEl.appendChild(saveBtn);
@@ -1535,6 +1536,7 @@ function showTut(i) {
   $('tback').style.visibility = i ? 'visible' : 'hidden';
   $('tnext').textContent = i === TUT.length - 1 ? "Let's play!" : 'Next';
   $('tskip').hidden = i === TUT.length - 1;
+  $('tguide').hidden = !slot;
   $('tnext').focus();
 }
 function closeTut() { $('tut').hidden = true; paused = false; try { localStorage.setItem('fg-tut-done', '1'); } catch (e) {} }
@@ -1653,7 +1655,7 @@ function act() {
 function use(k) {
   const plots = field(), p = plots[k];   // the garden you are standing in
   if (isPlant(p) && p.stage === 2 && tool !== 'shovel') return msg('This one is ready! ' + E_KEY()[0].toUpperCase() + E_KEY().slice(1) + ' to pick it and sell it.');
-  if (tool === 'water') { if (isPlant(p) && p.stage < 2) p.watered = true; }
+  if (tool === 'water') { if (isPlant(p) && p.stage < 2) { if (!p.watered) gEv.water++; p.watered = true; } }
   else if (tool === 'shovel') { delete plots[k]; }
   else if (p) return;
   else if (tool === 'sprinkler') {
@@ -1668,7 +1670,7 @@ function use(k) {
     const P = PLANTS[seedType];
     if (P.sky && !onSky()) return msg(`${P.name} only grows on the Sky island! Open the Map (or press T) to fly there.`, 4);
     if (!(bag[seedType] > 0)) { const any = Object.keys(bag).find(id => bag[id] > 0); return msg(any ? `Out of ${P.name}. ${touchUI ? 'Tap Q' : 'Press Q'} for your next seed.` : 'Your seed bag is empty! Press 1 (or tap Seeds) to buy seeds in the shop.', 4); }
-    bag[seedType]--; seedLabel();
+    bag[seedType]--; seedLabel(); gEv.plant++;
     plots[k] = { type: seedType, stage: 0, prog: 0, watered: false };
     if (!bag[seedType]) { const any = Object.keys(PLANTS).some(id => bag[id] > 0); msg(any ? `Out of ${P.name}! ${touchUI ? 'Tap Q' : 'Press Q'} for your next seed.` : `That was your last seed. Press 1 (or tap Seeds) to buy more.`, 4); }
   }
@@ -3131,31 +3133,54 @@ function showSlots() {
 const tap = (keys, touch) => touchUI ? touch : keys;
 const plantList = () => Object.values(plots).filter(isPlant);
 const bagTotal = () => Object.values(bag).reduce((a, b) => a + (b | 0), 0);
+const stage2 = () => plantList().filter(p => p.stage === 2).length;
 const GUIDE = [
-  { say: () => `You have 5 Daisy seeds! Walk onto a grass square and ${tap('click (or press Space)', 'tap Use')} to plant one.`,
-    keys: () => tap('Walk with the arrow keys or W A S D. The yellow square shows where you are standing.', 'Hold the arrow buttons to walk. The yellow square shows where you are standing.'),
-    hint: () => [touchUI && $('use')], done: () => plantList().length > 0 },
+  { say: () => tap('Welcome to your garden! Walk around with the arrow keys or W A S D.', 'Welcome to your garden! Hold the arrow buttons to walk around.'),
+    keys: () => 'The yellow square shows where you are standing.',
+    hint: () => [touchUI && document.querySelector('.dpad')], start: g => { g.x = hero.x; g.y = hero.y; }, done: g => Math.hypot(hero.x - g.x, hero.y - g.y) > 20 },
+  { say: () => `You have some Daisy seeds! Walk onto a grass square and ${tap('click (or press Space)', 'tap Use')} to plant one.`,
+    keys: () => tap('Press Q to switch to your next kind of seed.', 'Tap Q to switch to your next kind of seed.'),
+    hint: () => [toolBtns.seed, touchUI && $('use')], start: g => g.n = gEv.plant, done: g => gEv.plant > g.n },
   { say: () => `Your seed is planted! Plants need water to grow. ${tap('Press 2', 'Tap "2 Water"')} to pick the watering can.`,
-    hint: () => [toolBtns.water], done: () => tool === 'water' || plantList().some(p => p.watered || p.stage > 0) },
+    hint: () => [toolBtns.water], done: () => tool === 'water' },
   { say: () => `Now stand on your plant and ${tap('click (or press Space)', 'tap Use')} to water it.`,
     keys: () => 'Thirsty plants have a little blue drop above them.',
-    hint: () => [touchUI && $('use')], done: () => plantList().some(p => p.watered || p.stage > 0) },
+    hint: () => [touchUI && $('use')], start: g => g.n = gEv.water, done: g => gEv.water > g.n },
   { say: () => 'Watch it grow! Each time the blue drop comes back, water it again.',
     keys: () => 'A plant grows in 2 steps. When it is fully grown, it sparkles and bounces.',
-    done: () => plantList().some(p => p.stage === 2) },
+    start: g => g.n = stage2(), done: g => stage2() > g.n },
   { say: () => `It's fully grown! Stand on it and ${tap('press E', 'tap E')} to pick it and sell it for coins.`,
-    hint: () => [touchUI && $('ebtn')], start: g => g.n = stats.harvests, done: g => stats.harvests > g.n },
+    hint: () => [touchUI && $('ebtn'), $('coins')], start: g => g.n = stats.harvests, done: g => stats.harvests > g.n },
   { say: () => `You earned coins! Now buy more seeds. ${tap('Press 1', 'Tap "1 Seeds"')} to open the Seed shop, then press a green Buy button.`,
-    keys: () => 'Bigger plants cost more, but they sell for more too.',
+    keys: () => 'The shop gets new seeds every morning.',
     hint: () => [toolBtns.seed], start: g => g.n = bagTotal(), done: g => bagTotal() > g.n },
   { say: () => 'Now plant your seeds and keep going: plant, water, pick, sell! Grow 3 plants at once.',
     keys: () => tap('Press Q to switch to your next kind of seed.', 'Tap Q to switch to your next kind of seed.'),
     done: () => plantList().length >= 3 },
-  { say: () => 'You\'ve got it! 🎉 Save your coins to grow your island and build a house.',
-    keys: () => `Tip: tap Map${touchUI ? '' : ' (or press T)'} to visit the Village and the Pond. "How to play" has more tips.`,
-    hint: () => [mapBtn], ok: true },
+  { say: () => 'Quick crops like Daisies and Carrots grow fast but sell for a little. Slow crops like Pumpkins and Golden corn take ages, but sell for LOTS!',
+    keys: () => 'Plant both: quick ones for coins now, slow ones for big coins later.',
+    hint: () => [toolBtns.seed], next: true },
+  { say: () => `Make your island pretty! ${tap('Press 5', 'Tap "5 Decor"')} to open the Decor shop, pick something, then ${tap('click', 'tap Use')} to put it down.`,
+    keys: () => 'Pots, lamps, benches, ponds and more. Not enough coins yet? ' + tap('Press', 'Tap') + ' Next and come back later.',
+    hint: () => [toolBtns.decor], start: g => g.n = stats.decorSpent || 0, done: g => (stats.decorSpent || 0) > g.n, next: true },
+  { say: () => 'Save up your coins! "Grow island" gives you more space, and "Build a Tent" gives you a home.',
+    keys: () => 'Keep upgrading your house all the way to a mansion, and fill it with furniture.',
+    hint: () => [growBtn, houseBtn], next: true },
+  { say: () => 'Play your music! Pick a tab at the bottom: My songs, Spotify, YouTube or SoundCloud.',
+    keys: () => 'While music plays, plants grow faster and sell for more. Look for the "Music bonus" sign!',
+    hint: () => [$('mtabs')], done: () => musicOn(), next: true },
+  { say: () => `Lulu in the Village sells a Flute. Open the Map${tap(' (or press T)', '')} to go there.`,
+    keys: () => `Then ${tap('press 6', 'tap the Flute button')} and play a tune: watered plants near you grow twice as fast!`,
+    hint: () => [mapBtn, flute && fluteBtn], done: () => fluteOn, next: true },
+  { say: () => 'The game saves by itself, but you can press Save any time to be sure.',
+    keys: () => '"Save slots" lets you keep up to 3 different games.',
+    hint: () => [saveBtn, slotBtn], start: g => g.n = gEv.save, done: g => gEv.save > g.n, next: true },
+  { say: () => 'You\'ve got it! 🎉 Grow your island, build a house and find all the endings.',
+    keys: () => '"How to play" at the top has all the tips, and can show you this guide again.',
+    hint: () => [howBtn], ok: true },
 ];
-let guideCur = -1, guideState = {};
+const GUIDE_V = 2, OLD_GUIDE = [1, 2, 3, 4, 5, 6, 7, 8];   // where old saves that were part way through the first guide pick up
+let guideCur = -1, guideState = {}, guideReplay = false;
 function guideShow() {
   const i = stats.guide, G = GUIDE[i];
   document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint'));
@@ -3163,19 +3188,23 @@ function guideShow() {
   if (guideCur !== i) { guideCur = i; guideState = {}; if (G.start) G.start(guideState); }
   $('gstep').textContent = i === GUIDE.length - 1 ? 'Well done!' : `Step ${i + 1} of ${GUIDE.length - 1}`;
   $('gsay').textContent = G.say(); $('gkeys').textContent = G.keys ? G.keys() : '';
-  $('gok').hidden = !G.ok; $('gskip').hidden = !!G.ok;
-  (G.hint ? G.hint() : []).forEach(e => { if (!e) return; e.classList.add('hint'); if (toolsEl.contains(e)) toolsEl.scrollTo({ left: Math.max(0, e.offsetLeft - toolsEl.offsetLeft - 40), behavior: 'smooth' }); });   // phones: scroll the button into view
+  $('gok').hidden = !G.ok; $('gskip').hidden = !!G.ok; $('gnext').hidden = !!G.ok || !(G.next || guideReplay);
+  (G.hint ? G.hint() : []).forEach(e => { if (!e || e.hidden) return; e.classList.add('hint'); if (e === $('mtabs')) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); if (toolsEl.contains(e)) toolsEl.scrollTo({ left: Math.max(0, e.offsetLeft - toolsEl.offsetLeft - 40), behavior: 'smooth' }); });   // phones: scroll the button into view
   $('guide').hidden = false;
 }
-function guideNext() { stats.guide++; if (stats.guide >= GUIDE.length) stats.guide = -1; save(); guideShow(); }
+function guideNext() { stats.guide++; if (stats.guide >= GUIDE.length) { stats.guide = -1; guideReplay = false; } save(); guideShow(); }
+function guideEnd() { stats.guide = -1; guideReplay = false; save(); guideShow(); }
+function startGuide() { if (!slot) return; guideReplay = true; stats.guide = 0; stats.guideV = GUIDE_V; guideCur = -1; save(); guideShow(); }
 function updateGuide() {
   if (!slot || !(stats.guide >= 0) || cut) { if (!$('guide').hidden) { $('guide').hidden = true; document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint')); guideCur = -1; } return; }
   if (guideCur !== stats.guide || $('guide').hidden) guideShow();
   const G = GUIDE[stats.guide];
   if (G && G.done && G.done(guideState)) { burst(VW / 2, 40, 5); guideNext(); }
 }
-$('gok').onclick = () => { stats.guide = -1; save(); guideShow(); };
-$('gskip').onclick = () => { stats.guide = -1; save(); guideShow(); msg('Guide skipped. "How to play" at the top has all the tips.', 4); };
+$('gok').onclick = guideEnd;
+$('gnext').onclick = guideNext;
+$('gskip').onclick = () => { guideEnd(); msg('Guide skipped. "How to play" at the top has all the tips, and can show the guide again.', 4); };
+$('tguide').onclick = () => { closeTut(); startGuide(); };
 function startSlot(n) {
   if (slot && slot !== n) save();
   loadSlot(n); seedType = 'daisy'; seedLabel(); ready = false; pick('seed'); ready = true; closePanel(); resetPets(); updatePetsBtn();
@@ -3183,6 +3212,8 @@ function startSlot(n) {
   $('slots').hidden = true; paused = false;
   let introSeen = false; try { introSeen = localStorage.getItem('fg-intro-seen'); } catch (e) {}
   const fresh = newGame;
+  if (stats.guide >= 0 && stats.guideV !== GUIDE_V) stats.guide = OLD_GUIDE[stats.guide] ?? 0;   // saves from before the longer guide
+  stats.guideV = GUIDE_V; guideReplay = false;
   if (fresh) { stats.guide = 0; seen = '1'; try { localStorage.setItem('fg-tut-done', '1'); } catch (e) {} }   // new games get the step-by-step guide instead of the long tutorial
   guideCur = -1;
   if (newGame || !introSeen || !gifted) {
