@@ -169,6 +169,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     // If the page ever fails to load (for example the server was stopped), try again.
     func webView(_ webView: WKWebView, didFailProvisionalNavigation nav: WKNavigation!, withError error: Error) {
+        let e = error as NSError
+        let failed = e.userInfo[NSURLErrorFailingURLErrorKey] as? URL
+        guard e.domain == NSURLErrorDomain, e.code != NSURLErrorCancelled, let u = failed, isGame(u) else { return }
         DispatchQueue.global().async {
             if self.server.ensureRunning() {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { webView.load(URLRequest(url: gameURL)) }

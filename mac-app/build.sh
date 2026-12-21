@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds "Melody Meadow.app" (works on Apple silicon and Intel Macs) and a zip of it.
 # Needs a Mac with Xcode or the Command Line Tools. Usage: mac-app/build.sh [out-dir]
-set -euo pipefail
+set -euxo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 OUT="${1:-$ROOT/build}"
