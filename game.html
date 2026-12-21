@@ -336,7 +336,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
 #fkeys .fk.down{background:#ffd54f;color:#3e2723}#fkeys .fk.blk.down{background:#ab47bc}
 #fclose{font-size:16px;min-height:34px;padding:4px 8px}
 @media (pointer:coarse){#fkeys .fk b{display:none}.fluting .pad{display:none!important}}
-@media (max-width:600px){#fkeys{--fw:min(26px,calc((100vw - 60px) / 10));--fb:calc(var(--fw) * .7);height:62px}#fkeys .fk{font-size:12px}#fkeys .fk i{display:none}#flute{flex-direction:column;align-items:center;gap:4px;padding:4px;bottom:4px}#fclose{font-size:13px;min-height:26px;padding:2px 8px}}
+@media (max-width:600px){#fkeys{--fw:min(26px,calc((100vw - 60px) / var(--whites)));--fb:calc(var(--fw) * .7);height:62px}#fkeys .fk{font-size:12px}#fkeys .fk i{display:none}#flute{flex-direction:column;align-items:center;gap:4px;padding:4px;bottom:4px}#fclose{font-size:13px;min-height:26px;padding:2px 8px}}
 </style>
 </head>
 <body>
@@ -2742,9 +2742,10 @@ function spots() {
 function nearSpot() { let best = null, bd = 17; spots().forEach(s => { const d = Math.hypot(s.x - hero.x, s.y - hero.y); if (d < bd) { bd = d; best = s; } }); return best; }
 // ---- The Flute: play your own tune like a little piano. Plants near you love it! ----
 const FLUTE_COST = 150, FLUTE_BOOST = 1;   // watered plants within 2 squares grow this much extra (1 = twice as fast)
-// keyboard like a piano: the middle letter row is the white keys, the row above is the black keys
-const FKEYS = ['a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k', 'o', 'l', 'p', ';'];
-const FNAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E'];
+// keyboard like a piano: the middle letter row is the white keys, the row above is the black keys,
+// and the bottom row (Z to M) is 7 lower notes. '' = a black key you tap or click on screen
+const FKEYS = ['z', '', 'x', '', 'c', 'v', '', 'b', '', 'n', '', 'm', 'a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k', 'o', 'l', 'p', ';'];
+const FNAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E'];
 const fluteNear = k => {
   if (!fluteOn || t - lastNote > 2.5 || inside || inScene()) return false;
   const h = heroCell(); if (!h) return false;
@@ -2769,7 +2770,7 @@ function noteOn(i) {
   // little notes float up from the plants you are playing to
   if (!inside && !inScene()) { let n = 0; for (const k in field()) { const p = field()[k]; if (n < 6 && isPlant(p) && p.stage < 2 && fluteNear(k) && Math.random() < .5) { n++; const [c, r] = k.split(',').map(Number); FX.notes.push({ x: islandX() + c * T + 4, y: islandY() + r * T, p: Math.random() * 6, life: 1.6, two: false, c: TH.heart[(i + n) % TH.heart.length] }); } } }
   const ac = fluteAudio(); if (!ac) return;
-  const now = ac.currentTime, f = 523.25 * Math.pow(2, i / 12);   // starts at C5, a flute's sweet spot
+  const now = ac.currentTime, f = 261.63 * Math.pow(2, i / 12);   // starts at C4, the lowest note on a real flute
   const env = ac.createGain(); env.gain.setValueAtTime(0, now); env.gain.linearRampToValueAtTime(.55, now + .05); env.gain.linearRampToValueAtTime(.42, now + .2);
   env.connect(fOut);
   const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(env);
@@ -2806,7 +2807,7 @@ function toggleFlute() {
   if (!slot || paused) return;
   fluteOn = true; $('flute').hidden = false; document.body.classList.add('fluting');
   fluteAudio();
-  msg(touchUI ? 'Tap the keys to play! Watered plants near you grow faster while you play.' : 'Play with A S D F G H J K L (and W E T Y U O P for the black keys). Esc or 6 to stop.', 6);
+  msg(touchUI ? 'Tap the keys to play! Watered plants near you grow faster while you play.' : 'Play with A S D F G H J K L ; (W E T Y U O P are the black keys) and Z X C V B N M for low notes. Esc or 6 to stop.', 6);
 }
 {   // the on-screen keys (tap or click them, or use your keyboard)
   const box = $('fkeys'); let w = 0;
