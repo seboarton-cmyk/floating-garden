@@ -1774,7 +1774,9 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
   const k = e.key.toLowerCase();
   keys[k] = true;
-  if (k.startsWith('arrow') || k === ' ') e.preventDefault();
+  if (/^(TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  // Game keys are used up here, so the Mac app doesn't beep on every key (W, A, S, D...).
+  if (k.startsWith('arrow') || k === ' ' || (!e.metaKey && !e.ctrlKey && !e.altKey && (k.length === 1 || k === 'escape'))) e.preventDefault();
   if (!$('slots').hidden) return;
   if (!$('panel').hidden) { if (k === 'escape') closePanel(); return; }
   if (cut) { if ((k === ' ' || k === 'enter') && !e.repeat) nextLine(); else if (k === 'escape') endCut(); return; }
