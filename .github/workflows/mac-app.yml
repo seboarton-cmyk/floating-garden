@@ -1,0 +1,47 @@
+# Builds the Melody Meadow Mac app on a Mac, checks that it opens and loads the
+# game, and puts the zip on the "mac-app-latest" release page for downloading.
+name: Mac app
+
+on:
+  push:
+    paths: ['mac-app/**', 'game.html', 'version.txt', '.github/workflows/mac-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the app
+        run: mac-app/build.sh "$RUNNER_TEMP/out"
+
+      - name: Open the app and check the game loads inside it
+        run: |
+          OUT="$RUNNER_TEMP/out"
+          ( MM_SELFTEST="$OUT/selftest.txt" "$OUT/Melody Meadow.app/Contents/MacOS/Melody Meadow" & PID=$!
+            for i in $(seq 60); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+            kill $PID 2>/dev/null || true )
+          echo "---- self test ----"; cat "$OUT/selftest.txt"
+          grep -q 'serverOK=true' "$OUT/selftest.txt"
+          grep -q '"app":true' "$OUT/selftest.txt"
+          grep -q '"ping":204' "$OUT/selftest.txt"
+          grep -q '"saveGet":200' "$OUT/selftest.txt"
+          grep -q '"canvas":true' "$OUT/selftest.txt"
+          file "$OUT/Melody Meadow.app/Contents/MacOS/Melody Meadow"
+
+      - name: Put the zip on the release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OUT="$RUNNER_TEMP/out"
+          TAG=mac-app-latest
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease \
+            --title "Melody Meadow for Mac (latest build)" --target "$GITHUB_SHA" \
+            --notes "Built automatically from the mac-app folder. Download Melody-Meadow-Mac.zip."
+          gh release upload "$TAG" --clobber "$OUT/Melody-Meadow-Mac.zip" "$OUT/selftest.txt" "$OUT/selftest.png" || \
+            gh release upload "$TAG" --clobber "$OUT/Melody-Meadow-Mac.zip" "$OUT/selftest.txt"
