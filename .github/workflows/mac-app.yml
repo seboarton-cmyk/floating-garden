@@ -35,8 +35,9 @@ jobs:
           grep -q '"app":true' "$OUT/selftest.txt"
           grep -q '"ping":204' "$OUT/selftest.txt"
           grep -q '"saveGet":200' "$OUT/selftest.txt"
+          grep -q '"backup":true' "$OUT/selftest.txt"
           grep -q '"canvas":true' "$OUT/selftest.txt"
-          file "$OUT/Melody Meadow.app/Contents/MacOS/Melody Meadow"
+          file "$OUT/Melody Meadow.app/Contents/MacOS/Melody Meadow" | tee -a "$OUT/build-log.txt"
 
       - name: Put the zip on the release page
         if: always()
