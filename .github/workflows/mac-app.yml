@@ -46,8 +46,9 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/out"
           TAG=mac-app-latest
+          [ "$GITHUB_REF_NAME" = main ] || TAG=mac-app-test   # test builds don't replace the real download
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease \
-            --title "Melody Meadow for Mac (latest build)" --target "$GITHUB_SHA" \
+            --title "Melody Meadow for Mac ($TAG)" --target "$GITHUB_SHA" \
             --notes "Built automatically from the mac-app folder. Download Melody-Meadow-Mac.zip."
           echo "commit $GITHUB_SHA" >> "$OUT/build-log.txt"
           for F in build-log.txt Melody-Meadow-Mac.zip selftest.txt selftest.png selftest-glow.png selftest-cute.png selftest-classic.png selftest-tuff.png; do

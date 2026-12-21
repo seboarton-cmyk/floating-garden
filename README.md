@@ -147,3 +147,11 @@ Pick a tab in the music player under the game:
 ## 🎨 Themes
 
 Click **Theme** to switch between **Classic** (the default), **Cute**, **Night glow** and **Tuff**. Each one has its own farmer!
+
+---
+
+## ©️ Licence
+
+Copyright (c) 2026 Meadowlight Games (GitHub user seboarton-cmyk, https://github.com/seboarton-cmyk). All rights reserved.
+
+You're welcome to play Melody Meadow, but please don't copy, change, re-upload or reuse its code or art without asking first. See [LICENSE](LICENSE) for the details. Fonts, music services and other third-party parts stay under their own licences.
