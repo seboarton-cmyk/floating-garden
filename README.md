@@ -120,6 +120,20 @@ Click **Theme** to switch between **Classic** (the default), **Cute**, **Night g
 
 ---
 
+## 📁 What's in this repo
+
+| File or folder | What it is |
+| --- | --- |
+| `game.html` | The whole game in one file. The Mac app downloads this to update itself. |
+| `index.html` | A copy of `game.html`, so the website opens the game straight away. Keep the two the same. |
+| `version.txt` | The game's version number. The Mac app checks this to see if there is an update. |
+| `mac-app/` | Everything used to build the Mac app. |
+| `downloads/` | The Mac and Windows zips linked above. |
+| `docs/screenshots/` | Pictures of the game. |
+| `.github/workflows/` | Builds and tests the Mac app automatically. |
+
+> `game.html`, `index.html` and `version.txt` have to stay at the top of the repo, because the website and the Mac app's updates load them from there.
+
 ## ©️ Licence
 
 Copyright (c) 2026 Meadowlight Games (GitHub user seboarton-cmyk, https://github.com/seboarton-cmyk). All rights reserved.
