@@ -431,7 +431,7 @@ extension AppDelegate {
 /// A window that doesn't beep when a game key (W, A, S, D...) isn't used by anything else.
 final class GameWindow: NSWindow {
     override func noResponder(for eventSelector: Selector) {
-        if eventSelector == #selector(NSResponder.keyDown(_:)) { return }
+        if eventSelector == #selector(NSResponder.keyDown(with:)) { return }
         super.noResponder(for: eventSelector)
     }
 }
