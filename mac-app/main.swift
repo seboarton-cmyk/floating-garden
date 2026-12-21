@@ -354,7 +354,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                           canvas: !!document.querySelector('canvas'), slots: !!document.getElementById('slots') };
               try { r.ping = (await fetch('/ping', {cache:'no-store'})).status; } catch (e) { r.ping = String(e); }
               try { r.sp = (await fetch('/sp/state', {headers:{'X-FG':'1'}, cache:'no-store'})).status; } catch (e) { r.sp = String(e); }
-              try { r.backup = await backup(); } catch (e) { r.backup = String(e); }
+              try { const rb = await fetch('/fgsave', {method:'GET', headers:{'X-FG':'1'}, cache:'no-store'}); const body = await rb.text(); r.backup = (await fetch('/fgsave', {method:'POST', headers:{'X-FG':'1','Content-Type':'application/json'}, body: body.startsWith('{') ? body : '{}'})).ok; } catch (e) { r.backup = String(e); }
               try { r.saveGet = (await fetch('/fgsave', {headers:{'X-FG':'1'}, cache:'no-store'})).status; } catch (e) { r.saveGet = String(e); }
               try { localStorage.setItem('mm-test', '1'); r.storage = localStorage.getItem('mm-test') === '1'; localStorage.removeItem('mm-test'); } catch (e) { r.storage = String(e); }
               try { await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{videoCapabilities:[{contentType:'video/mp4; codecs="avc1.42E01E"'}]}]); r.widevine = true; } catch (e) { r.widevine = false; }
