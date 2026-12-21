@@ -349,7 +349,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
   </div>
   <div id="guide" hidden><div class="gtext"><b id="gstep"></b><span id="gsay"></span><small id="gkeys"></small></div><div class="gbtns"><button id="gok" hidden>OK!</button><button id="gnext" hidden>Next ›</button><button id="gskip">Skip guide</button></div></div>
   <div class="stage">
-    <canvas id="c" width="320" height="180"></canvas>
+    <canvas id="c" width="640" height="360"></canvas>
     <button id="sleepbtn" hidden>Sleep</button>
     <div class="pad">
       <div class="dpad">
@@ -834,42 +834,88 @@ try { $('sclink').value = localStorage.getItem('fg-sc-link') || ''; } catch (e) 
 audio.addEventListener('play', () => stopOthers('files'));
 // ================= Garden =================
 const cv = $('c'), mainCtx = cv.getContext('2d');
+// The canvas has 2x2 real pixels for every game pixel, so the farmer can be drawn with half-size dots. The game itself still works in 320 x 180.
+mainCtx.scale(cv.width / 320, cv.height / 180); mainCtx.imageSmoothingEnabled = false;
 let ctx = mainCtx;
 const VW = 320, VH = 180, T = 16, ROWS = 4, MAX_COLS = 18;
 const PAL = { g:'#43a047', G:'#7fd18b', y:'#ffd54f', w:'#fafafa', r:'#e53935', o:'#fb8c00', b:'#6d4c41', p:'#f48fb1', P:'#ec407a',
   h:'#e9c46a', H:'#b8862b', s:'#f1c27d', e:'#222222', c:'#d84343', u:'#3b6fb6', k:'#4e342e' };
-// The little farmer: two walking frames, drawn facing right.
-// Cute theme = girl farmer, Night glow = boy farmer, Classic = one of the two at random.
-const HPAL = { A:'#f2d27a', B:'#ff7aa8', C:'#8d5a3b', D:'#ff9ec4', F:'#fff7f0', I:'#7b4a3a', J:'#ff9aa8', K:'#4f8ad9', L:'#3f6fc4', N:'#5d3a24', s:'#f6cfa8', e:'#3b2a2a' };   // the farmer's own colours
-const GIRL = [
-  ['..AAAA..','.ABBBBA.','AAAAAAAA','.CssssC.','.CsssesC','C.sssJ.C','.FDDDDF.','.sDDDDs.','..D..D..','..I..I..'],
-  ['..AAAA..','.ABBBBA.','AAAAAAAA','.CssssC.','.CsssesC','C.sssJ.C','.FDDDDF.','.sDDDDs.','.D....D.','.I....I.'],
-];
-const BOY = [
-  ['..AAAA..','.AKKKKA.','AAAAAAAA','.NssssN.','.Nsssess','..ssss..','.FLLLLF.','.sLLLLs.','..L..L..','..I..I..'],
-  ['..AAAA..','.AKKKKA.','AAAAAAAA','.NssssN.','.Nsssess','..ssss..','.FLLLLF.','.sLLLLs.','.L....L.','.I....I.'],
-];
+// The little farmer, drawn with half-size pixels: 16 x 20 dots in the same 8 x 10 space, so the face and tools have room for detail.
+// Cute theme = girl farmer, Night glow = boy farmer, Tuff = a tough lad, Classic = the girl or the boy at random.
+// [0] standing and [1] walking are drawn facing right; .down (towards you) and .up (away) are [standing, step 1, step 2].
+// Front and back views are written as their left half and mirrored. One letter = one dot, '.' = see-through.
+const mirror = half => half.map(r => r + [...r].reverse().join(''));
+const sameSparkle = rows => rows.map(r => r.slice(0, 8) + r.slice(8).replace('ew', 'we'));   // both eyes catch the light on the same side
+const HAT = ['......oo', '....ooAA', '...oAAAA', '..oaBBBB', '.oaAAAAA', 'oAAAAAAA'];
+const HAT_SIDE = ['......oooo......', '....ooAAAAoo....', '...oAAAAAAAAo...', '..oaBBBBBBBBao..', '.oaAAAAAAAAAAao.', 'oAAAAAAAAAAAAAAo'];
+// the last two rows (legs and shoes) are swapped to walk
+const heroSet = (pal, side, down, up, leg, shoe) => {
+  const L = 'o' + leg + 'o', S = 'o' + shoe + 'o', w = shoe.length > 2;   // Tuff's trainers are one dot wider
+  const feet = [
+    [`....${L}${L}....`, w ? `...${S}${S}...` : `....${S}${S}....`],
+    [w ? `...${S}${L}....` : `....${S}${L}....`, w ? `........${S}...` : `........${S}....`],
+    [w ? `....${L}${S}...` : `....${L}${S}....`, w ? `...${S}........` : `....${S}........`],
+  ];
+  const walkTo = rows => feet.map(f => [...rows.slice(0, 18), ...f]);
+  const set = [side, [...side.slice(0, 18), ...pal.stride]];
+  set.down = walkTo(down); set.up = walkTo(up); set.pal = pal;
+  return set;
+};
+const GIRL = heroSet(
+  { o: '#3d2a35', A: '#f6d78b', a: '#d9ad5c', B: '#ff7aa8', h: '#8d5a3b', s: '#f8d3b0', e: '#33222f', w: '#ffffff', b: '#ffa3b5', m: '#c94f6d',
+    F: '#fff7f0', D: '#ff8fbf', d: '#e0679c', I: '#7b4a3a', stride: ['....oso..oso....', '...oIIo..oIIo...'] },
+  [...HAT_SIDE, '.oohhhhhhhhhhoo.', 'ohhhhhhhhhhsssso', '.ohhhhhssswesso.', '.ohhhhhssseesso.', '.ohhhhhssseesso.', '.ohhhhhsbbssmso.',
+    '..ohhhhossssso..', '.....oFFFFo.....', '....oDDDDFFo....', '....oDDDDosso...', '....odDDDDDo....', '...odDDDDDDDo...', '.....oso.oso....', '.....oIIooIIo...'],
+  sameSparkle(mirror([...HAT, '.oohhhhh', 'ohhhhsss', 'ohsswess', 'ohsseess', 'ohsseess', 'ohbbsssm',
+    '.ohsssss', '..oooFFF', '..oFFDDD', '.oFoDDDD', '.osodDDD', '..odDDDD', '', ''])),
+  mirror([...HAT, '.oohhhhh', 'ohhhhhhh', 'ohhhhhhh', 'ohhhhhhh', 'ohhhhhhh', 'ohhhhhhh',
+    '.ohhhhhh', '..oooFFF', '..oFFDDD', '.oFoDDDD', '.osodDDD', '..odDDDD', '', '']),
+  'ss', 'II');
+const BOY = heroSet(
+  { o: '#2a2638', A: '#f6d78b', a: '#d9ad5c', B: '#4f8ad9', h: '#5d3a24', s: '#f8d3b0', e: '#2a2230', w: '#ffffff', b: '#ffaaa0', m: '#c4574f',
+    F: '#fff7f0', L: '#4778d1', l: '#2f5aa8', I: '#7b4a3a', stride: ['....oLo..oLo....', '...oIIo..oIIo...'] },
+  [...HAT_SIDE, '.oohhhhhhhhhhoo.', 'ohhhhhhhhhssssso', '.ohhhhsssswesso.', '.ohhhssssseesso.', '.ohhsssssseesso.', '.ohhssssbbssmso.',
+    '..ohsssssssso...', '.....oFFFFo.....', '....oFLLLFFo....', '....oLLLLosso...', '....oLLLLLLo....', '....olLLLLLo....', '.....oLo.oLo....', '.....oIIooIIo...'],
+  sameSparkle(mirror([...HAT, '.oohhhhh', 'ohhhhsss', 'ohsswess', 'ossseess', 'ossseess', 'osbbsssm',
+    '.ossssss', '..oooFFs', '.oFFLFFF', '.oFoLLLL', '.osoLLLL', '..oolLLL', '', ''])),
+  mirror([...HAT, '.oohhhhh', 'ohhhhhhh', 'ohhhhhhh', 'ohhhhhhh', 'oshhhhhh', 'osshhhhh',
+    '.ossssss', '..oooFFF', '.oFFLFFF', '.oFoLLLL', '.osoLLLL', '..oolLLL', '', '']),
+  'LL', 'II');
 // Tuff theme = a tough lad: backwards cap, shades, hoodie and trainers
-const TUFF = [
-  ['..OOOO..','MOOOOOO.','.XssssX.','.XsGGGG.','..ssss..','.HHMMHH.','.sHHHHs.','..PPPP..','..P..P..','..W..W..'],
-  ['..OOOO..','MOOOOOO.','.XssssX.','.XsGGGG.','..ssss..','.HHMMHH.','.sHHHHs.','..PPPP..','.P....P.','.W....W.'],
-];
-Object.assign(HPAL, { O: '#1b1b1b', M: '#e53935', X: '#3e2723', G: '#111111', H: '#2b2b30', P: '#546e7a', W: '#fafafa' });
-// Walking towards the camera (down) and away from it (up): [standing, step 1, step 2].
-// The head and body rows are the same in all three, only the feet change.
-const steps = (head, body, legs, foot) => [
-  [...head, ...body, `..${legs}..${legs}..`, `..${foot}..${foot}..`],
-  [...head, ...body, `..${legs}..${foot}..`, `..${foot}.....`],
-  [...head, ...body, `..${foot}..${legs}..`, `.....${foot}..`],
-];
-GIRL.down = steps(['..AAAA..', '.ABBBBA.', 'AAAAAAAA', '.CssssC.', '.CesseC.', 'C.JssJ.C'], ['.FDDDDF.', '.sDDDDs.'], 'D', 'I');
-GIRL.up = steps(['..AAAA..', '.ABBBBA.', 'AAAAAAAA', '.CCCCCC.', '.CCCCCC.', 'C.CssC.C'], ['.FDDDDF.', '.sDDDDs.'], 'D', 'I');
-BOY.down = steps(['..AAAA..', '.AKKKKA.', 'AAAAAAAA', '.NssssN.', '.NesseN.', '..ssss..'], ['.FLLLLF.', '.sLLLLs.'], 'L', 'I');
-BOY.up = steps(['..AAAA..', '.AKKKKA.', 'AAAAAAAA', '.NNNNNN.', '.NNNNNN.', '..ssss..'], ['.FLLLLF.', '.sLLLLs.'], 'L', 'I');
-TUFF.down = steps(['..OOOO..', '.OOOOOO.', '.XssssX.', '.XGGGGX.', '..ssss..'], ['.HHMMHH.', '.sHHHHs.', '..PPPP..'], 'P', 'W');
-TUFF.up = steps(['..OOOO..', '.OOOOOO.', '.MMMMMM.', '.XXXXXX.', '..ssss..'], ['.HHHHHH.', '.sHHHHs.', '..PPPP..'], 'P', 'W');
+const TUFF = heroSet(
+  { o: '#121214', O: '#1e1e22', M: '#e53935', X: '#3e2723', s: '#f1c9a0', G: '#111111', w: '#9ad7ff', m: '#8a4a3a',
+    H: '#33333b', h: '#4a4a55', P: '#5c7280', W: '#fafafa', stride: ['....oPo..oPo....', '..oWWWo.oWWWo...'] },
+  ['................', '................', '.....oooooo.....', '...ooOOOOOOoo...', '..oOOOOOOOOOOo..', '.oOOOOOOOOOOOOo.',
+    'OOOOOOOMMMMMMo..', 'oXXXXXXXXXssso..', '.oXXXXssssssso..', '.oXXXsssGGGGGGo.', '.oXXssssGwGGGo..', '.oXssssssGGGGso.',
+    '..oossssssmmso..', '.....oHHHHo.....', '....oHhHHHHo....', '....oHhHHosso...', '....oHHHHHHo....', '....oPPPPPPo....', '.....oPo.oPo....', '....oWWWooWWWo..'],
+  mirror(['........', '........', '.....ooo', '...ooOOO', '..oOOOOO', '.oOOOOOO', '.oMMMMMM', 'oXXXXXss', 'oXssssss', 'oGGGGGGG', 'oGwGGGGo', 'osGGGGss',
+    '.ossssss', '..ooHHHH', '.oHHHHHH', '.oHoHHMH', '.osoHHHH', '..ooPPPP', '', '']).map((r, j) => j === 12 ? '.ossssssmmsssso.' : r),
+  mirror(['........', '........', '.....ooo', '...ooOOO', '..oOOOOO', '.oOOOOOO', '.oOOOOOO', 'oOOOOOOM', 'oXXXXXXX', 'oXXXXXXX', 'oXXXXXXX', 'oXXXXXXX',
+    '.oXXXXXX', '..ooHHHH', '.oHHHHHH', '.oHoHHHH', '.osoHHHH', '..ooPPPP', '', '']),
+  'PP', 'WWW');
 const CLASSIC_HERO = Math.random() < 0.5 ? GIRL : BOY;   // picked fresh each time the game opens
 let HERO = GIRL;
+// The tools the farmer holds, drawn with the same half-size dots, facing right.
+const HELD = {
+  water: { pal: { o: '#2f2430', C: '#43b581', c: '#2e8a5f', w: '#c8f5dc' }, art: ['..ooooooo.....oo.', '..o.....o....occo', '.ooooooooo...occo', 'oCCCCCCCCCo..occo',
+    'oCwCCCCCCCo.oCCco', 'oCwCCCCCCCooCCoo.', 'oCCCCCCCCCoCCo...', 'oCCCCCCCCCCCo....', 'occcccccccoo.....', '.ooooooooo.......'] },
+  shovel: { pal: { o: '#2f2430', W: '#c98a52', S: '#cfd8dc', w: '#ffffff', s: '#90a4ae' }, art: ['.ooooo.', 'oWo.oWo', '.oWWWo.', '..oWo..', '..oWo..', '..oWo..', '..oWo..', '..oWo..',
+    '..oWo..', '.ooooo.', 'oSSSSSo', 'oSwSSso', 'oSwSSso', 'oSSSSso', '.oSSso.', '..oso..', '...o...'] },
+  seed: { pal: { o: '#4a3326', Y: '#e8c17a', y: '#c99a52', g: '#4caf50', r: '#e05a6d' }, art: ['.r...r.', '..rrr..', '..oYo..', '.oYYYo.', 'oYYgYYo', 'oYgggYo', 'oYYgYYo', 'oyYYYyo', '.ooooo.'] },
+  flute: { pal: { o: '#3b2418', W: '#d9a066', V: '#a8693a', e: '#3b2418' }, art: ['ooooooooooooooooo', 'oWWWWWWWWWWWWWWWo', 'oVVeVVeVVeVVeVVVo', 'ooooooooooooooooo'] },
+};
+// draws dot art: x, y = top left in game pixels, each letter is half a pixel
+function dots(rows, pal, x, y, flip) {
+  const w = rows[0].length;
+  rows.forEach((line, j) => {
+    for (let i = 0; i < w;) {
+      const ch = line[flip ? w - 1 - i : i]; let n = 1;
+      while (i + n < w && line[flip ? w - 1 - i - n : i + n] === ch) n++;   // one rectangle per run of the same colour
+      if (ch !== '.' && pal[ch]) { ctx.fillStyle = pal[ch]; ctx.fillRect(x + i / 2, y + j / 2, n / 2, .5); }
+      i += n;
+    }
+  });
+}
 Object.assign(PAL, { d:'#3e2723', m:'#4e342e', n:'#2e7d9a', q:'#455a64', z:'#212121' });
 const DAD = ['..dddd..','.dddddd.','..ssss..','..ssse..','..ssss..','..mmmm..','.nnnnnn.','nnnnnnnn','s.nnnn.s','..qqqq..','..q..q..','..q..q..','..z..z..'];
 const hero = { x: 8, y: 14, face: 1, dir: 'side', walk: 0, moving: false, target: null };   // dir: 'side', 'up' (away from you) or 'down' (towards you)
@@ -2136,19 +2182,20 @@ function drawInside() {
 function drawHero(x, y) {
   const step = Math.floor(hero.walk * 8) % 2, side = hero.dir === 'side' || !HERO[hero.dir] || fishing || fluteOn || area === 'pond';
   const frame = side ? (hero.moving ? HERO[step] : HERO[0]) : HERO[hero.dir][hero.moving ? 1 + step : 0];
-  const hx = Math.round(x - 4), hy = Math.round(y);
+  const hx = Math.round(x - 4), hy = Math.round(y), bob = hero.moving && step ? -1 : 0, r = hero.face > 0;
   softShadow(hx + 4, hy, 8, 2);
-  frame.forEach((line, j) => { for (let i = 0; i < 8; i++) { const ch = line[!side || hero.face > 0 ? i : 7 - i]; if (ch !== '.') px(hx + i, hy - 10 + j - (hero.moving && Math.floor(hero.walk * 8) % 2 ? 1 : 0), 1, 1, HPAL[ch] || PAL[ch]); } });
-  if (fluteOn) {   // a little wooden flute held sideways at the mouth
-    const fx = hero.face > 0 ? hx + 5 : hx - 5, fy = hy - 5 + (hero.moving && Math.floor(hero.walk * 8) % 2 ? -1 : 0);
-    px(fx, fy, 8, 1, '#d7a86e'); px(fx, fy + 1, 8, 1, '#a1693d');
-    for (let i = 2; i < 8; i += 2) px(fx + (hero.face > 0 ? i : 7 - i), fy, 1, 1, '#4e342e');
+  dots(frame, HERO.pal, hx, hy - 10 + bob, side && !r);
+  // a held thing: dx, dy = where its top left goes when facing right (in pixels from the farmer's top left corner)
+  const hold = (h, dx, dy) => { const w = h.art[0].length / 2; dots(h.art, h.pal, r ? hx + dx : hx + 8 - dx - w, hy - 10 + dy + bob, !r); };
+  if (fluteOn) return hold(HELD.flute, 5.5, 5.5);   // a little wooden flute held sideways at the mouth
+  if (inside || area === 'village') return;
+  if (area === 'pond') {   // fishing rod: a cork handle in the hand, then a thin rod up to the tip
+    for (let i = 0; i <= 19; i++) { const k = i / 19; ctx.fillStyle = i < 4 ? '#5d4037' : '#a1887f'; ctx.fillRect(hx + (r ? 6 + k * 7 : 2 - k * 7) - (r ? 0 : .5), Math.round((hy - 2.5 - k * 9.5 + bob) * 2) / 2, .5, .5); }
     return;
   }
-  if (inside || area === 'village') return;
-  if (area === 'pond') { const rx = hx + (hero.face > 0 ? 7 : 0); for (let i = 0; i < 7; i++) px(rx + (hero.face > 0 ? i : -i), hy - 6 - i, 1, 1, '#8d6e63'); return; }
-  if (tool === 'water') { px(hx + (hero.face > 0 ? 8 : -3), hy - 5, 3, 2, '#90a4ae'); }
-  else if (tool === 'shovel') { px(hx + (hero.face > 0 ? 8 : -1), hy - 7, 1, 5, '#8d6e63'); px(hx + (hero.face > 0 ? 7 : -2), hy - 2, 3, 2, '#b0bec5'); }
+  if (tool === 'water') hold(HELD.water, 6.5, 4.5);
+  else if (tool === 'shovel') hold(HELD.shovel, 6.5, 1.5);
+  else if (tool === 'seed') hold(HELD.seed, 6, 5.5);
 }
 // ================= Fancy graphics: smooth sky, sun rays, far islands, cloud sea, particles =================
 // Everything here is drawn on the same small 320x180 canvas, so it stays fast on phones.
@@ -3030,7 +3077,7 @@ function drawDream(e) {
   const hop = Math.round(Math.abs(Math.sin(e * 4)) * 4);
   bigSprite(MOON_BUNNY, 176, 102 - hop, 2, false);
   const fl = Math.round(Math.sin(e * 2) * 3);   // you, floating in your dream
-  HERO[0].forEach((l, j) => { for (let i = 0; i < 8; i++) if (l[i] !== '.') px(130 + i * 2, 86 + fl + j * 2, 2, 2, HPAL[l[i]] || PAL[l[i]]); });
+  HERO[0].forEach((l, j) => { for (let i = 0; i < 16; i++) if (l[i] !== '.') px(130 + i, 86 + fl + j, 1, 1, HERO.pal[l[i]]); });
   if (Math.random() < .08) burst(165, 96, 1, ['#ffb3c7', '#fff59d', '#c7b8ff']);
   ctx.font = '12px VT323, monospace'; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText('z z z', 20, 20 + Math.sin(e) * 3);
 }
@@ -3116,7 +3163,7 @@ function glowPass() {
   GLOWBUGS.forEach(g => { const x = (g.x + Math.sin(rt * .4 + g.p) * 20 + rt * 4) % VW, y = g.y + Math.sin(rt * .7 + g.p * 2) * 10;
     ctx.globalAlpha = .5 + .5 * Math.sin(rt * 3 + g.p); px(x, y, 1, 1, g.c); ctx.globalAlpha = 1; });
   if (!canBloom) return;
-  bloomCtx.clearRect(0, 0, VW, VH); bloomCtx.filter = 'blur(2px) brightness(1.3)'; bloomCtx.drawImage(cv, 0, 0); bloomCtx.filter = 'none';
+  bloomCtx.clearRect(0, 0, VW, VH); bloomCtx.filter = 'blur(2px) brightness(1.3)'; bloomCtx.drawImage(cv, 0, 0, VW, VH); bloomCtx.filter = 'none';
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55; ctx.drawImage(bloomCv, 0, 0); ctx.restore();
 }
 const hearts = [];
