@@ -75,6 +75,7 @@ canvas{width:100%;aspect-ratio:16/9;image-rendering:pixelated;display:block;bord
 .card h2{font:400 20px/1.1 Silkscreen,monospace;color:var(--edge);margin:0}
 .card p{margin:0;font-size:22px}
 .card .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card .copy{align-self:center;font-size:14px;color:var(--dim);opacity:.7}
 .logo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:2px 0 8px;border-bottom:2px solid #463c80;animation:float 3s ease-in-out infinite}
 .logo span{font:400 38px/1 Silkscreen,monospace;letter-spacing:2px;color:var(--edge);text-shadow:3px 3px 0 #120f24}
 .logo .l2{color:#9ccc65}
@@ -326,6 +327,16 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
 #sanow{flex:1 1 160px;min-width:0;color:#1db954;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #spart:not([src]){display:none}#spapp button{min-width:44px}#splink{font:inherit;font-size:18px;flex:1 1 220px;padding:6px 8px;border-radius:8px;min-height:40px;background:rgba(255,255,255,.08);color:inherit;border:2px solid #1db954}
 #scwrap{width:100%;max-width:520px}#scwrap iframe{width:100%;height:166px;border:0;border-radius:10px}
+#flute{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;padding:8px;background:rgba(30,24,60,.82);border:3px solid var(--edge);max-width:calc(100% - 16px)}
+#flute[hidden]{display:none}
+#fkeys{--fw:34px;--fb:24px;position:relative;display:flex;height:96px;width:calc(var(--whites) * var(--fw))}
+#fkeys .fk{position:relative;width:var(--fw);height:100%;min-height:0;padding:0 0 4px;margin:0;border:2px solid #3a2f6b;border-radius:0 0 6px 6px;background:#fffaf0;color:#5d4037;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:15px;line-height:1;-webkit-user-select:none;user-select:none;touch-action:none}
+#fkeys .fk.blk{position:absolute;top:0;width:var(--fb);height:58%;background:#2b2442;color:#e8e0ff;z-index:1;font-size:13px}
+#fkeys .fk i{font-style:normal;opacity:.6}#fkeys .fk b{font-weight:400}
+#fkeys .fk.down{background:#ffd54f;color:#3e2723}#fkeys .fk.blk.down{background:#ab47bc}
+#fclose{font-size:16px;min-height:34px;padding:4px 8px}
+@media (pointer:coarse){#fkeys .fk b{display:none}.fluting .pad{display:none!important}}
+@media (max-width:600px){#fkeys{--fw:min(26px,calc((100vw - 60px) / 10));--fb:calc(var(--fw) * .7);height:62px}#fkeys .fk{font-size:12px}#fkeys .fk i{display:none}#flute{flex-direction:column;align-items:center;gap:4px;padding:4px;bottom:4px}#fclose{font-size:13px;min-height:26px;padding:2px 8px}}
 </style>
 </head>
 <body>
@@ -349,6 +360,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
       </div>
       <div class="abtns"><div class="qe"><button id="qbtn" aria-label="Next seed (Q)">Q</button><button id="ebtn" aria-label="Interact (E)">E</button></div><button id="use">Use</button></div>
     </div>
+    <div id="flute" hidden><div id="fkeys"></div><button id="fclose" type="button">Put away (Esc)</button></div>
     <div id="panel" hidden><div class="pbox">
       <div class="phead"><h2 id="ptitle"></h2><button id="pclose">Close</button></div>
       <div id="pnote"></div><div id="ptimer"></div><div id="pgrid"></div>
@@ -359,6 +371,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
       <div id="slotlist"></div>
       <div id="found"></div>
       <div class="themes" id="themes"><b>Theme:</b></div>
+      <small class="copy">© 2026 Seb</small>
     </div></div>
     <div id="cut" hidden>
       <button id="skip">Skip</button>
@@ -388,7 +401,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
     <span>Vol</span><input id="vol" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Volume">
     <div class="row2"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Song position"><span id="time">0:00 / 0:00</span></div>
     <div id="list"></div>
-    <div class="help">Walk with arrows or WASD · Click to use your tool · E to pick, talk, sleep or pick up · 1-5 pick a tool · Q next seed · T map · P play/pause music · N next song · B back · M hide music</div>
+    <div class="help">Walk with arrows or WASD · Click to use your tool · E to pick, talk, sleep or pick up · 1-5 pick a tool · 6 flute · Q next seed · T map · P play/pause music · N next song · B back · M hide music</div>
   </div>
   <div class="bar spot">
     <div id="spLogin" class="row2">
@@ -864,21 +877,27 @@ const keys = {};
 const SPROUT = ['..G..G..','...GG...','....g...','....g...'];
 const YOUNG = ['.G....G.','.GG..GG.','..GGgG..','...gg...','....g...','....g...'];
 const PLANTS = {
-  daisy:     { name:'Daisy', cost:2, sell:5, time:6, key:'1', art:['...ww...','..wyyw..','..wyyw..','...ww...','....g...','.G..g...','.GG.g.G.','..GGgGG.','....g...'] },
-  tulip:     { name:'Tulip', cost:4, sell:10, time:10, key:'2', art:['..p.p...','..pPp...','..PPP...','...P....','...g....','.G.g.G..','.GGgGG..','..GgG...','...g....'] },
-  tomato:    { name:'Tomato', cost:6, sell:16, time:15, key:'3', art:['..g..g..','.GgGGgG.','.rGgrGG.','rrrGrrr.','rrrgrrr.','.rGggr..','..GgG...','...g....','...g....'] },
-  sunflower: { name:'Sunflower', cost:12, sell:35, time:25, key:'4', art:['..oyyo..','.oybbyo.','.ybbbby.','.oybbyo.','..oyyo..','....g...','..G.g...','.GG.g.G.','..GGgGG.','....g...','....g...'] },
-  carrot:    { name:'Carrot', cost:3, sell:8, time:8, unlock:30, art:['..G.G...','.GgGgG..','..GgG...','...g....','..ooo...','..ooo...','...o....'] },
-  strawberry:{ name:'Strawberry', cost:8, sell:22, time:18, unlock:80, art:['..G..G..','.GGggGG.','..rrrr..','.rryrrr.','.rrrryr.','..rrrr..','...rr...','...g....'] },
-  cactus:    { name:'Cactus', cost:10, sell:30, time:30, dry:true, unlock:120, art:['...pp...','...GG...','.G.GG...','.GGGG.G.','...GG.G.','...GGGG.','...GG...','...GG...'] },
-  rose:      { name:'Rose', cost:15, sell:45, time:30, unlock:200, art:['..rrr...','.rrPrr..','.rPPrr..','..rrr...','...g.G..','.G.gGG..','.GGg....','...g....','...g....'] },
-  pumpkin:   { name:'Pumpkin', cost:25, sell:80, time:50, unlock:400, art:['....g...','...gG...','.aAaAaa.','aaAaaAaa','aaAaaAaa','aaAaaAaa','.aAaaAa.'] },
-  starflower:{ name:'Star flower', cost:60, sell:220, time:80, unlock:1000, magic:true, art:['...L....','..LYL...','.LYYYL..','..LYL...','...L....','...g....','.G.g.G..','.GGgGG..','...g....'] },
+  // time = seconds per growth stage (a plant has 2 stages). The longer a plant takes, the more it sells for.
+  daisy:     { name:'Daisy', cost:2, sell:6, time:12, key:'1', art:['...ww...','..wyyw..','..wyyw..','...ww...','....g...','.G..g...','.GG.g.G.','..GGgGG.','....g...'] },
+  tulip:     { name:'Tulip', cost:4, sell:12, time:20, key:'2', art:['..p.p...','..pPp...','..PPP...','...P....','...g....','.G.g.G..','.GGgGG..','..GgG...','...g....'] },
+  tomato:    { name:'Tomato', cost:6, sell:22, time:35, key:'3', art:['..g..g..','.GgGGgG.','.rGgrGG.','rrrGrrr.','rrrgrrr.','.rGggr..','..GgG...','...g....','...g....'] },
+  sunflower: { name:'Sunflower', cost:12, sell:50, time:60, key:'4', art:['..oyyo..','.oybbyo.','.ybbbby.','.oybbyo.','..oyyo..','....g...','..G.g...','.GG.g.G.','..GGgGG.','....g...','....g...'] },
+  carrot:    { name:'Carrot', cost:3, sell:9, time:15, unlock:30, art:['..G.G...','.GgGgG..','..GgG...','...g....','..ooo...','..ooo...','...o....'] },
+  strawberry:{ name:'Strawberry', cost:8, sell:32, time:45, unlock:80, art:['..G..G..','.GGggGG.','..rrrr..','.rryrrr.','.rrrryr.','..rrrr..','...rr...','...g....'] },
+  cactus:    { name:'Cactus', cost:10, sell:55, time:75, dry:true, unlock:120, art:['...pp...','...GG...','.G.GG...','.GGGG.G.','...GG.G.','...GGGG.','...GG...','...GG...'] },
+  rose:      { name:'Rose', cost:15, sell:75, time:80, unlock:200, art:['..rrr...','.rrPrr..','.rPPrr..','..rrr...','...g.G..','.G.gGG..','.GGg....','...g....','...g....'] },
+  pumpkin:   { name:'Pumpkin', cost:25, sell:170, time:140, unlock:400, art:['....g...','...gG...','.aAaAaa.','aaAaaAaa','aaAaaAaa','aaAaaAaa','.aAaaAa.'] },
+  goldcorn:  { name:'Golden corn', cost:40, sell:300, time:200, unlock:700, art:['...YL...','..YLYY..','..YYLY..','.GYLYYG.','.GYYLYG.','..GYYG..','...gG...','...g....'] },
+  starflower:{ name:'Star flower', cost:60, sell:480, time:240, unlock:1000, magic:true, art:['...L....','..LYL...','.LYYYL..','..LYL...','...L....','...g....','.G.g.G..','.GGgGG..','...g....'] },
+  crystallily:{ name:'Crystal lily', cost:120, sell:1200, time:420, unlock:2500, magic:true, art:['...w....','..wBw...','B.wBw.B.','BwBwBwB.','.BwBwB..','..BBB...','...g.G..','.G.gGG..','...g....'] },
   // rare seeds that only grow on the Sky island
-  cloudberry:{ name:'Cloud berry', cost:20, sell:70, time:30, sky:true, art:['...gG...','..GgGG..','.BwB.Bw.','BwwBBwwB','.BwB.Bw.','...g....','...g....'] },
-  moonmelon: { name:'Moon melon', cost:40, sell:150, time:50, sky:true, art:['....g...','...gG...','.RRxRRR.','RRxRRxRR','RRRxRRxR','RxRRxRRR','.RRRRRR.'] },
-  rainbowrose:{ name:'Rainbow rose', cost:80, sell:320, time:75, sky:true, magic:true, art:['.ryyo...','rRBGyo..','.rRBGo..','..rRo...','...g.G..','.G.gGG..','.GGg....','...g....','...g....'] },
+  cloudberry:{ name:'Cloud berry', cost:20, sell:100, time:60, sky:true, art:['...gG...','..GgGG..','.BwB.Bw.','BwwBBwwB','.BwB.Bw.','...g....','...g....'] },
+  moonmelon: { name:'Moon melon', cost:40, sell:260, time:140, sky:true, art:['....g...','...gG...','.RRxRRR.','RRxRRxRR','RRRxRRxR','RxRRxRRR','.RRRRRR.'] },
+  rainbowrose:{ name:'Rainbow rose', cost:80, sell:650, time:240, sky:true, magic:true, art:['.ryyo...','rRBGyo..','.rRBGo..','..rRo...','...g.G..','.G.gGG..','.GGg....','...g....','...g....'] },
 };
+// quick crops are cheap, slow crops are worth a lot
+const tierOf = P => P.time <= 20 ? 'Quick' : P.time <= 60 ? 'Steady' : P.time <= 150 ? 'Slow' : 'Rare and slow';
+const growText = P => { const s = P.time * 2; return s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`; };
 let seedType = 'daisy', unlocked = [], bag = { daisy: 5 }, stock = {}, stockDay = 0;   // the shop restocks every morning
 // how many of each seed the shop gets: free ones always come in, fancy ones are rarer
 function rollStock() {
@@ -920,7 +939,9 @@ const decorOf = p => p && p.type === 'decor' && DECOR.find(d => d.id === p.item)
 const canPay = cost => Number.isFinite(cost) && Number.isFinite(coins) && coins >= cost;
 let coins = 0, cols = 6, plots = {}, tool = 'daisy', house = 0, newGame = true;
 // ---- New places: the Village, the Pond and the Sky island ----
-let area = 'home', skyPlots = {}, world = { pond: false, sky: false }, rod = 0, fishing = null;
+let area = 'home', skyPlots = {}, world = { pond: false, sky: false }, rod = 0, fishing = null, flute = false;
+let fluteOn = false, lastNote = -99, fAC = null, fOut = null, fNoise = null;
+const fVoices = {};   // flute notes that are sounding right now
 let farm = { hens: 0, hives: 0, eggs: 0, honey: 0, day: 1 }, orders = [], ordersDay = 0;
 const SKY_COLS = 8;
 const onSky = () => area === 'sky';
@@ -1173,7 +1194,7 @@ function readSlot(n) { try { return JSON.parse(localStorage.getItem(slotKey(n)) 
 function loadSlot(n) {
   inside = false; $('shop').hidden = true; slot = n; coins = 0; cols = 6; plots = {}; house = 0; newGame = true; ending = ''; houseAt = { x: cols * T / 2, r: 0 }; movingHouse = false;
   stats = { harvests: 0, decorSpent: 0, time: 0, fish: 0, orders: 0, fishSeen: {} }; dayTime = 0; dayNum = 1;
-  area = 'home'; skyPlots = {}; world = { pond: false, sky: false }; rod = 0; fishing = null; farm = { hens: 0, hives: 0, eggs: 0, honey: 0, day: 1 }; orders = []; ordersDay = 0; inner = { floor: {}, wall: {}, rugs: {} }; pets = []; activePet = ''; market = { next: 2, here: false, day: 0, offer: [] }; gifted = false; unlocked = []; bag = { daisy: 5 }; rollStock();
+  area = 'home'; skyPlots = {}; world = { pond: false, sky: false }; rod = 0; fishing = null; flute = false; stopFlute(); farm = { hens: 0, hives: 0, eggs: 0, honey: 0, day: 1 }; orders = []; ordersDay = 0; inner = { floor: {}, wall: {}, rugs: {} }; pets = []; activePet = ''; market = { next: 2, here: false, day: 0, offer: [] }; gifted = false; unlocked = []; bag = { daisy: 5 }; rollStock();
   Object.assign(hero, { x: 8, y: 14, face: 1, dir: 'side', target: null });
   const d = readSlot(n);
   if (d) {
@@ -1197,6 +1218,7 @@ function loadSlot(n) {
     for (const k in d.skyPlots || {}) { const q = d.skyPlots[k]; if (isPlant(q) || q.type === 'sprinkler' || decorOf(q)) skyPlots[k] = q; }
     if (d.world) world = { pond: !!d.world.pond, sky: !!d.world.sky };
     rod = Math.min(2, Math.max(0, d.rod | 0));
+    flute = !!d.flute;
     if (d.farm) farm = { hens: Math.min(4, d.farm.hens | 0), hives: Math.min(3, d.farm.hives | 0), eggs: d.farm.eggs | 0, honey: d.farm.honey | 0, day: d.farm.day | 0 || dayNum };
     else farm.day = dayNum;
     if (Array.isArray(d.orders)) orders = d.orders.filter(o => o && o.need > 0 && (o.kind !== 'plant' || PLANTS[o.id]));
@@ -1206,7 +1228,7 @@ function loadSlot(n) {
 }
 function save() {
   if (!slot) return false;
-  try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, houseAt, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay, skyPlots, world, rod, farm, orders, ordersDay })); } catch (e) { return false; }
+  try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, houseAt, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay, skyPlots, world, rod, flute, farm, orders, ordersDay })); } catch (e) { return false; }
   backupSoon(); return true;
 }
 // ---- Save backup (Mac app): saves are also written to a file on the Mac, so
@@ -1244,6 +1266,9 @@ TOOLS.forEach((id, i) => {
   b.onclick = () => pick(id);
   toolsEl.appendChild(b); toolBtns[id] = b;
 });
+const fluteBtn = document.createElement('button');   // only shows once you own a flute
+fluteBtn.onclick = () => toggleFlute();
+toolsEl.appendChild(fluteBtn);
 const growBtn = document.createElement('button');
 growBtn.className = 'grow';
 growBtn.onclick = () => cols >= MAX_COLS ? expand() : openPanel('grow', growPanel);
@@ -1548,6 +1573,7 @@ const TUT = [
   ['New places', 'Open the Map (or press T) to travel. The Village has an Orders board, an Animal shop and a Fishing shop. Unlock the Pond to go fishing, and the Sky island to grow rare seeds.'],
   ['Fishing', 'At the Pond, walk to the water or onto the dock and press E (or tap E) to cast. When the "!" pops up, press E again while the white line is in the green part. Rare fish are worth lots!'],
   ['Orders, hens and bees', 'The Orders board in the Village pays bonus coins for things you grow, catch or collect. Buy hens and bee hives at the Animal shop. Every morning, walk to the right side of your home island and press E to sell eggs and honey.'],
+  ['Crops and the Flute', 'Quick crops like Daisies grow fast but sell for a little. Slow crops like Pumpkins, Golden corn and Crystal lilies take ages but sell for LOTS. Buy a Flute from Lulu in the Village, press 6 and play a tune: watered plants near you grow twice as fast!'],
   ['Music bonus', 'While a song plays in the game, your plants grow faster and sell for more, and fish bite faster. Look for the "Music bonus" sign at the top of the game!'],
   ['Sprinklers and decor', 'A Sprinkler (4) waters the 8 squares around it by itself. Decor (5) opens a pop-up of pots, lamps, benches, ponds and more.'],
   ['Free Spotify', 'No Premium? Type a song in the Free Spotify box at the bottom and click Find on Spotify. It opens in your Spotify app (with ads) and keeps playing while you play. On a Mac, F7, F8 and F9 skip and pause.'],
@@ -1578,8 +1604,8 @@ function seedsPanel() {
     timer: `New seeds every morning. Next in ${clock((1 - dayTime) * DAY_LEN * 1000)}, or sleep in your bed`,
     items: Object.keys(PLANTS).map(id => { const P = PLANTS[id], ok = hasSeed(id), n = stock[id] | 0, have = bag[id] | 0; return {
       icon: artIcon(P.art), name: P.name, lock: !ok, on: ok && id === seedType, out: ok && !n && !have,
-      tag: P.dry ? 'no water' : P.magic ? 'glows' : '',
-      info: ok ? `Sells for ${P.sell} · you have ${have}` : P.sky ? 'Only grows on the Sky island. Unlock the Sky island on the Map first.' : `New plant! Unlock once for ${P.unlock} coins`,
+      tag: [tierOf(P), P.dry ? 'no water' : P.magic ? 'glows' : ''].filter(Boolean).join(' · '),
+      info: ok ? `Grows in ${growText(P)} · sells for ${P.sell} · you have ${have}` : P.sky ? 'Only grows on the Sky island. Unlock the Sky island on the Map first.' : `New plant! Unlock once for ${P.unlock} coins`,
       stock: ok ? n : null, btn: ok ? (n ? `Buy ${P.cost}` : 'Sold out') : P.sky ? 'Map' : `Unlock ${P.unlock}`, off: ok && !n,
       click: () => {
         if (!ok && P.sky) { closePanel(); return openMap(); }
@@ -1639,7 +1665,7 @@ function expand(left) {
   msg(`The island grew on the ${left ? 'left' : 'right'}!`); save();
 }
 function growPanel() {
-  const c = growCost(), item = (left) => ({ name: left ? '◀ Grow on the left' : 'Grow on the right ▶', info: `Adds a new row of squares on the ${left ? 'left' : 'right'} side`,
+  const c = growCost(), item = (left) => ({ name: left ? '◀ Grow on the left' : 'Grow on the right ▶', info: `Adds ${ROWS} new squares on the ${left ? 'left' : 'right'} side`,
     btn: `Grow ${c}`, click: () => { closePanel(); expand(left); } });
   return { title: 'Grow island', note: `You have ${coins} coins. Which side should the island grow on? Your house and plants stay where they are.`, items: [item(true), item(false)] };
 }
@@ -1740,7 +1766,7 @@ $('pclose').onclick = closePanel;
 $('use').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) act(); });
 $('ebtn').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) interact(); });
 $('qbtn').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) nextSeed(); });
-addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; if (FKEYS.includes(k)) noteOff(FKEYS.indexOf(k)); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
@@ -1752,6 +1778,8 @@ addEventListener('keydown', e => {
   if (cut) { if ((k === ' ' || k === 'enter') && !e.repeat) nextLine(); else if (k === 'escape') endCut(); return; }
   if (paused) { if (k === 'escape') closeTut(); return; }
   if (k === 'escape' && movingHouse) { movingHouse = false; return msg('Your house stays where it is.', 2.5); }
+  if (fluteOn && FKEYS.includes(k)) { keys[k] = false; e.preventDefault(); if (!e.repeat) noteOn(FKEYS.indexOf(k)); return; }
+  if (k === '6' || (fluteOn && k === 'escape')) { if (!e.repeat) toggleFlute(); return; }
   if (k === ' ' && !e.repeat) { if (e.target.tagName === 'BUTTON') e.target.blur(); act(); }
   else if (k === 'e' && !e.repeat) interact();
   else if (k === 'p') togglePlay();
@@ -1838,7 +1866,8 @@ function update(dt) {
       continue;
     }
     if (!isPlant(p)) continue;
-    if (p.stage < 2 && (p.watered || PLANTS[p.type].dry) && (p.prog += dt * grow) >= PLANTS[p.type].time) { p.prog = 0; p.stage++; p.watered = false; }
+    const g = grow + (F === field() && fluteNear(k) ? FLUTE_BOOST : 0);
+    if (p.stage < 2 && (p.watered || PLANTS[p.type].dry) && (p.prog += dt * g) >= PLANTS[p.type].time) { p.prog = 0; p.stage++; p.watered = false; }
   }
   if (rainLeft > 0) {
     rainLeft -= dt;
@@ -1855,6 +1884,7 @@ function update(dt) {
   const nh = HOUSES[house + 1];
   houseBtn.textContent = nh ? (house ? `Upgrade to ${nh.name} (${nh.cost})` : `Build a ${nh.name} (${nh.cost})`) : 'Mansion built!';
   if (sparkle > 0) sparkle -= dt;
+  { const ft = flute ? (fluteOn ? '6 Flute ♪' : '6 Flute') : ''; if (fluteBtn.textContent !== ft) fluteBtn.textContent = ft; fluteBtn.classList.toggle('on', fluteOn); }
   growBtn.textContent = cols >= MAX_COLS ? 'Island is max size' : `Grow island (${growCost()})`;
 }
 
@@ -2102,11 +2132,17 @@ function drawInside() {
   drawOverlays();
 }
 function drawHero(x, y) {
-  const step = Math.floor(hero.walk * 8) % 2, side = hero.dir === 'side' || !HERO[hero.dir] || fishing || area === 'pond';
+  const step = Math.floor(hero.walk * 8) % 2, side = hero.dir === 'side' || !HERO[hero.dir] || fishing || fluteOn || area === 'pond';
   const frame = side ? (hero.moving ? HERO[step] : HERO[0]) : HERO[hero.dir][hero.moving ? 1 + step : 0];
   const hx = Math.round(x - 4), hy = Math.round(y);
   softShadow(hx + 4, hy, 8, 2);
   frame.forEach((line, j) => { for (let i = 0; i < 8; i++) { const ch = line[!side || hero.face > 0 ? i : 7 - i]; if (ch !== '.') px(hx + i, hy - 10 + j - (hero.moving && Math.floor(hero.walk * 8) % 2 ? 1 : 0), 1, 1, HPAL[ch] || PAL[ch]); } });
+  if (fluteOn) {   // a little wooden flute held sideways at the mouth
+    const fx = hero.face > 0 ? hx + 5 : hx - 5, fy = hy - 5 + (hero.moving && Math.floor(hero.walk * 8) % 2 ? -1 : 0);
+    px(fx, fy, 8, 1, '#d7a86e'); px(fx, fy + 1, 8, 1, '#a1693d');
+    for (let i = 2; i < 8; i += 2) px(fx + (hero.face > 0 ? i : 7 - i), fy, 1, 1, '#4e342e');
+    return;
+  }
   if (inside || area === 'village') return;
   if (area === 'pond') { const rx = hx + (hero.face > 0 ? 7 : 0); for (let i = 0; i < 7; i++) px(rx + (hero.face > 0 ? i : -i), hy - 6 - i, 1, 1, '#8d6e63'); return; }
   if (tool === 'water') { px(hx + (hero.face > 0 ? 8 : -3), hy - 5, 3, 2, '#90a4ae'); }
@@ -2689,6 +2725,7 @@ const VILLAGERS = [
     'Music makes plants happy! While a song plays, they grow faster and sell for more.',
     'Play a song with the music player under the game, then look for the ♪ Music bonus sign.',
     'Fish love music too! They bite faster when a song is playing.',
+    'Plants love being sung to! Play them a tune on a flute and they grow faster.',
     'La la laaa! Want to hear my new song? ...Okay, maybe later!'] },
 ];
 function spots() {
@@ -2697,10 +2734,112 @@ function spots() {
     { x: 48, y: 102, name: 'Orders board', act: () => openPanel('board', boardPanel) },
     { x: 118, y: 102, name: 'Animal shop', act: () => openPanel('animals', animalPanel) },
     { x: 200, y: 102, name: 'Fishing shop', act: () => openPanel('fishshop', fishShopPanel) },
-    ...VILLAGERS.map(v => ({ x: v.x, y: v.still ? 102 : v.y, name: v.name, talk: v, act: () => msg(`${v.name}: ${v.lines[v.i++ % v.lines.length]}`, 7) })),
+    ...VILLAGERS.map(v => ({ x: v.x, y: v.still ? 102 : v.y, name: v.name, talk: v, act: v.name === 'Lulu' ? () => openPanel('lulu', luluPanel) : () => msg(`${v.name}: ${v.lines[v.i++ % v.lines.length]}`, 7) })),
   ];
 }
 function nearSpot() { let best = null, bd = 17; spots().forEach(s => { const d = Math.hypot(s.x - hero.x, s.y - hero.y); if (d < bd) { bd = d; best = s; } }); return best; }
+// ---- The Flute: play your own tune like a little piano. Plants near you love it! ----
+const FLUTE_COST = 150, FLUTE_BOOST = 1;   // watered plants within 2 squares grow this much extra (1 = twice as fast)
+// keyboard like a piano: the middle letter row is the white keys, the row above is the black keys
+const FKEYS = ['a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k', 'o', 'l', 'p', ';'];
+const FNAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E'];
+const fluteNear = k => {
+  if (!fluteOn || t - lastNote > 2.5 || inside || inScene()) return false;
+  const h = heroCell(); if (!h) return false;
+  const [a, b] = h.split(',').map(Number), [c, r] = k.split(',').map(Number);
+  return Math.abs(a - c) <= 2 && Math.abs(b - r) <= 2;
+};
+function fluteAudio() {
+  if (!fAC) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    fAC = new C(); fOut = fAC.createGain(); fOut.gain.value = .3; fOut.connect(fAC.destination);
+    fNoise = fAC.createBuffer(1, fAC.sampleRate, fAC.sampleRate);
+    const d = fNoise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (fAC.state === 'suspended') fAC.resume();
+  return fAC;
+}
+function noteOn(i) {
+  if (!fluteOn || fVoices[i]) return;
+  lastNote = t;
+  const [hx, hy] = heroScreen();
+  FX.notes.push({ x: hx + hero.face * 6, y: hy - 14, p: Math.random() * 6, life: 2.2, two: FNAMES[i].length > 1, c: TH.heart[i % TH.heart.length] });
+  // little notes float up from the plants you are playing to
+  if (!inside && !inScene()) { let n = 0; for (const k in field()) { const p = field()[k]; if (n < 6 && isPlant(p) && p.stage < 2 && fluteNear(k) && Math.random() < .5) { n++; const [c, r] = k.split(',').map(Number); FX.notes.push({ x: islandX() + c * T + 4, y: islandY() + r * T, p: Math.random() * 6, life: 1.6, two: false, c: TH.heart[(i + n) % TH.heart.length] }); } } }
+  const ac = fluteAudio(); if (!ac) return;
+  const now = ac.currentTime, f = 523.25 * Math.pow(2, i / 12);   // starts at C5, a flute's sweet spot
+  const env = ac.createGain(); env.gain.setValueAtTime(0, now); env.gain.linearRampToValueAtTime(.55, now + .05); env.gain.linearRampToValueAtTime(.42, now + .2);
+  env.connect(fOut);
+  const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(env);
+  const o2 = ac.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f * 2;
+  const g2 = ac.createGain(); g2.gain.value = .07; o2.connect(g2); g2.connect(env);
+  // a gentle wobble (vibrato) that comes in after a moment, like a real flute player
+  const lfo = ac.createOscillator(); lfo.frequency.value = 5.2;
+  const lg = ac.createGain(); lg.gain.setValueAtTime(0, now); lg.gain.linearRampToValueAtTime(f * .006, now + .4);
+  lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+  // breath: soft noise near the note
+  const nz = ac.createBufferSource(); nz.buffer = fNoise; nz.loop = true;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 2; bp.Q.value = 1.5;
+  const ng = ac.createGain(); ng.gain.setValueAtTime(.12, now); ng.gain.exponentialRampToValueAtTime(.025, now + .25);
+  nz.connect(bp); bp.connect(ng); ng.connect(env);
+  [o, o2, lfo, nz].forEach(s => s.start(now));
+  fVoices[i] = { env, srcs: [o, o2, lfo, nz] };
+  const el = document.querySelector(`#fkeys [data-n="${i}"]`); if (el) el.classList.add('down');
+}
+function noteOff(i) {
+  const v = fVoices[i]; if (!v) return; delete fVoices[i];
+  const el = document.querySelector(`#fkeys [data-n="${i}"]`); if (el) el.classList.remove('down');
+  const now = fAC.currentTime;
+  v.env.gain.cancelScheduledValues(now); v.env.gain.setValueAtTime(v.env.gain.value, now); v.env.gain.linearRampToValueAtTime(0, now + .12);
+  v.srcs.forEach(s => { try { s.stop(now + .15); } catch (e) {} });
+}
+function stopFlute() {
+  for (const i in fVoices) noteOff(+i);
+  fluteOn = false; const el = document.getElementById('flute'); if (el) el.hidden = true;
+  document.body.classList.remove('fluting');
+}
+function toggleFlute() {
+  if (fluteOn) { stopFlute(); return msg('You put your flute away.', 2); }
+  if (!flute) return msg('No flute yet! Lulu sells one in the Village. Open the Map (or press T) to go there.', 4);
+  if (!slot || paused) return;
+  fluteOn = true; $('flute').hidden = false; document.body.classList.add('fluting');
+  fluteAudio();
+  msg(touchUI ? 'Tap the keys to play! Watered plants near you grow faster while you play.' : 'Play with A S D F G H J K L (and W E T Y U O P for the black keys). Esc or 6 to stop.', 6);
+}
+{   // the on-screen keys (tap or click them, or use your keyboard)
+  const box = $('fkeys'); let w = 0;
+  FKEYS.forEach((k, i) => {
+    const black = FNAMES[i].length > 1, b = document.createElement('button');
+    b.className = black ? 'fk blk' : 'fk'; b.dataset.n = i; b.type = 'button'; b.tabIndex = -1;
+    b.innerHTML = `<i>${FNAMES[i]}</i><b>${k.toUpperCase()}</b>`;
+    if (black) b.style.left = `calc(${w} * var(--fw) - var(--fb) / 2)`; else w++;
+    const off = () => noteOff(i);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.releasePointerCapture?.(e.pointerId); noteOn(i); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, off));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    box.appendChild(b);
+  });
+  box.style.setProperty('--whites', w);
+  $('fclose').onclick = () => toggleFlute();
+}
+function luluPanel() {
+  const fi = () => { px(2, 8, 12, 2, '#d7a86e'); px(2, 10, 12, 1, '#a1693d'); for (let i = 5; i < 14; i += 2) px(i, 8, 1, 1, '#4e342e'); px(11, 4, 1, 3, '#7e57c2'); px(10, 6, 2, 1, '#7e57c2'); }; fi.size = [16, 14];
+  const L = VILLAGERS.find(v => v.name === 'Lulu');
+  return { title: "Lulu's music corner", note: 'Lulu: "Plants love being sung to! Play them a little tune and they grow faster."',
+    items: [
+      { icon: fi, name: 'Flute', tag: flute ? 'Yours' : '', on: flute,
+        info: `Play your own tunes with the keys, like a little piano. Watered plants within 2 squares of you grow twice as fast while you play.`,
+        btn: flute ? 'Play it' : `Buy ${FLUTE_COST}`,
+        click: () => {
+          if (flute) { closePanel(); return toggleFlute(); }
+          if (!canPay(FLUTE_COST)) return msg(`The flute costs ${FLUTE_COST} coins.`);
+          coins -= FLUTE_COST; flute = true; save(); closePanel();
+          msg(`You got a flute! Press 6 (or tap "6 Flute" at the top) to play it. Try it next to your plants!`, 6);
+        } },
+      { name: 'Chat with Lulu', info: 'Hear what Lulu has to say.', btn: 'Chat',
+        click: () => { closePanel(); msg(`Lulu: ${L.lines[L.i++ % L.lines.length]}`, 7); } },
+    ] };
+}
 // ---- Fishing: a little timing game ----
 function waterDist() { const W = SCN.pond.water, cx = Math.max(W[0], Math.min(W[2], hero.x)), cy = Math.max(W[1], Math.min(W[3], hero.y)); return Math.hypot(hero.x - cx, hero.y - cy); }
 const canFish = () => area === 'pond' && waterDist() < 11;
@@ -3024,8 +3163,10 @@ function loop(now) {
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
 // ---- "New update!" popup: shows once for players who had an older version ----
 // To announce an update: change GAME_VERSION and write what's new in NEWS.
-const GAME_VERSION = '2026-12-21a';
+const GAME_VERSION = '2026-12-21b';
 const NEWS = [
+  'NEW: the Flute! Buy it from Lulu in the Village, press 6 and play your own tune with the keys, like a little piano. Plants near you grow twice as fast while you play!',
+  'Plants take longer to grow now, and slow plants sell for MUCH more. Quick crops: Daisy, Carrot, Tulip. Rare slow crops: Star flower and the new Golden corn and Crystal lily.',
   'The game has a new name: Melody Meadow! Look for it on the start screen.',
   'New games now start with a step-by-step guide: plant, water, pick, sell!',
   'Fixed: coins could break and show NaN. You can no longer buy things you can\'t afford.',
