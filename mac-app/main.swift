@@ -92,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         web.setValue(false, forKey: "drawsBackground")       // no white flash while loading
         if #available(macOS 13.3, *) { web.isInspectable = true }
 
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1120, height: 860),
+        window = GameWindow(contentRect: NSRect(x: 0, y: 0, width: 1120, height: 860),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
         window.title = appName
@@ -425,6 +425,14 @@ extension AppDelegate {
                 }
             }
         }
+    }
+}
+
+/// A window that doesn't beep when a game key (W, A, S, D...) isn't used by anything else.
+final class GameWindow: NSWindow {
+    override func noResponder(for eventSelector: Selector) {
+        if eventSelector == #selector(NSResponder.keyDown(_:)) { return }
+        super.noResponder(for: eventSelector)
     }
 }
 
