@@ -26,7 +26,9 @@ my $res = dirname($file);
 my $cache = ($ENV{FG_CACHE} || "$ENV{HOME}/Library/Application Support/Floating Garden") . '/update';
 sub slurp { my $f = shift; open(my $h, '<', $f) or return ''; local $/; my $t = <$h> // ''; close $h; $t =~ s/\s+//g; return $t; }
 sub ver { my $v = slurp(shift); return $v =~ /^\d+$/ ? $v : 0; }
-sub game_file { return ver("$cache/version.txt") > ver("$res/version.txt") && -s "$cache/game.html" ? "$cache/game.html" : $file; }
+# An update the app found broken (blank garden) is listed in skip.txt and not used.
+sub game_file { my $cv = ver("$cache/version.txt");
+  return $cv > ver("$res/version.txt") && $cv != ver("$cache/skip.txt") && -s "$cache/game.html" ? "$cache/game.html" : $file; }
 my $base = slurp("$res/update-url.txt");
 if ($base =~ m{^https://[\w.-]+/[\w./-]*$} || ($ENV{FG_TEST} && $base =~ m{^http://127\.0\.0\.1:\d+/})) {
   if (!fork) {   # background check: never holds the game up

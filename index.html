@@ -454,7 +454,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
 </main>
 <audio id="audio"></audio>
 <script>
-{
+(function () {   // the whole game runs inside this function (older Macs need this; a plain { } block left the garden blank)
 // ================= Music player =================
 const $ = id => document.getElementById(id);
 const audio = $('audio'), nowEl = $('now'), listEl = $('list'), playBtn = $('play'), shufBtn = $('shuf'), seek = $('seek');
@@ -3319,7 +3319,7 @@ showSlots();
 restoreBackup();
 requestAnimationFrame(loop);
 window.__game = { travel, get area() { return area; }, get fishing() { return fishing; }, get farm() { return farm; }, get orders() { return orders; }, get skyPlots() { return skyPlots; }, get world() { return world; }, musicOn, get rod() { return rod; }, get stats() { return stats; }, sceneUse, interact, act, get market() { return market; }, setDay: v => dayNum = v, trySleep, innerCell, get inner() { return inner; }, actInside, grid, setTime: v => dayTime = v, get dayNum() { return dayNum; }, darkness, get inside() { return inside; }, room, setStats: o => Object.assign(stats, o), startSlot, get slot() { return slot; }, setCoins: v => coins = v, get house() { return house; }, get cut() { return cut; }, get coins() { return coins; }, get plots() { return plots; }, hero, heroCell, cellAt, islandX, islandY, expand, startMoveHouse, placeHouse, buildHouse, get houseAt() { return houseAt; }, get cols() { return cols; }, get movingHouse() { return movingHouse; } };
-}
+})();
 </script>
 </body>
 </html>
