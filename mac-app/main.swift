@@ -79,6 +79,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = true
         if #available(macOS 12.3, *) { cfg.preferences.isElementFullscreenEnabled = true }
 
+        if selfTestOut != nil {
+            let catcher = "window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)+' @'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>__errs.push('promise: '+String(e.reason)));"
+            cfg.userContentController.addUserScript(WKUserScript(source: catcher, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         web = WKWebView(frame: .zero, configuration: cfg)
         web.navigationDelegate = self
         web.uiDelegate = self
@@ -156,14 +160,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if action.targetFrame != nil && action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
         if isGame(url) || isSpotifyLogin(url) { return decisionHandler(.allow) }
         // Everything else (spotify: links, web pages) opens in its own app or the browser.
-        NSWorkspace.shared.open(url)
+        openOutside(url)
         decisionHandler(.cancel)
+    }
+
+    /// Opens a link outside the game. Spotify web links go straight to the Spotify
+    /// app when it is installed, so the game never sends you to a website for it.
+    func openOutside(_ url: URL) {
+        if url.host == "open.spotify.com",
+           NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.spotify.client") != nil {
+            let parts = url.path.split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
+                .filter { !$0.hasPrefix("intl-") }
+            var uri = "spotify:" + parts.map { $0.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? $0 }.joined(separator: ":")
+            if parts.isEmpty { uri = "spotify:" }
+            if let s = URL(string: uri) { NSWorkspace.shared.open(s); return }
+        }
+        NSWorkspace.shared.open(url)
     }
 
     // window.open / links that open a new tab: show them in the browser instead.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = action.request.url, url.scheme != "about" { NSWorkspace.shared.open(url) }
+        if let url = action.request.url, url.scheme != "about" { openOutside(url) }
         return nil
     }
 
@@ -291,11 +309,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 }
                 try? report.write(to: out, atomically: true, encoding: .utf8)
                 self.web.takeSnapshot(with: nil) { img, _ in
-                    if let img = img, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-                       let png = rep.representation(using: .png, properties: [:]) {
-                        try? png.write(to: out.deletingPathExtension().appendingPathExtension("png"))
+                    self.savePNG(img, out.deletingPathExtension().appendingPathExtension("png"))
+                    self.themeTests(["glow", "cute", "classic", "tuff"], out: out)
+                }
+            }
+        }
+    }
+}
+
+extension AppDelegate {
+    func savePNG(_ img: NSImage?, _ url: URL) {
+        if let img = img, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+           let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: url) }
+    }
+    func appendReport(_ line: String, _ out: URL) {
+        let old = (try? String(contentsOf: out, encoding: .utf8)) ?? ""
+        try? (old + line + "\n").write(to: out, atomically: true, encoding: .utf8)
+    }
+    /// Plays a game in each theme and checks the garden really draws (not a black box).
+    func themeTests(_ themes: [String], out: URL) {
+        guard let th = themes.first else { NSApp.terminate(nil); return }
+        let setup = "localStorage.setItem('fg-theme','\(th)');localStorage.setItem('fg-tut-done','1');localStorage.setItem('fg-intro-seen','1');try{localStorage.setItem('fg-seen-ver',GAME_VERSION)}catch(e){};1"
+        web.evaluateJavaScript(setup) { _, _ in
+            self.web.reload()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                let start = "(()=>{const b=[...document.querySelectorAll('#slotlist button')][0];if(b)b.click();return 1})()"
+                self.web.evaluateJavaScript(start) { _, _ in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                        let check = "(()=>{const c=document.querySelector('canvas');let lit='?';try{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]>60)n++;lit=(n/(d.length/4)).toFixed(3)}catch(e){lit='err '+e}return JSON.stringify({theme:document.body.className,lit,errs:(window.__errs||[]).slice(0,8)})})()"
+                        self.web.evaluateJavaScript(check) { v, e in
+                            self.appendReport("theme-\(th)=\(v ?? "nil") \(e.map { "\($0)" } ?? "")", out)
+                            self.web.takeSnapshot(with: nil) { img, _ in
+                                self.savePNG(img, out.deletingLastPathComponent().appendingPathComponent("selftest-\(th).png"))
+                                self.themeTests(Array(themes.dropFirst()), out: out)
+                            }
+                        }
                     }
-                    NSApp.terminate(nil)
                 }
             }
         }

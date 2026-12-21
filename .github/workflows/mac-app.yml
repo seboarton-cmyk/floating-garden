@@ -26,7 +26,7 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/out"
           ( MM_SELFTEST="$OUT/selftest.txt" "$OUT/Melody Meadow.app/Contents/MacOS/Melody Meadow" > "$OUT/app-log.txt" 2>&1 & PID=$!
-            for i in $(seq 60); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+            for i in $(seq 150); do kill -0 $PID 2>/dev/null || break; sleep 1; done
             kill $PID 2>/dev/null || true )
           echo "---- app output ----" >> "$OUT/build-log.txt"; cat "$OUT/app-log.txt" >> "$OUT/build-log.txt" || true
           ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i melody && cat ~/Library/Logs/DiagnosticReports/*elody* | head -80 >> "$OUT/build-log.txt" || true
@@ -50,6 +50,6 @@ jobs:
             --title "Melody Meadow for Mac (latest build)" --target "$GITHUB_SHA" \
             --notes "Built automatically from the mac-app folder. Download Melody-Meadow-Mac.zip."
           echo "commit $GITHUB_SHA" >> "$OUT/build-log.txt"
-          for F in build-log.txt Melody-Meadow-Mac.zip selftest.txt selftest.png; do
+          for F in build-log.txt Melody-Meadow-Mac.zip selftest.txt selftest.png selftest-glow.png selftest-cute.png selftest-classic.png selftest-tuff.png; do
             [ -f "$OUT/$F" ] && gh release upload "$TAG" --clobber "$OUT/$F" || true
           done
