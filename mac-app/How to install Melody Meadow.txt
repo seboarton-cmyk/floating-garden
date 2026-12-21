@@ -1,0 +1,31 @@
+HOW TO INSTALL MELODY MEADOW ON YOUR MAC
+=======================================
+
+1. Drag "Melody Meadow" into your Applications folder.
+   (Open a new Finder window, click Applications on the left, then drag
+   the Melody Meadow app from this folder into it.)
+
+2. Open your Applications folder and double-click Melody Meadow.
+
+3. THE FIRST TIME ONLY your Mac will say it can't check the app
+   ("Apple could not verify Melody Meadow..."). That's normal for games
+   that aren't from the App Store. To open it anyway:
+     a. Click Done.
+     b. Open System Settings (the grey cog in the Dock or the Apple menu).
+     c. Click Privacy & Security on the left.
+     d. Scroll down to the Security part. Next to
+        "Melody Meadow was blocked...", click Open Anyway.
+     e. Type your Mac password (or use Touch ID), then click Open Anyway.
+
+   After that it opens like any other app, in its own window, with its own
+   icon in the Dock.
+
+4. Keep it in the Dock (optional): while the game is open, right-click
+   (or Control-click) its icon in the Dock, choose Options, then Keep in Dock.
+
+Good to know
+- If you use the Spotify app, the first time the game controls it your Mac
+  asks "Melody Meadow wants to control Spotify". Click Allow.
+- Your saves from the old Floating Garden app come with you.
+- The game updates by itself when there's a new version.
+- You can delete the old "Floating Garden" app once this one works.

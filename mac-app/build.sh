@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds "Melody Meadow.app" (works on Apple silicon and Intel Macs) and a zip of it.
 # Needs a Mac with Xcode or the Command Line Tools. Usage: mac-app/build.sh [out-dir]
-set -euo pipefail
+set -euxo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 OUT="${1:-$ROOT/build}"
@@ -24,7 +24,11 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"
 
-rm -f "$OUT/Melody-Meadow-Mac.zip"
-(cd "$OUT" && ditto -c -k --sequesterRsrc --keepParent "Melody Meadow.app" "Melody-Meadow-Mac.zip")
+# The zip holds the app and a short "How to install" guide.
+rm -rf "$OUT/Melody-Meadow-Mac.zip" "$OUT/zip"; mkdir "$OUT/zip"
+ditto "$APP" "$OUT/zip/Melody Meadow.app"
+cp "$HERE/How to install Melody Meadow.txt" "$OUT/zip/"
+ditto -c -k --sequesterRsrc "$OUT/zip" "$OUT/Melody-Meadow-Mac.zip"
+rm -rf "$OUT/zip"
 echo "Built $APP"
 echo "Zip:  $OUT/Melody-Meadow-Mac.zip"

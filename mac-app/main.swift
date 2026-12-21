@@ -169,6 +169,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     // If the page ever fails to load (for example the server was stopped), try again.
     func webView(_ webView: WKWebView, didFailProvisionalNavigation nav: WKNavigation!, withError error: Error) {
+        let e = error as NSError
+        let failed = e.userInfo[NSURLErrorFailingURLErrorKey] as? URL
+        guard e.domain == NSURLErrorDomain, e.code != NSURLErrorCancelled, let u = failed, isGame(u) else { return }
         DispatchQueue.global().async {
             if self.server.ensureRunning() {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { webView.load(URLRequest(url: gameURL)) }
@@ -267,10 +270,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
             let js = """
             (async () => {
-              const r = { title: document.title, url: location.href, app: typeof FG_APP !== 'undefined' && FG_APP,
+              const r = { title: document.title, url: location.href,
+                          app: location.protocol === 'http:' && /^(127\\.0\\.0\\.1|localhost)$/.test(location.hostname),
                           canvas: !!document.querySelector('canvas'), slots: !!document.getElementById('slots') };
               try { r.ping = (await fetch('/ping', {cache:'no-store'})).status; } catch (e) { r.ping = String(e); }
               try { r.sp = (await fetch('/sp/state', {headers:{'X-FG':'1'}, cache:'no-store'})).status; } catch (e) { r.sp = String(e); }
+              try { r.backup = await backup(); } catch (e) { r.backup = String(e); }
               try { r.saveGet = (await fetch('/fgsave', {headers:{'X-FG':'1'}, cache:'no-store'})).status; } catch (e) { r.saveGet = String(e); }
               try { localStorage.setItem('mm-test', '1'); r.storage = localStorage.getItem('mm-test') === '1'; localStorage.removeItem('mm-test'); } catch (e) { r.storage = String(e); }
               try { await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{videoCapabilities:[{contentType:'video/mp4; codecs="avc1.42E01E"'}]}]); r.widevine = true; } catch (e) { r.widevine = false; }
