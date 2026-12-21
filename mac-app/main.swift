@@ -12,6 +12,7 @@ let appName = "Melody Meadow"
 let gameURL = URL(string: "http://127.0.0.1:5173/")!
 let serverVersionPath = "fgv6"   // the server in this app answers this; older ones get replaced
 let selfTestOut = ProcessInfo.processInfo.environment["MM_SELFTEST"]   // used by the build checks only
+let diagOut = ProcessInfo.processInfo.environment["MM_DIAG"]   // problem report: opens the game as normal, notes any errors, quits
 
 // ---------------- The game's private server ----------------
 final class GameServer {
@@ -79,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = true
         if #available(macOS 12.3, *) { cfg.preferences.isElementFullscreenEnabled = true }
 
-        if selfTestOut != nil {
+        if selfTestOut != nil || diagOut != nil {
             let catcher = "window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)+' @'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>__errs.push('promise: '+String(e.reason)));"
             cfg.userContentController.addUserScript(WKUserScript(source: catcher, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -115,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                     self.web.loadFileURL(f, allowingReadAccessTo: f.deletingLastPathComponent())
                 }
                 if selfTestOut != nil { self.runSelfTest(serverOK: ok) }
+                if diagOut != nil { self.runDiag(serverOK: ok) }
             }
         }
 
@@ -318,6 +320,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 }
 
 extension AppDelegate {
+    /// Writes what the game looks like from the inside (errors, version, canvas) without changing anything.
+    func runDiag(serverOK: Bool) {
+        let out = URL(fileURLWithPath: diagOut!)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+            let js = "(()=>{const c=document.querySelector('canvas');let lit='?';try{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]>60)n++;lit=(n/(d.length/4)).toFixed(3)}catch(e){lit='err '+e}const ls={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);ls[k]=k==='fg-theme'||k==='fg-seen-ver'?localStorage.getItem(k):localStorage.getItem(k).length}}catch(e){}let gv='?';try{gv=GAME_VERSION}catch(e){gv='err '+e}return JSON.stringify({title:document.title,gv,ua:navigator.userAgent,dpr:devicePixelRatio,w:innerWidth,h:innerHeight,cw:c&&c.width,ch:c&&c.height,lit,errs:window.__errs||[],ls,buttons:[...document.querySelectorAll('#tools button')].map(b=>b.textContent).slice(0,12)})})()"
+            self.web.evaluateJavaScript(js) { v, e in
+                let txt = "serverOK=\(serverOK)\nmacOS=\(ProcessInfo.processInfo.operatingSystemVersionString)\ndiag=\(v ?? "nil")\nerr=\(e.map { "\($0)" } ?? "")\n"
+                try? txt.write(to: out, atomically: true, encoding: .utf8)
+                self.web.takeSnapshot(with: nil) { img, _ in
+                    self.savePNG(img, out.deletingPathExtension().appendingPathExtension("png"))
+                    NSApp.terminate(nil)
+                }
+            }
+        }
+    }
+
     func savePNG(_ img: NSImage?, _ url: URL) {
         if let img = img, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
            let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: url) }
