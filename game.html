@@ -896,8 +896,10 @@ const PLANTS = {
   rainbowrose:{ name:'Rainbow rose', cost:80, sell:650, time:240, sky:true, magic:true, art:['.ryyo...','rRBGyo..','.rRBGo..','..rRo...','...g.G..','.G.gGG..','.GGg....','...g....','...g....'] },
 };
 // quick crops are cheap, slow crops are worth a lot
+// Plants sleep at night (7 PM to 5:30 AM) and grow faster in the daytime sun to make up for it.
+const DAY_GROW = 1.5;
 const tierOf = P => P.time <= 20 ? 'Quick' : P.time <= 60 ? 'Steady' : P.time <= 150 ? 'Slow' : 'Rare and slow';
-const growText = P => { const s = P.time * 2; return s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`; };
+const growText = P => { const s = Math.round(P.time * 2 / DAY_GROW); return s < 60 ? `${s} sec` : `${Math.round(s / 60)} min`; };
 let seedType = 'daisy', unlocked = [], bag = { daisy: 5 }, stock = {}, stockDay = 0;   // the shop restocks every morning
 // how many of each seed the shop gets: free ones always come in, fancy ones are rarer
 function rollStock() {
@@ -975,6 +977,7 @@ function sunset() {    // orange glow around sunrise and sunset
   return Math.max(bump(18.5, 1.8), bump(6, 1.3));
 }
 const isNight = () => { const h = hourNow(); return h >= 19 || h < 5.5; };
+let nightWas = null;   // to say when the plants fall asleep and wake up
 function clockText() {
   const h = hourNow(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
   return `Day ${dayNum}  ${(hh % 12) || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
@@ -1143,9 +1146,8 @@ function sleep() {
   const dream = h >= 0 && h < 1 && stars >= 3 && !stats.secret;   // the secret: sleep at midnight with 3 glowing star flowers
   setTimeout(() => {
     dayTime = 1 / 24; dayNum++; const fresh = checkRestock(true);
-    let grew = 0;
-    for (const F of [plots, skyPlots]) for (const k in F) { const p = F[k]; if (isPlant(p) && p.stage < 2 && p.watered) { p.stage++; p.prog = 0; p.watered = false; grew++; } }
-    msg(`Good morning! Day ${dayNum}.` + (grew ? ` ${grew} watered plant${grew > 1 ? 's' : ''} grew overnight!` : '') + (fresh ? ' The Seed shop has new seeds!' : ''), 6);
+    nightWas = false;   // plants slept through the night with you and start growing again now
+    msg(`Good morning! Day ${dayNum}. Your plants are awake and growing again.` + (fresh ? ' The Seed shop has new seeds!' : ''), 6);
     if (dream) setTimeout(() => specialEnding('secret'), 900);
     save();
   }, 1100);
@@ -1192,6 +1194,7 @@ let gifted = false;   // Dad's 20 coins: only once per save slot
 let slot = 0, stats = { harvests: 0, decorSpent: 0, time: 0 }, ending = '';
 function readSlot(n) { try { return JSON.parse(localStorage.getItem(slotKey(n)) || 'null'); } catch (e) { return null; } }
 function loadSlot(n) {
+  nightWas = null;
   inside = false; $('shop').hidden = true; slot = n; coins = 0; cols = 6; plots = {}; house = 0; newGame = true; ending = ''; houseAt = { x: cols * T / 2, r: 0 }; movingHouse = false;
   stats = { harvests: 0, decorSpent: 0, time: 0, fish: 0, orders: 0, fishSeen: {} }; dayTime = 0; dayNum = 1;
   area = 'home'; skyPlots = {}; world = { pond: false, sky: false }; rod = 0; fishing = null; flute = false; stopFlute(); farm = { hens: 0, hives: 0, eggs: 0, honey: 0, day: 1 }; orders = []; ordersDay = 0; inner = { floor: {}, wall: {}, rugs: {} }; pets = []; activePet = ''; market = { next: 2, here: false, day: 0, offer: [] }; gifted = false; unlocked = []; bag = { daisy: 5 }; rollStock();
@@ -1569,7 +1572,7 @@ const TUT = [
   ['Save slots and endings', 'Use "Save slots" at the top to switch between 3 games. Finish the mansion to see an ending. How you play changes which one you get. There are 12 to find! Pets, flowers, your house and more can all change the ending. Get 10,000 coins after the mansion for a bonus one, and there is a secret one too...'],
   ['Build your house', 'Save up and click "Build a Tent" at the top. Keep upgrading: hut, cottage, big house... all the way to a mansion! Walk up into the door to go in, and out the bottom to leave.'],
   ['Decorate your house', 'Your house starts empty! Inside, open the Furniture shop, pick something, and click (or tap Use) to place it where you stand. To move something, stand on it and press E (or tap E): you get your coins back. Bigger houses unlock fancier furniture.'],
-  ['Day and night', 'A day lasts 5 minutes. At night, stand on your bed (buy one first!) and press E (or tap Sleep on a phone) to sleep until morning. Watered plants grow overnight!'],
+  ['Day and night', 'A day lasts 5 minutes. At night, stand on your bed (buy one first!) and press E (or tap Sleep on a phone) to sleep until morning. Plants sleep at night and stop growing, so sleeping skips straight to the next sunny morning. In the daytime sun they grow extra fast!'],
   ['Pets', 'Every few days a pet merchant shows up on the left side of your island with 3 random pets. Some are rare! Walk up to them and press E (or tap E) to shop. One pet follows you. Choose which with "My pets", and the rest wait in your house.'],
   ['New places', 'Open the Map (or press T) to travel. The Village has an Orders board, an Animal shop and a Fishing shop. Unlock the Pond to go fishing, and the Sky island to grow rare seeds.'],
   ['Fishing', 'At the Pond, walk to the water or onto the dock and press E (or tap E) to cast. When the "!" pops up, press E again while the white line is in the green part. Rare fish are worth lots!'],
@@ -1859,6 +1862,9 @@ function update(dt) {
     if (dy > 0 && hero.y >= R.bottom - .01 && Math.abs(hero.x - R.door) < 9) exitHouse();
   }
   const grow = musicOn() ? 1.5 : 1;   // music bonus: plants grow faster while a song plays
+  const night = isNight(), sun = night ? 0 : DAY_GROW;   // plants sleep at night
+  if (nightWas !== null && night !== nightWas && sleepFade <= 0 && !cut) msg(night ? 'Night time! Your plants are sleeping until morning. Zzz...' : 'Good morning! Your plants are awake and growing again.', 4);
+  nightWas = night;
   for (const F of [plots, skyPlots]) for (const k in F) {
     const p = F[k];
     if (p.type === 'sprinkler') {
@@ -1870,7 +1876,7 @@ function update(dt) {
       continue;
     }
     if (!isPlant(p)) continue;
-    const g = grow + (F === field() && fluteNear(k) ? FLUTE_BOOST : 0);
+    const g = (grow + (F === field() && fluteNear(k) ? FLUTE_BOOST : 0)) * sun;
     if (p.stage < 2 && (p.watered || PLANTS[p.type].dry) && (p.prog += dt * g) >= PLANTS[p.type].time) { p.prog = 0; p.stage++; p.watered = false; }
   }
   if (rainLeft > 0) {
@@ -2478,6 +2484,11 @@ function draw() {
     if (p.stage === 2) heartPx(x + 1, bottom - art.length - 6 + Math.round(Math.sin(rt * 3 + c) * 1.5), TH.heart[0]);
     if (PLANTS[p.type].magic && p.stage === 2) lights.push(['lamp', x - 2, bottom + 2]);
     if (p.stage === 2 || PLANTS[p.type].dry) {} else if (!p.watered && t % 1 < .6) { px(x + 9, bottom - 10, 2, 3, '#29b6f6'); px(x + 9, bottom - 11, 1, 1, '#81d4fa'); }
+    if (p.stage < 2 && isNight()) {   // sleeping plants: a little z floats up
+      const zt = (rt * .7 + (c * 7 + r * 3) * .13) % 1;
+      ctx.font = '8px VT323, monospace'; ctx.globalAlpha = Math.min(1, (1 - zt) * 2); ctx.fillStyle = '#e1f5fe';
+      ctx.fillText(zt < .5 ? 'z' : 'Z', x + 6 + Math.round(zt * 2), bottom - art.length - 1 - Math.round(zt * 5)); ctx.globalAlpha = 1;
+    }
   }
   }
   const box = (k, col) => { if (!k) return; const [c, r] = k.split(',').map(Number); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(ox + c * T + .5, oy + r * T + .5, T - 1, T - 1); };
@@ -3080,7 +3091,7 @@ function drawOverlays() {
   const ct = clockText(), w = Math.ceil(ctx.measureText(ct).width) + 8;
   ctx.fillStyle = TH.clockBg; ctx.fillRect(VW - w - 2, 3, w - 2, 12); ctx.fillRect(VW - w - 3, 4, w, 10);
   ctx.fillStyle = isNight() ? TH.clockNight : TH.clockDay; ctx.fillText(ct, VW - w + 1, 12);
-  const tags = []; if (!inside && area !== 'home' && !cut) tags.push(AREAS.find(a => a.id === area).name); if (musicOn() && !cut) tags.push('♪ Music bonus!');
+  const tags = []; if (!inside && area !== 'home' && !cut) tags.push(AREAS.find(a => a.id === area).name); if (musicOn() && !cut) tags.push('♪ Music bonus!'); if (isNight() && !cut) tags.push('Plants are sleeping zzz');
   let ty = 3; tags.forEach(tx => { const tw = Math.ceil(ctx.measureText(tx).width) + 8; ctx.fillStyle = TH.clockBg; ctx.fillRect(3, ty + 1, tw, 10); ctx.fillRect(4, ty, tw - 2, 12); ctx.fillStyle = tx[0] === '♪' ? TH.pop : (isNight() ? TH.clockNight : TH.clockDay); ctx.fillText(tx, 7, ty + 9); ty += 14; });
   if (sleepFade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, Math.min(sleepFade, 2.4 - sleepFade) * 1.6)})`; ctx.fillRect(0, 0, VW, VH);
     ctx.font = '16px VT323, monospace'; ctx.fillStyle = '#fff'; if (sleepFade > .8 && sleepFade < 1.8) ctx.fillText('Zzz...', VW / 2 - 16, VH / 2); }
