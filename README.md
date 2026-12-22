@@ -146,7 +146,7 @@ Pick a tab in the music player under the game:
 
 ## 🎨 Themes
 
-Click **Theme** to switch between **Classic** (the default), **Cute**, **Night glow** and **Tuff**. Each one has its own farmer!
+Click **Theme** to switch between **Classic** (the default), **Cute**, **Night glow** and **Tuff**. Each one has its own farmer, and on Classic you can pick a girl or a boy on the save slots screen. Tuff is the dark, calm one.
 
 ---
 
