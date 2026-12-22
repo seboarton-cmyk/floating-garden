@@ -87,7 +87,8 @@ final class GameUpdater {
     func run(status: (String) -> Void) {
         let res = Bundle.main.resourceURL!
         guard let baseText = read(res.appendingPathComponent("update-url.txt"))?.trimmingCharacters(in: .whitespacesAndNewlines),
-              baseText.hasPrefix("https://"), let base = URL(string: baseText.hasSuffix("/") ? baseText : baseText + "/") else { return }
+              baseText.hasPrefix("https://") || (ProcessInfo.processInfo.environment["MM_UPDATE_HTTP_OK"] != nil && baseText.hasPrefix("http://127.0.0.1:")),
+              let base = URL(string: baseText.hasSuffix("/") ? baseText : baseText + "/") else { return }
         let bundledV = num(read(res.appendingPathComponent("version.txt")))
         let cachedV = num(read(upd.appendingPathComponent("version.txt")))
         let skipV = num(read(upd.appendingPathComponent("skip.txt")))
@@ -99,7 +100,7 @@ final class GameUpdater {
         let (vd, vr) = get(base.appendingPathComponent("version.txt"), timeout: 4)
         guard vr?.statusCode == 200, let vdata = vd else { return }   // offline: play what we have
         let remoteV = num(String(data: vdata, encoding: .utf8))
-        guard remoteV > 0 else { return }
+        guard remoteV > 0, remoteV >= haveV else { return }   // the app already has a newer game
         if remoteV > haveV { status("Updating Melody Meadow") }
         let etagKey = "gameETag"
         let etag = remoteV > haveV ? nil : UserDefaults.standard.string(forKey: etagKey)
