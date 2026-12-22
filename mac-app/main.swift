@@ -84,10 +84,13 @@ final class GameUpdater {
     private func num(_ s: String?) -> Int { Int((s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0 }
     private func read(_ u: URL) -> String? { try? String(contentsOf: u, encoding: .utf8) }
 
+    private func log(_ t: String) { FileHandle.standardError.write(("update: " + t + "\n").data(using: .utf8)!) }
+
     func run(status: (String) -> Void) {
         let res = Bundle.main.resourceURL!
         guard let baseText = read(res.appendingPathComponent("update-url.txt"))?.trimmingCharacters(in: .whitespacesAndNewlines),
-              baseText.hasPrefix("https://"), let base = URL(string: baseText.hasSuffix("/") ? baseText : baseText + "/") else { return }
+              baseText.hasPrefix("https://") || (ProcessInfo.processInfo.environment["MM_UPDATE_HTTP_OK"] != nil && baseText.hasPrefix("http://127.0.0.1:")),
+              let base = URL(string: baseText.hasSuffix("/") ? baseText : baseText + "/") else { log("no update address"); return }
         let bundledV = num(read(res.appendingPathComponent("version.txt")))
         let cachedV = num(read(upd.appendingPathComponent("version.txt")))
         let skipV = num(read(upd.appendingPathComponent("skip.txt")))
@@ -97,16 +100,17 @@ final class GameUpdater {
 
         status("Checking for updates")
         let (vd, vr) = get(base.appendingPathComponent("version.txt"), timeout: 4)
-        guard vr?.statusCode == 200, let vdata = vd else { return }   // offline: play what we have
+        guard vr?.statusCode == 200, let vdata = vd else { log("version check failed \(vr?.statusCode ?? -1)"); return }   // offline: play what we have
         let remoteV = num(String(data: vdata, encoding: .utf8))
-        guard remoteV > 0 else { return }
+        log("remote \(remoteV), have \(haveV)")
+        guard remoteV > 0, remoteV >= haveV else { return }   // the app already has a newer game
         if remoteV > haveV { status("Updating Melody Meadow") }
         let etagKey = "gameETag"
         let etag = remoteV > haveV ? nil : UserDefaults.standard.string(forKey: etagKey)
         let (gd, gr) = get(base.appendingPathComponent("game.html"), timeout: 20, etag: etag)
         guard gr?.statusCode == 200, let game = gd, game.count > 50000,
               let text = String(data: game, encoding: .utf8),
-              text.range(of: "<title>(Floating Garden|Melody Meadow)", options: .regularExpression) != nil else { return }
+              text.range(of: "<title>(Floating Garden|Melody Meadow)", options: .regularExpression) != nil else { log("game download failed \(gr?.statusCode ?? -1) \(gd?.count ?? -1)"); return }
         if let e = gr?.value(forHTTPHeaderField: "ETag") { UserDefaults.standard.set(e, forKey: etagKey) }
         guard game != haveGame else { return }   // already have this one
         status("Updating Melody Meadow")
@@ -120,7 +124,8 @@ final class GameUpdater {
             try "\(newV)\n".write(to: upd.appendingPathComponent("version.txt"), atomically: true, encoding: .utf8)
             try? FileManager.default.removeItem(at: upd.appendingPathComponent("skip.txt"))
             status("Starting the new version")
-        } catch { }
+            log("saved version \(newV)")
+        } catch { log("save failed \(error)") }
     }
 }
 
