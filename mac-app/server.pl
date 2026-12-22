@@ -25,6 +25,7 @@ use File::Basename qw(dirname);
 my $res = dirname($file);
 my $cache = ($ENV{FG_CACHE} || "$ENV{HOME}/Library/Application Support/Floating Garden") . '/update';
 sub slurp { my $f = shift; open(my $h, '<', $f) or return ''; local $/; my $t = <$h> // ''; close $h; $t =~ s/\s+//g; return $t; }
+sub readall { my $f = shift; open(my $h, '<:raw', $f) or return ''; local $/; my $t = <$h> // ''; close $h; return $t; }
 sub ver { my $v = slurp(shift); return $v =~ /^\d+$/ ? $v : 0; }
 # An update the app found broken (blank garden) is listed in skip.txt and not used.
 sub game_file { my $cv = ver("$cache/version.txt");
@@ -38,11 +39,20 @@ if ($base =~ m{^https://[\w.-]+/[\w./-]*$} || ($ENV{FG_TEST} && $base =~ m{^http
     system('/bin/mkdir', '-p', $cache);
     if (system($curl, '-fsSL', '--max-time', '15', '-o', "$cache/v.tmp", "$base/version.txt") == 0) {
       my $new = ver("$cache/v.tmp");
-      if ($new > ver("$cache/version.txt") && $new > ver("$res/version.txt")
+      # Fetch the game when its version is newer, and also when the version number
+      # stayed the same but the game itself changed (someone forgot to bump it).
+      if ($new >= ver("$cache/version.txt") && $new >= ver("$res/version.txt")
           && system($curl, '-fsSL', '--max-time', '60', '-o', "$cache/g.tmp", "$base/game.html") == 0) {
         my $g = do { open(my $h, '<', "$cache/g.tmp"); local $/; <$h> // '' };
-        if (length($g) > 50000 && $g =~ /<title>(?:Floating Garden|Melody Meadow)[^<]*<\/title>/) {   # only a real game file
+        my $old = readall("$cache/game.html"); my $mine = readall($file);
+        if (length($g) > 50000 && $g =~ /<title>(?:Floating Garden|Melody Meadow)[^<]*<\/title>/   # only a real game file
+            && $g ne $old && $g ne $mine) {
+          # same number but new game: count it one higher, so it wins over the copy in the app
+          my $v = $new; $v = ver("$res/version.txt") + 1 if $v <= ver("$res/version.txt");
+          $v = ver("$cache/version.txt") + 1 if $v <= ver("$cache/version.txt") && $old ne '';
+          if (open(my $vh, '>', "$cache/v.tmp")) { print $vh "$v\n"; close $vh; }
           rename("$cache/g.tmp", "$cache/game.html"); rename("$cache/v.tmp", "$cache/version.txt");
+          unlink("$cache/skip.txt");
         }
       }
     }
