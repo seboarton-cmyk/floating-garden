@@ -1836,7 +1836,7 @@ $('pclose').onclick = closePanel;
 $('use').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) act(); });
 $('ebtn').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) interact(); });
 $('qbtn').addEventListener('pointerdown', e => { e.preventDefault(); if (!paused) nextSeed(); });
-addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; if (FKEYS.includes(k)) noteOff(FKEYS.indexOf(k)); });
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; [k, 'shift+' + k].forEach(n => { if (FKEYS.includes(n)) noteOff(FKEYS.indexOf(n)); }); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
@@ -1850,7 +1850,8 @@ addEventListener('keydown', e => {
   if (cut) { if ((k === ' ' || k === 'enter') && !e.repeat) nextLine(); else if (k === 'escape') endCut(); return; }
   if (paused) { if (k === 'escape') closeTut(); return; }
   if (k === 'escape' && movingHouse) { movingHouse = false; return msg('Your house stays where it is.', 2.5); }
-  if (fluteOn && FKEYS.includes(k)) { keys[k] = false; e.preventDefault(); if (!e.repeat) noteOn(FKEYS.indexOf(k)); return; }
+  const fk = e.shiftKey && FKEYS.includes('shift+' + k) ? 'shift+' + k : k;   // Shift+Z, X, V, B, N = the low black keys
+  if (fluteOn && FKEYS.includes(fk)) { keys[k] = false; e.preventDefault(); if (!e.repeat) noteOn(FKEYS.indexOf(fk)); return; }
   if (k === '6' || (fluteOn && k === 'escape')) { if (!e.repeat) toggleFlute(); return; }
   if (k === ' ' && !e.repeat) { if (e.target.tagName === 'BUTTON') e.target.blur(); act(); }
   else if (k === 'e' && !e.repeat) interact();
@@ -2886,8 +2887,8 @@ function nearSpot() { let best = null, bd = 17; spots().forEach(s => { const d =
 // ---- The Flute: play your own tune like a little piano. Plants near you love it! ----
 const FLUTE_COST = 150, FLUTE_BOOST = 1;   // watered plants within 2 squares grow this much extra (1 = twice as fast)
 // keyboard like a piano: the middle letter row is the white keys, the row above is the black keys,
-// and the bottom row (Z to M) is 7 lower notes. '' = a black key you tap or click on screen
-const FKEYS = ['z', '', 'x', '', 'c', 'v', '', 'b', '', 'n', '', 'm', 'a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k', 'o', 'l', 'p', ';'];
+// and the bottom row (Z to M) is 7 lower notes. Its black keys are Shift + the white key on their left
+const FKEYS = ['z', 'shift+z', 'x', 'shift+x', 'c', 'v', 'shift+v', 'b', 'shift+b', 'n', 'shift+n', 'm', 'a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k', 'o', 'l', 'p', ';'];
 const FNAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E'];
 const fluteNear = k => {
   if (!fluteOn || t - lastNote > 2.5 || inside || inScene()) return false;
@@ -2918,7 +2919,7 @@ function noteOn(i) {
   env.connect(fOut);
   const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(env);
   const o2 = ac.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f * 2;
-  const g2 = ac.createGain(); g2.gain.value = .07; o2.connect(g2); g2.connect(env);
+  const g2 = ac.createGain(); g2.gain.value = i < 12 ? .22 : .07;   // low notes get more overtone so small laptop speakers can play them o2.connect(g2); g2.connect(env);
   // a gentle wobble (vibrato) that comes in after a moment, like a real flute player
   const lfo = ac.createOscillator(); lfo.frequency.value = 5.2;
   const lg = ac.createGain(); lg.gain.setValueAtTime(0, now); lg.gain.linearRampToValueAtTime(f * .006, now + .4);
@@ -2950,14 +2951,14 @@ function toggleFlute() {
   if (!slot || paused) return;
   fluteOn = true; $('flute').hidden = false; document.body.classList.add('fluting');
   fluteAudio();
-  msg(touchUI ? 'Tap the keys to play! Watered plants near you grow faster while you play.' : 'Play with A S D F G H J K L ; (W E T Y U O P are the black keys) and Z X C V B N M for low notes. Esc or 6 to stop.', 6);
+  msg(touchUI ? 'Tap the keys to play! Watered plants near you grow faster while you play.' : 'Play with A S D F G H J K L ; (W E T Y U O P are the black keys) and Z X C V B N M for low notes (hold Shift for their black keys). Esc or 6 to stop.', 6);
 }
 {   // the on-screen keys (tap or click them, or use your keyboard)
   const box = $('fkeys'); let w = 0;
   FKEYS.forEach((k, i) => {
     const black = FNAMES[i].length > 1, b = document.createElement('button');
     b.className = black ? 'fk blk' : 'fk'; b.dataset.n = i; b.type = 'button'; b.tabIndex = -1;
-    b.innerHTML = `<i>${FNAMES[i]}</i><b>${k.toUpperCase()}</b>`;
+    b.innerHTML = `<i>${FNAMES[i]}</i><b>${k.replace('shift+', '⇧').toUpperCase()}</b>`;
     if (black) b.style.left = `calc(${w} * var(--fw) - var(--fb) / 2)`; else w++;
     const off = () => noteOff(i);
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.releasePointerCapture?.(e.pointerId); noteOn(i); });
