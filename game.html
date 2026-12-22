@@ -1953,12 +1953,18 @@ const SKY = ['#9fd3ff', '#b3dcff', '#c8e6ff', '#dbeeff', '#efe6ff', '#ffe0ee']; 
 function roofTri(cx, top, half, hgt, col) {
   for (let i = 0; i < hgt; i++) { const hw = Math.round((i + 1) / hgt * half); px(cx - hw, top + i, hw * 2, 1, col); }
 }
+function roofShade(cx, top, half, hgt) {   // the right slope of a roof is in shade, the left edge catches the light
+  for (let i = 0; i < hgt; i++) { const hw = Math.round((i + 1) / hgt * half); px(cx, top + i, hw, 1, 'rgba(0,0,0,.16)'); px(cx - hw, top + i, 1, 1, 'rgba(255,255,255,.25)'); }
+}
 let lights = [];
 function win(x, y) { px(x - 1, y - 1, 6, 6, '#5d4037'); px(x, y, 4, 4, '#81d4fa'); px(x, y, 2, 2, '#e1f5fe'); lights.push(['win', x, y]); }
 function building(cx, base, w, h, wall, roof, roofH, wins, door) {
   const l = Math.round(cx - w / 2);
   roofTri(cx, base - h - roofH, w / 2 + 3, roofH, roof);
   px(l, base - h, w, h, wall);
+  px(l, base - h, 1, h, 'rgba(255,255,255,.22)'); px(l + w - 2, base - h, 2, h, 'rgba(0,0,0,.14)');   // light from the top left
+  roofShade(cx, base - h - roofH, w / 2 + 3, roofH);
+  px(l, base - h, w, 1, 'rgba(0,0,0,.18)');   // the roof's shadow on the wall
   px(l, base - 1, w, 1, 'rgba(0,0,0,.2)');
   wins.forEach(([x, y]) => win(Math.round(cx + x), base + y));
   px(Math.round(cx - 3), base - 9, 6, 9, door); px(Math.round(cx + 1), base - 5, 1, 1, '#ffd54f');
@@ -1980,7 +1986,7 @@ function drawHouse(cx, base) {
     px(cx - 9, base - 16, 18, 8, '#efebe9'); px(cx - 9, base - 9, 18, 1, '#a1887f');
     px(cx - 6, base - 14, 12, 1, '#6d4c41'); px(cx - 6, base - 12, 8, 1, '#6d4c41');
   } else if (house === 1) {
-    roofTri(cx, base - 16, 12, 16, '#e57373'); roofTri(cx, base - 16, 12, 2, '#c62828');
+    roofTri(cx, base - 16, 12, 16, '#e57373'); roofShade(cx, base - 16, 12, 16); roofTri(cx, base - 16, 12, 2, '#c62828');
     roofTri(cx, base - 8, 4, 8, '#5d2a2a');
     px(cx, base - 21, 1, 6, '#6d4c41'); px(cx + 1, base - 21, 4, 3, '#ffd54f');
   } else if (house === 2) {
@@ -2341,15 +2347,74 @@ function drawCloudsFx(dk) {
   });
   ctx.globalAlpha = 1;
 }
+// ---- The island in 3D: a thick earth slab with a front face, stepped rock underneath,
+// light from the top left (lit left edges, shaded right edges) and soft shadow where parts meet.
+// It only changes with the theme and the island size, so it's drawn once into a hidden picture and reused.
+const FACE = 12, LIFT = 9;   // the earth front face is 12 px tall; the rock below starts 9 px lower than before
+const islandDepth = (c, cols) => Math.floor((12 + Math.abs(c * 7919 + 13) % 9) * Math.max(1 - Math.abs((c + .5) / cols - .5) * 1.5, .15) * 2);
+const islandDepths = cols => { const d = []; for (let c = -1; c <= cols; c++) d.push(islandDepth(c, cols)); return d; };
+const ISLE = { key: '', cv: null };
+function islandArt(cols) {
+  const key = themeId + ':' + cols;
+  if (ISLE.key === key && ISLE.cv) return ISLE.cv;
+  const c2 = ISLE.cv || document.createElement('canvas');
+  c2.width = cols * T + 2 * T + 8; c2.height = ROWS * T + 90;   // setting the size also clears it
+  const keep = ctx; ctx = c2.getContext('2d');
+  try { paintIsland(T + 4, 6, cols); } finally { ctx = keep; }
+  ISLE.key = key; ISLE.cv = c2; return c2;
+}
+function paintIsland(ox, oy, cols) {
+  const w = cols * T, h = ROWS * T, C = TH.cliff, G = TH.grass, D = islandDepths(cols);
+  const lit = c => mix(c, '#ffffff', .2), shd = c => mix(c, '#000000', .35);
+  const L = ox - T, W = w + 2 * T, yF = oy + h + 3, yb = oy + h + LIFT;
+  // rock underneath: three stepped bands per column, each narrower than the one above
+  D.forEach((d, i) => {
+    const c = i - 1, x = ox + c * T, dl = i > 0 ? D[i - 1] : 0, dr = i < D.length - 1 ? D[i + 1] : 0;
+    px(x, yb, T, d, C[0]);
+    if (d > dl) px(x, yb + dl, 1, d - dl, lit(C[0]));            // a lit left side where this column sticks out
+    if (d > dr) px(x + T - 2, yb + dr, 2, d - dr, shd(C[0]));    // a shaded right side
+    px(x + 2, yb + d, T - 4, 6, C[1]); px(x + 2, yb + d, 1, 6, lit(C[1])); px(x + T - 4, yb + d, 2, 6, shd(C[1]));
+    px(x + 5, yb + d + 6, T - 10, 4, C[2]); px(x + 5, yb + d + 6, 1, 4, lit(C[2])); px(x + T - 6, yb + d + 6, 1, 4, shd(C[2]));
+    px(x + 6, yb + d + 10, T - 12, 1, shd(C[2]));
+    ctx.globalAlpha = .55;   // rock layers
+    if (d > 8) px(x + 1 + (c & 1) * 3, yb + 7 + (c % 3), T - 6, 1, C[1]);
+    if (d > 16) px(x + 4 - (c & 1) * 2, yb + 15 + (c % 2) * 2, T - 7, 1, C[2]);
+    ctx.globalAlpha = 1;
+    if (TH.dot && (c * 7 + 3) % 4 === 0) px(x + 6, yb + 3 + c % 3, 2, 2, TH.dot);
+  });
+  // the rock gets darker the further it is from the sun and from the top
+  ctx.save(); ctx.globalCompositeOperation = 'source-atop';
+  let g = ctx.createLinearGradient(0, yb, 0, yb + 52); g.addColorStop(0, 'rgba(20,10,40,0)'); g.addColorStop(1, 'rgba(20,10,40,.4)'); ctx.fillStyle = g; ctx.fillRect(L, yb, W, 60);
+  g = ctx.createLinearGradient(L, 0, L + W, 0); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(20,10,40,.22)'); ctx.fillStyle = g; ctx.fillRect(L, yb, W, 60);
+  ctx.restore();
+  ctx.globalAlpha = .3; px(L + 1, yF + FACE, W - 2, 3, '#140a28'); ctx.globalAlpha = 1;   // shadow under the face's overhang
+  // the earth front face of the island, with rounded ends: dark topsoil under the grass, lighter rock below
+  const dark = TH.glow || TH.embers, face = dark ? mix(C[0], TH.rim, .22) : lit(C[0]), soil = shd(C[0]);   // dark themes: rock lit by the neon / lava rim
+  px(L + 1, yF, W - 2, FACE - 1, face); px(L + 2, yF + FACE - 1, W - 4, 1, face); px(L, yF, 1, FACE - 3, face);
+  px(L + 1, yF, W - 2, 5, soil); px(L, yF, 1, 5, soil);
+  for (let x = L + 2; x < L + W - 3; x += 3) { const k = Math.abs(x * 13 + 7) % 5; if (k < 3) px(x, yF + 5, 2, k === 0 ? 2 : 1, soil); }   // ragged edge where the soil meets the rock
+  for (let x = L + 3; x < L + W - 4; x += 5) { const k = Math.abs(x * 31) % 7; if (k < 4) px(x, yF + 8 + (k & 1), 2 + k, 1, C[1]); if (k === 5) px(x + 1, yF + 8, 1, 1, shd(C[0])); if (k === 6) px(x, yF + 3, 1, 1, face); }
+  px(L + 2, yF + FACE - 1, W - 4, 1, shd(C[1]));
+  ctx.save(); ctx.beginPath(); ctx.rect(L, yF, W, FACE); ctx.clip();
+  g = ctx.createLinearGradient(L, 0, L + W, 0); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(.06, 'rgba(255,255,255,0)'); g.addColorStop(.7, 'rgba(20,10,40,0)'); g.addColorStop(1, 'rgba(20,10,40,.35)'); ctx.fillStyle = g; ctx.fillRect(L, yF, W, FACE);
+  g = ctx.createLinearGradient(0, yF, 0, yF + FACE); g.addColorStop(0, 'rgba(20,10,40,.15)'); g.addColorStop(.5, 'rgba(20,10,40,0)'); g.addColorStop(1, 'rgba(20,10,40,.18)'); ctx.fillStyle = g; ctx.fillRect(L, yF, W, FACE);
+  ctx.restore();
+  // a lip of grass hanging over the top of the face, then the theme's rim colour
+  const lip = shd(G[0]);
+  px(L + 1, yF, W - 2, 2, lip);
+  for (let x = L + 2; x < L + W - 2; x += 2) { const k = Math.abs(x * 17 + 5) % 6; if (k < 3) px(x, yF + 2, 1, k === 0 ? 2 : 1, lip); }
+  ctx.globalAlpha = dark ? 1 : .7; px(L + 2, yF + 2, W - 4, dark ? 2 : 1, TH.rim); ctx.globalAlpha = 1;
+  // the grassy top, with a lit left edge and soft shade along the right and front edges
+  px(L + 1, oy - 3, W - 2, h + 6, G[0]); px(L, oy - 2, W, h + 4, G[0]);
+  px(L + 2, oy - 1, W - 4, h + 2, G[1]);
+  ctx.globalAlpha = .5; px(L + 2, oy - 1, 1, h + 2, lit(G[1])); ctx.globalAlpha = .35; px(L + W - 4, oy, 2, h + 1, shd(G[1])); px(L + 3, oy + h - 1, W - 7, 2, shd(G[1])); ctx.globalAlpha = 1;
+  g = ctx.createLinearGradient(0, oy - 2, 0, oy + h + 2); g.addColorStop(0, 'rgba(255,255,230,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(20,10,40,.12)'); ctx.fillStyle = g; ctx.fillRect(L + 2, oy - 2, W - 4, h + 4);
+}
 // under the island: rock layers, swaying roots and vines, shiny crystals and a little waterfall
 function drawIslandUnder(ox, oy, w, h, cols, dk) {
   const top = oy + h + 6;
   for (let c = -1; c <= cols; c++) {
-    const edge = 1 - Math.abs((c + .5) / cols - .5) * 1.5, depth = Math.floor((12 + Math.abs(c * 7919 + 13) % 9) * Math.max(edge, .15) * 2), x = ox + c * T;
-    ctx.globalAlpha = .55;
-    if (depth > 8) px(x + 1 + (c & 1) * 3, oy + h + 7 + (c % 3), T - 6, 1, TH.cliff[1]);
-    if (depth > 16) px(x + 4 - (c & 1) * 2, oy + h + 15 + (c % 2) * 2, T - 7, 1, TH.cliff[2]);
-    ctx.globalAlpha = .18; px(x, oy + h + 6, T, 3, '#000000'); ctx.globalAlpha = 1;
+    const depth = islandDepth(c, cols), x = ox + c * T;
     if ((c * 7 + 9) % 3 === 0) {   // hanging vine
       const len = 6 + Math.abs(c * 13) % 11, vx = x + 3 + Math.abs(c * 11) % 9;
       for (let j = 0; j < len; j++) {
@@ -2472,25 +2537,22 @@ function draw() {
 
   const cols = fcols(), plots = field(), sky = onSky(), G = sky ? (TH.skyGrass || ['#c5b3f0', '#e6dcff']) : TH.grass;
   const ox = islandX(), oy = islandY(), w = cols * T, h = ROWS * T;
-  for (let c = -1; c <= cols; c++) {
-    const edge = 1 - Math.abs((c + .5) / cols - .5) * 1.5;
-    const depth = Math.floor((12 + Math.abs(c * 7919 + 13) % 9) * Math.max(edge, .15) * 2);
-    if (sky) {   // the Sky island sits on a fluffy cloud
-      const cc = mix(TH.cloud, '#3f4a7a', dk * .7), bob = Math.round(Math.sin(t * 2 + c));
-      px(ox + c * T - 2, oy + h, T + 4, depth * .6 + 6, cc); px(ox + c * T + 2, oy + h + depth * .6 + 6 + bob, T - 4, 5, cc);
-      continue;
+  if (sky) {   // the Sky island sits on a fluffy cloud: bright on top, shaded underneath
+    const cc = mix(TH.cloud, '#3f4a7a', dk * .7), cs = mix(cc, '#5a5f9a', .22), D = islandDepths(cols);
+    for (let c = -1; c <= cols; c++) {
+      const depth = D[c + 1], bob = Math.round(Math.sin(t * 2 + c));
+      px(ox + c * T - 2, oy + h, T + 4, depth * .6 + 6, cc); px(ox + c * T + 2, oy + h + depth * .6 + 6 + bob, T - 4, 5, cs);
+      px(ox + c * T - 1, oy + h + depth * .6 + 4, T + 2, 2, cs);
     }
-    px(ox + c * T, oy + h, T, depth, TH.cliff[0]);
-    px(ox + c * T + 2, oy + h + depth, T - 4, 6, TH.cliff[1]);
-    px(ox + c * T + 5, oy + h + depth + 6, T - 10, 4, TH.cliff[2]);
-    if (TH.dot && (c * 7 + 3) % 4 === 0) px(ox + c * T + 6, oy + h + 3 + c % 3, 2, 2, TH.dot);
+    px(ox - T + 1, oy - 3, w + 2 * T - 2, h + 6, G[0]); px(ox - T, oy - 2, w + 2 * T, h + 4, G[0]);
+    px(ox - T + 2, oy - 1, w + 2 * T - 4, h + 2, G[1]);
+    px(ox - T, oy + h + 3, w + 2 * T, 4, cc); ctx.globalAlpha = .5; px(ox - T + 1, oy + h + 7, w + 2 * T - 2, 1, cs); ctx.globalAlpha = 1;
+    { const g = ctx.createLinearGradient(0, oy - 2, 0, oy + h + 2); g.addColorStop(0, 'rgba(255,255,230,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(20,10,40,.12)'); ctx.fillStyle = g; ctx.fillRect(ox - T + 2, oy - 2, w + 2 * T - 4, h + 4); }
+  } else {
+    ctx.drawImage(islandArt(cols), ox - T - 4, oy - 6);   // the thick 3D island body, drawn once and reused
+    drawIslandUnder(ox, oy + LIFT, w, h, cols, dk);
   }
-  if (!sky) drawIslandUnder(ox, oy, w, h, cols, dk);
-  px(ox - T + 1, oy - 3, w + 2 * T - 2, h + 6, G[0]); px(ox - T, oy - 2, w + 2 * T, h + 4, G[0]);
-  px(ox - T + 2, oy - 1, w + 2 * T - 4, h + 2, G[1]);
-  px(ox - T, oy + h + 3, w + 2 * T, 3, sky ? mix(TH.cloud, '#3f4a7a', dk * .7) : TH.rim);
   drawGrassEdge(ox, oy, w, sky);
-  { const g = ctx.createLinearGradient(0, oy - 2, 0, oy + h + 2); g.addColorStop(0, 'rgba(255,255,230,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(20,10,40,.12)'); ctx.fillStyle = g; ctx.fillRect(ox - T + 2, oy - 2, w + 2 * T - 4, h + 4); }
   if (sky) { for (let i = 0; i < 5; i++) { const sx = ox - 8 + ((i * 67) % (w + 10)), sy = oy - 8 - (i % 3) * 4 + Math.round(Math.sin(t * 2 + i) * 2); px(sx, sy, 1, 3, '#fff59d'); px(sx - 1, sy + 1, 3, 1, '#fff59d'); } }
 
   for (let c = 0; c < cols; c++) for (let r = 0; r < ROWS; r++) {
@@ -2499,7 +2561,7 @@ function draw() {
       const sc = p.watered || p.stage === 2 ? TH.soil[0] : TH.soil[1];
       if (TH.round) { px(x + 2, y + 1, T - 4, T - 2, sc); px(x + 1, y + 2, T - 2, T - 4, sc); } else px(x + 1, y + 1, T - 2, T - 2, sc);
       px(x + 3, y + 5, T - 6, 1, TH.soil[2]); px(x + 3, y + 10, T - 6, 1, TH.soil[2]);
-      ctx.globalAlpha = .35; px(x + 2, y + 1, T - 4, 1, '#000000'); ctx.globalAlpha = .2; px(x + 2, y + T - 2, T - 4, 1, '#ffffff'); ctx.globalAlpha = 1;
+      ctx.globalAlpha = .35; px(x + 2, y + 1, T - 4, 1, '#000000'); ctx.globalAlpha = .2; px(x + 1, y + 2, 1, T - 4, '#000000'); px(x + 2, y + T - 2, T - 4, 1, '#ffffff'); ctx.globalAlpha = .12; px(x + T - 2, y + 2, 1, T - 4, '#ffffff'); ctx.globalAlpha = 1;
     } else {
       const k = (c * 31 + r * 17) % 5;
       const tf = sky ? G[0] : TH.tuft; px(x + 3 + k, y + 6 + k % 3, 1, 2, tf); px(x + 10 - k, y + 11 - k % 2, 1, 2, tf);
@@ -2508,7 +2570,7 @@ function draw() {
   }
   const houseRow = sky ? -1 : houseAt.r;
   for (const behind of [true, false]) {
-  if (!behind && !sky) { drawHouse(ox + houseAt.x, oy + houseBase()); if (movingHouse) drawHouseGhost(ox, oy); }
+  if (!behind && !sky) { softShadow(ox + houseAt.x + 3, oy + houseBase() - 1, HOUSE_HW[house] * 2 + 6, 3); drawHouse(ox + houseAt.x, oy + houseBase()); if (movingHouse) drawHouseGhost(ox, oy); }
   for (const key in plots) {
     const p = plots[key], [c, r] = key.split(',').map(Number);
     if ((r < houseRow) !== behind) continue;
@@ -2527,6 +2589,7 @@ function draw() {
     const x = ox + c * T + 4, bottom = oy + r * T + T - 2;
     const art = [SPROUT, YOUNG, PLANTS[p.type].art][p.stage];
     const bob = p.stage === 2 ? Math.round(Math.sin(rt * 4 + c + r) * .6 - .4) : 0;   // ripe plants do a little happy bounce
+    softShadow(x + art[0].length / 2, bottom - 1, art[0].length - 1, p.stage === 2 ? 1.5 : 1);
     sprite(art, x, bottom + bob);
     if (p.stage === 2) heartPx(x + 1, bottom - art.length - 6 + Math.round(Math.sin(rt * 3 + c) * 1.5), TH.heart[0]);
     if (PLANTS[p.type].magic && p.stage === 2) lights.push(['lamp', x - 2, bottom + 2]);
@@ -3182,7 +3245,10 @@ function glowPass() {
 const hearts = [];
 const EMBERS = Array.from({ length: 22 }, (_, i) => ({ x: Math.random() * VW, p: Math.random(), v: .08 + Math.random() * .1, c: ['#ff5722', '#ffc107', '#ff9800'][i % 3] }));
 // soft oval shadow on the ground
-function softShadow(cx, cy, w, h) { ctx.fillStyle = 'rgba(40,20,50,.22)'; ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(2, w / 2), h, 0, 0, Math.PI * 2); ctx.fill(); }
+function softShadow(cx, cy, w, h) {   // light comes from the top left, so shadows fall a little to the right
+  ctx.fillStyle = 'rgba(40,20,50,.14)'; ctx.beginPath(); ctx.ellipse(cx + 1.5, cy + .5, Math.max(2, w / 2 + 1), h + .5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(40,20,50,.2)'; ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1.5, w / 2 - 1), Math.max(1, h - .5), 0, 0, Math.PI * 2); ctx.fill();
+}
 // Night lighting: a dark layer with soft round holes where the lights are, plus a warm glow on top.
 const lightCv = document.createElement('canvas'); lightCv.width = VW; lightCv.height = VH; const lctx = lightCv.getContext('2d');
 function nightLight(alpha, [r, g, b], lights, top, clip) {
@@ -3225,8 +3291,9 @@ function loop(now) {
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
 // ---- "New update!" popup: shows once for players who had an older version ----
 // To announce an update: change GAME_VERSION and write what's new in NEWS.
-const GAME_VERSION = '2026-12-21b';
+const GAME_VERSION = '2026-12-21c';
 const NEWS = [
+  'Your island looks 3D now! It has a thick earth side, shaded rock underneath, and the house, plants and your gardener cast little shadows.',
   'NEW: the Flute! Buy it from Lulu in the Village, press 6 and play your own tune with the keys, like a little piano. Plants near you grow twice as fast while you play!',
   'Plants take longer to grow now, and slow plants sell for MUCH more. Quick crops: Daisy, Carrot, Tulip. Rare slow crops: Star flower and the new Golden corn and Crystal lily.',
   'The game has a new name: Melody Meadow! Look for it on the start screen.',
