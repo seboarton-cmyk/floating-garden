@@ -43,7 +43,7 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/out"; U="$HOME/Library/Application Support/Floating Garden/update"
           # Pretend the website has a newer game: point the app at a local copy with a higher number.
-          W="$RUNNER_TEMP/site"; mkdir -p "$W"; cp game.html "$W/game.html"; echo 299912312359 > "$W/version.txt"
+          W="$RUNNER_TEMP/site"; mkdir -p "$W"; { cat game.html; echo "<!-- newer test copy -->"; } > "$W/game.html"; echo 299912312359 > "$W/version.txt"
           ( cd "$W" && python3 -m http.server 8765 >/dev/null 2>&1 & )
           APP="$RUNNER_TEMP/uapp/Melody Meadow.app"; mkdir -p "$RUNNER_TEMP/uapp"; ditto "$OUT/Melody Meadow.app" "$APP"
           echo "http://127.0.0.1:8765/" > "$APP/Contents/Resources/update-url.txt"
@@ -51,7 +51,7 @@ jobs:
           echo "---- update check ----" | tee -a "$OUT/build-log.txt"
           ls -la "$U" | tee -a "$OUT/build-log.txt"
           grep -q 299912312359 "$U/version.txt"
-          cmp game.html "$U/game.html"
+          cmp "$W/game.html" "$U/game.html"
 
       - name: Put the zip on the release page
         if: always()
