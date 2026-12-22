@@ -851,14 +851,20 @@ const mirror = half => half.map(r => r + flipRow(r));
 const HAT = ['.....ooo', '....oAAA', '....oBBB', '..ooaAAA', '.oAAAAAA'];
 const HAT_SIDE = mirror(HAT);
 // side, down and up are the head and body; the legs are added underneath. leg = near leg, far = the leg behind it, shoe = shoes.
-const heroSet = (pal, side, down, up, leg, far, shoe) => {
-  const n = HERO_H - side.length, L = leg + leg, R = far + far, S = shoe + shoe, rep = (row, k) => Array(Math.max(0, k)).fill(row);
+const rep = (row, k) => Array(Math.max(0, k)).fill(row);
+// adds n rows of legs under a body seen from the side: [standing, walking]
+const sideFrames = (side, n, leg, far, shoe) => {
+  const L = leg + leg, R = far + far, S = shoe + shoe;
   const stand = [...rep(`.....o${R}${L}o.....`, n - 1), `.....o${S}${S}${shoe}o....`];
   const stride = [`....o${R}oo${L}o....`, ...rep(`...o${R}o..o${L}o...`, n - 3), `..o${S}o...o${L}o...`, `...oo....o${S}${shoe}o..`];
+  return [[...side, ...stand], [...side, ...stride]];
+};
+const heroSet = (pal, side, down, up, leg, far, shoe) => {
+  const n = HERO_H - side.length, L = leg + leg, S = shoe + shoe;
   const down0 = [...rep(`....o${L}o`, n - 1), `...o${S}${shoe}o`], lift = [...rep(`....o${L}o`, n - 2), `...o${S}${shoe}o`, '.'.repeat(8)];
   const join = (l, r) => l.map((row, i) => row + flipRow(r[i]));
   const feet = [join(down0, down0), join(lift, down0), join(down0, lift)];
-  const set = [[...side, ...stand], [...side, ...stride]];
+  const set = sideFrames(side, n, leg, far, shoe);
   set.down = feet.map(f => [...down, ...f]); set.up = feet.map(f => [...up, ...f]); set.pal = pal;
   return set;
 };
@@ -920,7 +926,13 @@ function dots(rows, pal, x, y, flip) {
   });
 }
 Object.assign(PAL, { d:'#3e2723', m:'#4e342e', n:'#2e7d9a', q:'#455a64', z:'#212121' });
-const DAD = ['..dddd..','.dddddd.','..ssss..','..ssse..','..ssss..','..mmmm..','.nnnnnn.','nnnnnnnn','s.nnnn.s','..qqqq..','..q..q..','..q..q..','..z..z..'];
+// Everyone else is drawn the same way: h = hair, H = beard, n / N = top, q / Q = trousers, z = shoes.
+const TOP = ['....oonnnno.....', '....onnnnnno....', '....oNnnnnno....', '....oNnonnnoo...', '....oNnnonnsso..', '....oNnnnoooo...', '....oNnnnnno....'];
+const LONG_HAIR = ['................', '.....oooooo.....', '....ohhhhhho....', '...ohhhhhhhho...', '...ohhhhhhhho...', '..ohhhhhhssso...', '..ohhhhhsssso...', '..ohhhhssseso...', '..ohhhhsssesso..', '..ohhhhssbsmo...', '..ohhhhossso....', '...ohhoosso.....'];
+const BEARD = ['................', '.....oooooo.....', '....ohhhhhho....', '...ohhhhhhhho...', '...ohhhhhhhho...', '...ohhhhhssso...', '...ohhhhsssso...', '...ohhhssseso...', '...ohhhsssesso..', '...ooHHHHHHHo...', '....oHHHHHHo....', '.....oHHHHo.....'];
+const HIPS = '....oQqqqqqo....';
+const personPal = (c, skin = '#f1c27d') => ({ o: '#2a2230', e: '#2a2230', b: '#f0a08c', m: '#b5533f', z: '#4e342e', s: skin, h: c.h, H: c.H || c.h, n: c.n, N: mix(c.n, '#1a1030', .25), q: c.q, Q: mix(c.q, '#1a1030', .25) });
+const DAD = sideFrames([...BEARD, ...TOP, TOP[6], HIPS], 7, 'q', 'Q', 'z')[0];   // a bit taller than you
 const hero = { x: 8, y: 14, face: 1, dir: 'side', walk: 0, moving: false, target: null };   // dir: 'side', 'up' (away from you) or 'down' (towards you)
 const keys = {};
 const SPROUT = ['..G..G..','...GG...','....g...','....g...'];
@@ -1033,6 +1045,7 @@ function clockText() {
 }
 const hex = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).slice(0, 3).map(Number);
 const mix = (a, b, k) => { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',') + ')'; };
+const DAD_PAL = personPal({ h: '#3e2723', H: '#4e342e', n: '#2e7d9a', q: '#455a64' });
 const NIGHT_SKY = ['#231d4f', '#2b2560', '#352e70', '#41387e', '#4e438a', '#5d4f96'];
 const DUSK_SKY = ['#8a86d6', '#ad8fd8', '#e09cc6', '#f7a9b4', '#ffbe9e', '#ffd8a0'];
 const STARS = Array.from({ length: 50 }, (_, i) => ({ x: (i * 97) % VW, y: (i * 53) % 110, s: i % 7 === 0 ? 2 : 1 }));
@@ -1123,7 +1136,10 @@ function updateMarket(dt) {
   }
   if (market.here && marketAnim < 1) marketAnim = Math.min(1, marketAnim + dt / 3);
 }
-const MERCHANT = ['..RRRR..', '.RRRRRR.', 'YYYYYYYY', '..ssss..', '..ssse..', '..wwww..', '.RwwwwR.', 'RRRYRRRR', '.RRYRRR.', '.RRRRRR.', '..k..k..'];
+const MERCHANT = ['.....oooooo.....', '....oRRRRRRo....', '...oRRRrRRRRo...', '..oRRRRRRrRRRo..', '..oYYYYYYYYYYo..', '...oossssssso...', '...osssssssso...', '...osssssseso...', '...ossssssesso..',
+  '...oowwwwwwwo...', '....owwwwwwo....', '....ooowwooo....', '....oRRwwRRo....', '...oRRRwwRRRo...', '...oRrRRYRRRo...', '...oRroRRRRoo...', '...oRrRoRRRsso..', '...oRrRRoooo....',
+  '...oYYYYYYYYo...', '...oRrRRYRRRo...', '...oRrRRYRRRo...', '..oRrRRRYRRRRo..', '..oRrRRRYRRRRo..', '..oRrRRRYRRRRo..', '..oYYYYYYYYYYo..', '...okkkookkko...'];
+const MERCHANT_PAL = { o: '#2a2230', e: '#2a2230', R: PAL.R, r: mix(PAL.R, '#1a1030', .3), Y: PAL.Y, s: PAL.s, w: '#f2f2f2', k: PAL.k };
 const MERCH_Y = 34;   // where the merchant stands (island coords), just off the left edge
 const nearMerchant = () => market.here && marketAnim >= 1 && !inside && area === 'home' && hero.x < 9 && Math.abs(hero.y - MERCH_Y) < 12;
 function openMarket() { openPanel('market', marketPanel); }
@@ -1140,8 +1156,8 @@ function drawMarket(ox, oy) {
   // the merchant
   const mx = ox - 9 + slide, my = oy + MERCH_Y;
   softShadow(mx + 4, my, 8, 2);
-  MERCHANT.forEach((line, j) => { for (let i = 0; i < 8; i++) if (line[i] !== '.') px(mx + i, my - MERCHANT.length + j, 1, 1, PAL[line[i]]); });
-  if (nearMerchant() && panelKind !== 'market') { px(mx + 3, my - 18 + Math.round(Math.sin(t * 4)), 2, 4, '#fff59d'); px(mx + 3, my - 13 + Math.round(Math.sin(t * 4)), 2, 1, '#fff59d'); }
+  dots(MERCHANT, MERCHANT_PAL, mx, my - MERCHANT.length / 2);
+  if (nearMerchant() && panelKind !== 'market') { px(mx + 3, my - 21 + Math.round(Math.sin(t * 4)), 2, 4, '#fff59d'); px(mx + 3, my - 16 + Math.round(Math.sin(t * 4)), 2, 1, '#fff59d'); }
 }
 let pets = [], petPos = [], activePet = '';
 const followers = () => activePet && pets.includes(activePet) ? [activePet] : [];
@@ -2609,7 +2625,7 @@ function draw() {
   if (cut) {
     const dx = Math.round(ox + hero.x - 16), dy = Math.round(oy + hero.y);
     softShadow(dx + 4, dy, 8, 2);
-    DAD.forEach((line, j) => { for (let i = 0; i < 8; i++) if (line[i] !== '.') px(dx + i, dy - 13 + j, 1, 1, PAL[line[i]]); });
+    dots(DAD, DAD_PAL, dx, dy - DAD.length / 2);
     if (cut.fx) drawEndFx(cut.fx, ox, oy, rt - cut.t0);
   }
   // gardener and pets
@@ -2832,24 +2848,25 @@ function fishShopPanel() {
         btn: `${F.sell} coins`, off: true, click: () => {} }; })] };
 }
 // ---- Villagers ----
-const PERSON = ['..hhhh..', '.hhhhhh.', '.hssssh.', '.hssse..', '..ssss..', '.nnnnnn.', 'snnnnnns', '..nnnn..', '..qqqq..', '..q..q..', '..z..z..'];
+const PEOPLE = { long: sideFrames([...LONG_HAIR, ...TOP, HIPS], 6, 'q', 'Q', 'z'), beard: sideFrames([...BEARD, ...TOP, HIPS], 6, 'q', 'Q', 'z') };
 function drawPerson(p, x, y) {
-  const hx = Math.round(x - 4), bob = p.still ? 0 : Math.round(Math.abs(Math.sin(t * 6 + p.x0))), top = Math.round(y) - PERSON.length - bob;
+  const walking = !p.still && !p.stop, step = walking ? Math.floor(t * 4 + p.x0) % 2 : 0, hx = Math.round(x - 4), f = PEOPLE[p.look][step];
+  p.pal = p.pal || personPal(p.c, p.skin);
   softShadow(hx + 4, Math.round(y), 8, 2);
-  PERSON.forEach((l, j) => { for (let i = 0; i < 8; i++) { const ch = l[p.face > 0 ? i : 7 - i]; if (ch !== '.') px(hx + i, top + j, 1, 1, ch === 's' ? (p.skin || '#f1c27d') : ch === 'e' ? '#222' : ch === 'z' ? '#4e342e' : p.c[ch]); } });
+  dots(f, p.pal, hx, Math.round(y) - f.length / 2 - step, p.face < 0);
 }
 const VILLAGERS = [
-  { name: 'Mia', x: 70, y: 146, x0: 36, x1: 128, face: 1, c: { h: '#ff8a65', n: '#66bb6a', q: '#3949ab' }, i: 0, lines: [
+  { name: 'Mia', look: 'long', x: 70, y: 146, x0: 36, x1: 128, face: 1, c: { h: '#ff8a65', n: '#66bb6a', q: '#3949ab' }, i: 0, lines: [
     'Hi neighbour! Have you seen the Orders board? We pay extra coins for fresh food.',
     'Rare seeds grow on the Sky island. Cloud berries taste like candy floss!',
     'Tip: sprinklers save you lots of walking. Put one in the middle of your plants.',
     'My hens lay an egg every single morning. You can buy hens at the Animal shop!'] },
-  { name: 'Grandpa Tom', x: 236, y: 154, x0: 196, x1: 286, face: -1, skin: '#e0ac69', c: { h: '#eeeeee', n: '#8d6e63', q: '#455a64' }, i: 0, lines: [
+  { name: 'Grandpa Tom', look: 'beard', x: 236, y: 154, x0: 196, x1: 286, face: -1, skin: '#e0ac69', c: { h: '#eeeeee', n: '#8d6e63', q: '#455a64' }, i: 0, lines: [
     'In my day we fished with a stick and a bit of string! Have you tried the Pond?',
     'Rainbow fish are super rare. A better rod from the Fishing shop really helps.',
     'Some fish only come out at night... like the Moon fish. Spooky!',
     'Bees make honey every morning. Honey sells for a pretty penny.'] },
-  { name: 'Lulu', x: 268, y: 92, still: true, face: -1, c: { h: '#9575cd', n: '#f06292', q: '#5e35b1' }, i: 0, lines: [
+  { name: 'Lulu', look: 'long', x: 268, y: 92, still: true, face: -1, c: { h: '#9575cd', n: '#f06292', q: '#5e35b1' }, i: 0, lines: [
     'Music makes plants happy! While a song plays, they grow faster and sell for more.',
     'Play a song with the music player under the game, then look for the ♪ Music bonus sign.',
     'Fish love music too! They bite faster when a song is playing.',
@@ -3028,7 +3045,8 @@ function updatePlaces(dt) {
   }
   if (area === 'village') VILLAGERS.forEach(v => {
     if (v.still) return;
-    if (Math.hypot(v.x - hero.x, v.y - hero.y) < 20) { v.face = hero.x > v.x ? 1 : -1; return; }   // stop to say hi
+    v.stop = Math.hypot(v.x - hero.x, v.y - hero.y) < 20;
+    if (v.stop) { v.face = hero.x > v.x ? 1 : -1; return; }   // stop to say hi
     v.x += v.face * 7 * dt; if (v.x > v.x1) v.face = -1; else if (v.x < v.x0) v.face = 1;
   });
   let here = '';
@@ -3108,7 +3126,7 @@ function drawVillage(oy, dk) {
   VILLAGERS.forEach(v => {
     drawPerson(v, v.x, oy + v.y);
     if (v.still) {   // Lulu plays her guitar
-      px(v.x - 5, oy + v.y - 5, 4, 3, '#ff7043'); px(v.x - 8, oy + v.y - 6, 4, 1, '#6d4c41');
+      px(v.x - 5, oy + v.y - 6, 4, 3, '#ff7043'); px(v.x - 8, oy + v.y - 7, 4, 1, '#6d4c41');
       if (musicOn() || Math.floor(rt / 3) % 2) for (let i = 0; i < 2; i++) { const k = (rt * .7 + i / 2) % 1; ctx.globalAlpha = 1 - k; px(v.x + 4 + i * 5 + Math.sin(k * 6) * 2, oy + v.y - 14 - k * 14, 2, 2, '#fff176'); px(v.x + 5 + i * 5 + Math.sin(k * 6) * 2, oy + v.y - 18 - k * 14, 1, 4, '#fff176'); ctx.globalAlpha = 1; }
     }
   });
@@ -3117,7 +3135,7 @@ function drawScene(dk) {
   const oy = oyS();
   if (area === 'pond') drawPond(oy, dk); else drawVillage(oy, dk);
   const sp = nearSpot();
-  if (sp && $('panel').hidden && !fishing) { const bx = Math.round(sp.talk ? sp.talk.x : sp.x) - 1, by = Math.round(oy + (sp.talk ? sp.talk.y - 22 : 54)) + Math.round(Math.sin(t * 4)); px(bx, by, 3, 4, '#fff59d'); px(bx, by + 5, 3, 1, '#fff59d'); }
+  if (sp && $('panel').hidden && !fishing) { const bx = Math.round(sp.talk ? sp.talk.x : sp.x) - 1, by = Math.round(oy + (sp.talk ? sp.talk.y - 24 : 54)) + Math.round(Math.sin(t * 4)); px(bx, by, 3, 4, '#fff59d'); px(bx, by + 5, 3, 1, '#fff59d'); }
   drawPets(0, oy);
   drawHero(hero.x, oy + hero.y);
   if (fishing) {
@@ -3307,7 +3325,7 @@ let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) 
 const GAME_VERSION = '2026-12-22a';
 const NEWS = [
   'Pick your farmer! On the Classic theme you can now be a girl or a boy. Tap "Save slots" and look under Theme.',
-  'The farmers have a new look, with smaller heads and longer legs.',
+  'Everyone has a new look, with smaller heads and longer legs: your farmer, Dad and the villagers.',
   'The Tuff theme has new colours: dark and calm, with no more fire and lightning.',
   'Your island looks 3D now! It has a thick earth side, shaded rock underneath, and the house, plants and your gardener cast little shadows.',
   'NEW: the Flute! Buy it from Lulu in the Village, press 6 and play your own tune with the keys, like a little piano. Plants near you grow twice as fast while you play!',
