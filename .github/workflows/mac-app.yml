@@ -47,8 +47,8 @@ jobs:
           ( cd "$W" && python3 -m http.server 8765 >/dev/null 2>&1 & )
           APP="$RUNNER_TEMP/uapp/Melody Meadow.app"; mkdir -p "$RUNNER_TEMP/uapp"; ditto "$OUT/Melody Meadow.app" "$APP"
           echo "http://127.0.0.1:8765/" > "$APP/Contents/Resources/update-url.txt"
-          ( MM_UPDATE_HTTP_OK=1 "$APP/Contents/MacOS/Melody Meadow" >/dev/null 2>&1 & PID=$!; sleep 20; kill $PID 2>/dev/null || true )
-          echo "---- update check ----" | tee -a "$OUT/build-log.txt"
+          ( MM_UPDATE_HTTP_OK=1 "$APP/Contents/MacOS/Melody Meadow" > "$OUT/upd-log.txt" 2>&1 & PID=$!; sleep 20; kill $PID 2>/dev/null || true )
+          echo "---- update check ----" | tee -a "$OUT/build-log.txt"; cat "$OUT/upd-log.txt" | tee -a "$OUT/build-log.txt"
           ls -la "$U" | tee -a "$OUT/build-log.txt"
           grep -q 299912312359 "$U/version.txt"
           cmp "$W/game.html" "$U/game.html"
