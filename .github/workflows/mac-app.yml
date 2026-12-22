@@ -44,7 +44,8 @@ jobs:
           OUT="$RUNNER_TEMP/out"; U="$HOME/Library/Application Support/Floating Garden/update"
           # Pretend the website has a newer game: point the app at a local copy with a higher number.
           W="$RUNNER_TEMP/site"; mkdir -p "$W"; { cat game.html; echo "<!-- newer test copy -->"; } > "$W/game.html"; echo 299912312359 > "$W/version.txt"
-          ( cd "$W" && python3 -m http.server 8765 >/dev/null 2>&1 & )
+          ( cd "$W" && python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 & )
+          for i in $(seq 20); do curl -fsS -o /dev/null http://127.0.0.1:8765/version.txt && break; sleep 0.5; done
           APP="$RUNNER_TEMP/uapp/Melody Meadow.app"; mkdir -p "$RUNNER_TEMP/uapp"; ditto "$OUT/Melody Meadow.app" "$APP"
           echo "http://127.0.0.1:8765/" > "$APP/Contents/Resources/update-url.txt"
           ( MM_UPDATE_HTTP_OK=1 "$APP/Contents/MacOS/Melody Meadow" > "$OUT/upd-log.txt" 2>&1 & PID=$!; sleep 20; kill $PID 2>/dev/null || true )
