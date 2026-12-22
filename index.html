@@ -200,53 +200,52 @@ canvas{border:4px solid #fff;border-radius:14px;box-shadow:0 0 0 3px #f8bbd0,0 6
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <style id="tuffCss" disabled>
-/* ---- Tuff theme: dark steel, fire and lightning ---- */
-:root{color-scheme:dark;--bg:#121214;--panel:#1e1e22;--edge:#ff5722;--ink:#f2f2f2;--leaf:#ff5722;--dim:#9e9e9e}
-body{background:#121214 repeating-linear-gradient(45deg,#17171a 0 10px,#121214 10px 20px);font-family:'Jersey 15',VT323,monospace;font-size:20px}
-h1{font:400 32px/1.05 Silkscreen,monospace;color:#ff5722;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,87,34,.6);text-align:center;letter-spacing:1px;text-transform:uppercase}
-h1::before,h1::after{content:'⚡';color:#ffc107;font-size:22px;margin:0 10px;vertical-align:middle;text-shadow:none}
-.logo{border-bottom-color:#333}.logo span{color:#ff5722;text-transform:uppercase;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,87,34,.6)}
-.logo .l2{color:#ffc107;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,193,7,.5)}.logo .l2::before,.logo .l2::after{content:'⚡';font-size:24px;margin:0 8px;vertical-align:middle;text-shadow:none}
-.bar{background:#1e1e22;border:3px solid #3a3a42;border-left:6px solid #ff5722;border-radius:4px;box-shadow:4px 4px 0 #000}
-.bar.music{border-left-color:#ffc107}
-button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#f2f2f2;background:#2e2e34;border:2px solid #000;border-bottom:4px solid #000;border-radius:3px;text-transform:uppercase;letter-spacing:.5px}
-button:hover,label.b:hover{background:#3a3a42;color:#ff7043}
+/* ---- Tuff theme: dark and calm: charcoal, slate blue and deep green ---- */
+:root{color-scheme:dark;--bg:#0d1014;--panel:#161a20;--edge:#6d8ea8;--ink:#dde4ea;--leaf:#6d8ea8;--dim:#8f9ba7}
+body{background:#0d1014;font-family:'Jersey 15',VT323,monospace;font-size:20px}
+h1{font:400 32px/1.05 Silkscreen,monospace;color:#6d8ea8;text-shadow:3px 3px 0 #000;text-align:center;letter-spacing:1px}
+.logo{border-bottom-color:#333}.logo span{color:#6d8ea8;text-shadow:3px 3px 0 #000}
+.logo .l2{color:#a8bfd0;text-shadow:3px 3px 0 #000}
+.bar{background:#161a20;border:3px solid #2a323b;border-left:6px solid #6d8ea8;border-radius:4px;box-shadow:4px 4px 0 #000}
+.bar.music{border-left-color:#a8bfd0}
+button,label.b{font-family:'Jersey 15',monospace;font-size:19px;color:#dde4ea;background:#222830;border:2px solid #000;border-bottom:4px solid #000;border-radius:3px;letter-spacing:.5px}
+button:hover,label.b:hover{background:#2a323b;color:#9dbad0}
 button:active{transform:translateY(2px)}
-button.on{background:#ff5722;color:#000;border-color:#000}
-button:focus-visible,label.b:focus-within{outline-color:#ffc107}
-#coins{color:#ffc107;font-size:24px;text-shadow:2px 2px 0 #000}
-#coins::before{content:'$ ';color:#4caf50}
-canvas{border:4px solid #000;border-radius:2px;box-shadow:0 0 0 3px #ff5722,6px 6px 0 3px #000}
+button.on{background:#6d8ea8;color:#000;border-color:#000}
+button:focus-visible,label.b:focus-within{outline-color:#a8bfd0}
+#coins{color:#a8bfd0;font-size:24px;text-shadow:2px 2px 0 #000}
+#coins::before{content:'$ ';color:#6fa388}
+canvas{border:4px solid #000;border-radius:2px;box-shadow:0 0 0 3px #6d8ea8,6px 6px 0 3px #000}
 .it canvas,.row canvas{box-shadow:none;border:0}
-#msg{color:#ffccbc;font-size:20px;text-shadow:2px 2px 0 #000}
-#now{color:#ff7043}
+#msg{color:#c3ced8;font-size:20px;text-shadow:2px 2px 0 #000}
+#now{color:#9dbad0}
 .help,#found,#tstep,#pnote{color:var(--dim);font-size:18px}
 #panel,#tut,#slots{background:rgba(0,0,0,.65)}
-.pbox,.card{background:#1e1e22;border:3px solid #ff5722;border-radius:3px;box-shadow:6px 6px 0 #000;animation:slam .18s ease-out}
-.phead h2,.card h2{font:400 20px/1.1 Silkscreen,monospace;color:#ff5722;text-transform:uppercase;text-shadow:2px 2px 0 #000}
+.pbox,.card{background:#161a20;border:3px solid #6d8ea8;border-radius:3px;box-shadow:6px 6px 0 #000;animation:tufffade .18s ease-out}
+.phead h2,.card h2{font:400 20px/1.1 Silkscreen,monospace;color:#6d8ea8;text-shadow:2px 2px 0 #000}
 .card p{font-size:21px}
-@keyframes slam{0%{transform:scale(1.15);opacity:0}100%{transform:scale(1);opacity:1}}
-#ptimer{font:400 17px/1.2 'Jersey 15',monospace;color:#ffc107;background:#121214;border-radius:2px}
-.row{background:#26262b;border:2px solid #3a3a42;border-radius:3px}
-.row:hover{border-color:#ff5722}
-.row.on{background:#3a2418;border-color:#ff5722}.row.lock{background:#2a2a2e;border-color:#555}
-.row canvas{background:#121214;border-radius:2px}
-.row .nm{font-size:21px}.row .nm em{color:#ffc107;font-size:16px}
-.row .info{font-size:17px;color:var(--dim)}.row .stk{font-size:17px;color:#8bc34a}.row .stk.no{color:#ff5252}
-.row .buy{font-size:19px;background:#ff5722;color:#000}.row .buy.unl{background:#ffc107;color:#000}.row .buy:disabled{background:#333;color:#777}
-#cut .say{background:#1e1e22;border:3px solid #ff5722;border-radius:3px;font-size:21px;box-shadow:6px 6px 0 #000}
-#cut .who{font:400 14px/1 Silkscreen,monospace;color:#ffc107;text-transform:uppercase}
+@keyframes tufffade{0%{opacity:0}100%{opacity:1}}
+#ptimer{font:400 17px/1.2 'Jersey 15',monospace;color:#a8bfd0;background:#0d1014;border-radius:2px}
+.row{background:#1b2027;border:2px solid #2a323b;border-radius:3px}
+.row:hover{border-color:#6d8ea8}
+.row.on{background:#1f2b37;border-color:#6d8ea8}.row.lock{background:#181c22;border-color:#555}
+.row canvas{background:#0d1014;border-radius:2px}
+.row .nm{font-size:21px}.row .nm em{color:#a8bfd0;font-size:16px}
+.row .info{font-size:17px;color:var(--dim)}.row .stk{font-size:17px;color:#86b59a}.row .stk.no{color:#d98080}
+.row .buy{font-size:19px;background:#6d8ea8;color:#000}.row .buy.unl{background:#a8bfd0;color:#000}.row .buy:disabled{background:#333;color:#777}
+#cut .say{background:#161a20;border:3px solid #6d8ea8;border-radius:3px;font-size:21px;box-shadow:6px 6px 0 #000}
+#cut .who{font:400 14px/1 Silkscreen,monospace;color:#a8bfd0}
 #cut .row{background:none;border:0;color:var(--dim);font-size:18px}
-#shop{border-left-color:#ffc107}#shop span{color:#ffc107}
-.slot{border-top:2px solid #3a3a42}.slot .info{font-size:20px}.slot .info b{color:#ff5722;font-weight:400}
-.slot button.del.sure{background:#b71c1c}
-#sleepbtn{background:#2e2e34;font-size:21px}
-#use{background:#ff5722;color:#000;border:3px solid #000;font-size:24px}
+#shop{border-left-color:#a8bfd0}#shop span{color:#a8bfd0}
+.slot{border-top:2px solid #2a323b}.slot .info{font-size:20px}.slot .info b{color:#6d8ea8;font-weight:400}
+.slot button.del.sure{background:#7d3a3f}
+#sleepbtn{background:#222830;font-size:21px}
+#use{background:#6d8ea8;color:#000;border:3px solid #000;font-size:24px}
 .dpad button{font-size:22px}
-#list div:hover{background:#3a3a42}#list div.cur{background:#3a2418}
-input[type=range]{accent-color:#ff5722}
-.tmenu .savebtn{background:#4caf50;color:#000}
-#tools .mapbtn{background:#ffc107;color:#000}
+#list div:hover{background:#2a323b}#list div.cur{background:#1f2b37}
+input[type=range]{accent-color:#6d8ea8}
+.tmenu .savebtn{background:#6fa388;color:#000}
+#tools .mapbtn{background:#a8bfd0;color:#000}
 @media (max-width:480px){.row .nm{font-size:19px}.row .buy{font-size:17px}}
 </style>
 <style id="glowCss" disabled>
@@ -299,7 +298,8 @@ input[type=range]{accent-color:#ff6bf3}
 </style>
 <style>
 .themes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.themes b{font-weight:400;margin-right:2px}
+.themes b{font-weight:400;margin-right:2px}.themes[hidden]{display:none}
+#farmers button{display:flex;align-items:center;gap:6px}#farmers canvas{width:32px;height:52px;border:0;box-shadow:none;image-rendering:pixelated}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .bar.spot{border-color:#1ed760!important}
 .bar.spot .go{background:#1db954;color:#06210f}.bar.spot .go:hover{background:#1ed760;color:#000}
@@ -371,6 +371,7 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
       <div id="slotlist"></div>
       <div id="found"></div>
       <div class="themes" id="themes"><b>Theme:</b></div>
+      <div class="themes" id="farmers" hidden><b>Farmer:</b></div>
       <small class="copy">© 2026 Meadowlight Games</small>
     </div></div>
     <div id="cut" hidden>
@@ -840,60 +841,62 @@ let ctx = mainCtx;
 const VW = 320, VH = 180, T = 16, ROWS = 4, MAX_COLS = 18;
 const PAL = { g:'#43a047', G:'#7fd18b', y:'#ffd54f', w:'#fafafa', r:'#e53935', o:'#fb8c00', b:'#6d4c41', p:'#f48fb1', P:'#ec407a',
   h:'#e9c46a', H:'#b8862b', s:'#f1c27d', e:'#222222', c:'#d84343', u:'#3b6fb6', k:'#4e342e' };
-// The little farmer, drawn with half-size pixels: 16 x 20 dots in the same 8 x 10 space, so the face and tools have room for detail.
-// Cute theme = girl farmer, Night glow = boy farmer, Tuff = a tough lad, Classic = the girl or the boy at random.
+// The farmer, drawn with half-size pixels: 16 x 26 dots (8 x 13 game pixels), with a smaller head and longer legs than a chibi.
+// Cute theme = girl farmer, Night glow = boy farmer, Tuff = a lad in a cap, Classic = the girl or the boy, whichever you pick.
 // [0] standing and [1] walking are drawn facing right; .down (towards you) and .up (away) are [standing, step 1, step 2].
 // Front and back views are written as their left half and mirrored. One letter = one dot, '.' = see-through.
-const mirror = half => half.map(r => r + [...r].reverse().join(''));
-const sameSparkle = rows => rows.map(r => r.slice(0, 8) + r.slice(8).replace('ew', 'we'));   // both eyes catch the light on the same side
-const HAT = ['......oo', '....ooAA', '...oAAAA', '..oaBBBB', '.oaAAAAA', 'oAAAAAAA'];
-const HAT_SIDE = ['......oooo......', '....ooAAAAoo....', '...oAAAAAAAAo...', '..oaBBBBBBBBao..', '.oaAAAAAAAAAAao.', 'oAAAAAAAAAAAAAAo'];
-// the last two rows (legs and shoes) are swapped to walk
-const heroSet = (pal, side, down, up, leg, shoe) => {
-  const L = 'o' + leg + 'o', S = 'o' + shoe + 'o', w = shoe.length > 2;   // Tuff's trainers are one dot wider
-  const feet = [
-    [`....${L}${L}....`, w ? `...${S}${S}...` : `....${S}${S}....`],
-    [w ? `...${S}${L}....` : `....${S}${L}....`, w ? `........${S}...` : `........${S}....`],
-    [w ? `....${L}${S}...` : `....${L}${S}....`, w ? `...${S}........` : `....${S}........`],
-  ];
-  const walkTo = rows => feet.map(f => [...rows.slice(0, 18), ...f]);
-  const set = [side, [...side.slice(0, 18), ...pal.stride]];
-  set.down = walkTo(down); set.up = walkTo(up); set.pal = pal;
+const HERO_H = 26;
+const flipRow = r => [...r].reverse().join('');
+const mirror = half => half.map(r => r + flipRow(r));
+const HAT = ['.....ooo', '....oAAA', '....oBBB', '..ooaAAA', '.oAAAAAA'];
+const HAT_SIDE = mirror(HAT);
+// side, down and up are the head and body; the legs are added underneath. leg = near leg, far = the leg behind it, shoe = shoes.
+const heroSet = (pal, side, down, up, leg, far, shoe) => {
+  const n = HERO_H - side.length, L = leg + leg, R = far + far, S = shoe + shoe, rep = (row, k) => Array(Math.max(0, k)).fill(row);
+  const stand = [...rep(`.....o${R}${L}o.....`, n - 1), `.....o${S}${S}${shoe}o....`];
+  const stride = [`....o${R}oo${L}o....`, ...rep(`...o${R}o..o${L}o...`, n - 3), `..o${S}o...o${L}o...`, `...oo....o${S}${shoe}o..`];
+  const down0 = [...rep(`....o${L}o`, n - 1), `...o${S}${shoe}o`], lift = [...rep(`....o${L}o`, n - 2), `...o${S}${shoe}o`, '.'.repeat(8)];
+  const join = (l, r) => l.map((row, i) => row + flipRow(r[i]));
+  const feet = [join(down0, down0), join(lift, down0), join(down0, lift)];
+  const set = [[...side, ...stand], [...side, ...stride]];
+  set.down = feet.map(f => [...down, ...f]); set.up = feet.map(f => [...up, ...f]); set.pal = pal;
   return set;
 };
 const GIRL = heroSet(
-  { o: '#3d2a35', A: '#f6d78b', a: '#d9ad5c', B: '#ff7aa8', h: '#8d5a3b', s: '#f8d3b0', e: '#33222f', w: '#ffffff', b: '#ffa3b5', m: '#c94f6d',
-    F: '#fff7f0', D: '#ff8fbf', d: '#e0679c', I: '#7b4a3a', stride: ['....oso..oso....', '...oIIo..oIIo...'] },
-  [...HAT_SIDE, '.oohhhhhhhhhhoo.', 'ohhhhhhhhhhsssso', '.ohhhhhssswesso.', '.ohhhhhssseesso.', '.ohhhhhssseesso.', '.ohhhhhsbbssmso.',
-    '..ohhhhossssso..', '.....oFFFFo.....', '....oDDDDFFo....', '....oDDDDosso...', '....odDDDDDo....', '...odDDDDDDDo...', '.....oso.oso....', '.....oIIooIIo...'],
-  sameSparkle(mirror([...HAT, '.oohhhhh', 'ohhhhsss', 'ohsswess', 'ohsseess', 'ohsseess', 'ohbbsssm',
-    '.ohsssss', '..oooFFF', '..oFFDDD', '.oFoDDDD', '.osodDDD', '..odDDDD', '', ''])),
-  mirror([...HAT, '.oohhhhh', 'ohhhhhhh', 'ohhhhhhh', 'ohhhhhhh', 'ohhhhhhh', 'ohhhhhhh',
-    '.ohhhhhh', '..oooFFF', '..oFFDDD', '.oFoDDDD', '.osodDDD', '..odDDDD', '', '']),
-  'ss', 'II');
+  { o: '#3d2a35', A: '#f6d78b', a: '#d9ad5c', B: '#ff7aa8', h: '#8d5a3b', s: '#f8d3b0', S: '#dcae8c', e: '#33222f', b: '#ffb0b8', m: '#c94f6d',
+    F: '#fff7f0', D: '#ff8fbf', d: '#e0679c', I: '#7b4a3a' },
+  [...HAT_SIDE, '..oohhhhhhhhoo..', '..ohhhhhsssso...', '..ohhhhssseso...', '..ohhhhsssesso..', '..ohhhhssbsmo...', '..ohhhhossso....', '..ohhhhosso.....',
+    '...ohhhFFFo.....', '....ohFFFFDo....', '....oDDFFFDo....', '....oDDosssoo...', '....odDDosssso..', '....oDDDDooDo...', '...oDDDDDDDDo...', '...odDDDDDDDo...', '..oddDDDDDDDDo..'],
+  mirror([...HAT, '..ohhhhh', '..ohhsss', '..ohsess', '..ohsess', '..ohbssm', '..ohosss', '..ohhoss',
+    '..ohhFFs', '..oFFDFF', '..oFoDDD', '..osoDDD', '..osodDD', '..osoDDD', '...oDDDD', '..oDDDDD', '..odDDDD']),
+  mirror([...HAT, '..ohhhhh', '..ohhhhh', '..ohhhhh', '..ohhhhh', '..ohhhhh', '..ohhhhh', '..ohhhhh',
+    '..ohhhhh', '..oFohhh', '..oFoDDD', '..osoDDD', '..osodDD', '..osoDDD', '...oDDDD', '..oDDDDD', '..odDDDD']),
+  's', 'S', 'I');
 const BOY = heroSet(
-  { o: '#2a2638', A: '#f6d78b', a: '#d9ad5c', B: '#4f8ad9', h: '#5d3a24', s: '#f8d3b0', e: '#2a2230', w: '#ffffff', b: '#ffaaa0', m: '#c4574f',
-    F: '#fff7f0', L: '#4778d1', l: '#2f5aa8', I: '#7b4a3a', stride: ['....oLo..oLo....', '...oIIo..oIIo...'] },
-  [...HAT_SIDE, '.oohhhhhhhhhhoo.', 'ohhhhhhhhhssssso', '.ohhhhsssswesso.', '.ohhhssssseesso.', '.ohhsssssseesso.', '.ohhssssbbssmso.',
-    '..ohsssssssso...', '.....oFFFFo.....', '....oFLLLFFo....', '....oLLLLosso...', '....oLLLLLLo....', '....olLLLLLo....', '.....oLo.oLo....', '.....oIIooIIo...'],
-  sameSparkle(mirror([...HAT, '.oohhhhh', 'ohhhhsss', 'ohsswess', 'ossseess', 'ossseess', 'osbbsssm',
-    '.ossssss', '..oooFFs', '.oFFLFFF', '.oFoLLLL', '.osoLLLL', '..oolLLL', '', ''])),
-  mirror([...HAT, '.oohhhhh', 'ohhhhhhh', 'ohhhhhhh', 'ohhhhhhh', 'oshhhhhh', 'osshhhhh',
-    '.ossssss', '..oooFFF', '.oFFLFFF', '.oFoLLLL', '.osoLLLL', '..oolLLL', '', '']),
-  'LL', 'II');
-// Tuff theme = a tough lad: backwards cap, shades, hoodie and trainers
+  { o: '#2a2638', A: '#f6d78b', a: '#d9ad5c', B: '#4f8ad9', h: '#5d3a24', s: '#f8d3b0', e: '#2a2230', b: '#ffbfae', m: '#c4574f',
+    F: '#fff7f0', L: '#4778d1', l: '#2f5aa8', I: '#7b4a3a' },
+  [...HAT_SIDE, '..oohhhhhhhooo..', '...ohhhhsssso...', '...ohhhssseso...', '...ohhssssesso..', '...oosssbsmo....', '....ossssso.....', '......osso......',
+    '.....oFFFFo.....', '....oLFFFFFo....', '....oLLFFFLo....', '....oLLoFFFoo...', '....oLLLoFFsso..', '....oLLLLoooo...', '....oLLLLLLo....', '....olLLLLLo....'],
+  mirror([...HAT, '..oohhhh', '...ohsss', '...osess', '...osess', '...obssm', '....osss', '.....oss',
+    '...ooFFs', '..oFFLFF', '..oFFLFF', '..oFoLLL', '..oFoLLL', '..osoLLL', '..osoLLL', '...oolLL']),
+  mirror([...HAT, '..oohhhh', '...ohhhh', '...ohhhh', '...ohhhh', '...oshhh', '....osss', '.....oss',
+    '...ooFFF', '..oFFLFF', '..oFFFLF', '..oFoLLL', '..oFoLLL', '..osoLLL', '..osoLLL', '...oolLL']),
+  'L', 'l', 'I');
+// Tuff theme = a lad in dark clothes: backwards cap, shades, hoodie and trainers
 const TUFF = heroSet(
-  { o: '#121214', O: '#1e1e22', M: '#e53935', X: '#3e2723', s: '#f1c9a0', G: '#111111', w: '#9ad7ff', m: '#8a4a3a',
-    H: '#33333b', h: '#4a4a55', P: '#5c7280', W: '#fafafa', stride: ['....oPo..oPo....', '..oWWWo.oWWWo...'] },
-  ['................', '................', '.....oooooo.....', '...ooOOOOOOoo...', '..oOOOOOOOOOOo..', '.oOOOOOOOOOOOOo.',
-    'OOOOOOOMMMMMMo..', 'oXXXXXXXXXssso..', '.oXXXXssssssso..', '.oXXXsssGGGGGGo.', '.oXXssssGwGGGo..', '.oXssssssGGGGso.',
-    '..oossssssmmso..', '.....oHHHHo.....', '....oHhHHHHo....', '....oHhHHosso...', '....oHHHHHHo....', '....oPPPPPPo....', '.....oPo.oPo....', '....oWWWooWWWo..'],
-  mirror(['........', '........', '.....ooo', '...ooOOO', '..oOOOOO', '.oOOOOOO', '.oMMMMMM', 'oXXXXXss', 'oXssssss', 'oGGGGGGG', 'oGwGGGGo', 'osGGGGss',
-    '.ossssss', '..ooHHHH', '.oHHHHHH', '.oHoHHMH', '.osoHHHH', '..ooPPPP', '', '']).map((r, j) => j === 12 ? '.ossssssmmsssso.' : r),
-  mirror(['........', '........', '.....ooo', '...ooOOO', '..oOOOOO', '.oOOOOOO', '.oOOOOOO', 'oOOOOOOM', 'oXXXXXXX', 'oXXXXXXX', 'oXXXXXXX', 'oXXXXXXX',
-    '.oXXXXXX', '..ooHHHH', '.oHHHHHH', '.oHoHHHH', '.osoHHHH', '..ooPPPP', '', '']),
-  'PP', 'WWW');
-const CLASSIC_HERO = Math.random() < 0.5 ? GIRL : BOY;   // picked fresh each time the game opens
+  { o: '#121214', O: '#1e252d', M: '#55768f', X: '#3e2723', s: '#f1c9a0', G: '#111111', w: '#41596b', m: '#8a4a3a',
+    H: '#46627a', h: '#5d7d92', P: '#5a6672', p: '#454f59', W: '#d5dde3' },
+  ['................', '.....oooooo.....', '....oOOOOOOo....', '...oOOOOOOOOo...', '...oOOOOOOOOo...', '.ooMMMMMMOOOo...', '..oooXXXsssso...', '...oXXssGGGGo...', '...oXsssGwGGso..', '...oossssssmo...', '....ossssso.....', '......osso......',
+    '....ooHHHHo.....', '....ohhHHHHo....', '....oHHhhhHo....', '....oHHohhhoo...', '....oHHHohhsso..', '....oHHHHoooo...', '....oHHHHHHo....', '....oPPPPPPo....'],
+  mirror(['........', '.....ooo', '....oOOO', '...oOOOO', '...oOOOO', '...oMMMM', '...oXsss', '...oGGGG', '...oGwGs', '...osssm', '....osss', '.....oss',
+    '...oohHH', '..oHHhhH', '..oHHHhh', '..oHoHHH', '..oHohhh', '..oHohhh', '..osoHHH', '...ooPPP']),
+  mirror(['........', '.....ooo', '....oOOO', '...oOOOO', '...oOOOO', '...oOOOO', '...oMMMM', '...oXXXX', '...oXXXX', '...osXXX', '....osss', '.....oss',
+    '...oohhh', '..oHHhhh', '..oHHHhh', '..oHoHHH', '..oHoHHH', '..oHoHHH', '..osoHHH', '...ooPPP']),
+  'P', 'p', 'W');
+const FARMERS = { girl: GIRL, boy: BOY };
+// Your farmer on Classic. It is remembered; players who never picked get one at random, and it stays the same after that.
+let farmer = ''; try { farmer = localStorage.getItem('fg-farmer') || ''; } catch (e) {}
+if (!Object.hasOwn(FARMERS, farmer)) farmer = Math.random() < .5 ? 'girl' : 'boy';
 let HERO = GIRL;
 // The tools the farmer holds, drawn with the same half-size dots, facing right.
 const HELD = {
@@ -2198,13 +2201,13 @@ function drawHero(x, y) {
   const frame = side ? (hero.moving ? HERO[step] : HERO[0]) : HERO[hero.dir][hero.moving ? 1 + step : 0];
   const hx = Math.round(x - 4), hy = Math.round(y), bob = hero.moving && step ? -1 : 0, r = hero.face > 0;
   softShadow(hx + 4, hy, 8, 2);
-  dots(frame, HERO.pal, hx, hy - 10 + bob, side && !r);
+  dots(frame, HERO.pal, hx, hy - HERO_H / 2 + bob, side && !r);
   // a held thing: dx, dy = where its top left goes when facing right (in pixels from the farmer's top left corner)
-  const hold = (h, dx, dy) => { const w = h.art[0].length / 2; dots(h.art, h.pal, r ? hx + dx : hx + 8 - dx - w, hy - 10 + dy + bob, !r); };
-  if (fluteOn) return hold(HELD.flute, 5.5, 5.5);   // a little wooden flute held sideways at the mouth
+  const hold = (h, dx, dy) => { const w = h.art[0].length / 2; dots(h.art, h.pal, r ? hx + dx : hx + 8 - dx - w, hy - 12 + dy + bob, !r); };
+  if (fluteOn) return hold(HELD.flute, 5.5, 3.5);   // a little wooden flute held sideways at the mouth
   if (inside || area === 'village') return;
   if (area === 'pond') {   // fishing rod: a cork handle in the hand, then a thin rod up to the tip
-    for (let i = 0; i <= 19; i++) { const k = i / 19; ctx.fillStyle = i < 4 ? '#5d4037' : '#a1887f'; ctx.fillRect(hx + (r ? 6 + k * 7 : 2 - k * 7) - (r ? 0 : .5), Math.round((hy - 2.5 - k * 9.5 + bob) * 2) / 2, .5, .5); }
+    for (let i = 0; i <= 19; i++) { const k = i / 19; ctx.fillStyle = i < 4 ? '#5d4037' : '#a1887f'; ctx.fillRect(hx + (r ? 6 + k * 7 : 2 - k * 7) - (r ? 0 : .5), Math.round((hy - 4.5 - k * 9.5 + bob) * 2) / 2, .5, .5); }
     return;
   }
   if (tool === 'water') hold(HELD.water, 6.5, 4.5);
@@ -2269,13 +2272,13 @@ function drawAurora(dk) {
 function drawSunMoon(hr, ss, dk) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if (hr >= 6 && hr < 19.5) {
-    const k = (hr - 6) / 13.5, sx = 10 + k * 300, sy = 70 - Math.sin(k * Math.PI) * 60, warm = ss > .3 || themeId === 'tuff';
+    const k = (hr - 6) / 13.5, sx = 10 + k * 300, sy = 70 - Math.sin(k * Math.PI) * 60, warm = ss > .3 && !TH.dark;
     FX.sun = { x: sx, y: sy };
     const gr = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34);
-    gr.addColorStop(0, warm ? 'rgba(255,170,80,.55)' : 'rgba(255,245,190,.5)'); gr.addColorStop(.4, warm ? 'rgba(255,120,60,.16)' : 'rgba(255,240,180,.14)'); gr.addColorStop(1, 'rgba(255,220,150,0)');
+    gr.addColorStop(0, TH.dark ? 'rgba(170,195,215,.35)' : warm ? 'rgba(255,170,80,.55)' : 'rgba(255,245,190,.5)'); gr.addColorStop(.4, TH.dark ? 'rgba(150,180,205,.1)' : warm ? 'rgba(255,120,60,.16)' : 'rgba(255,240,180,.14)'); gr.addColorStop(1, TH.dark ? 'rgba(150,180,205,0)' : 'rgba(255,220,150,0)');
     ctx.fillStyle = gr; ctx.fillRect(sx - 34, sy - 34, 68, 68);
     ctx.restore();
-    const col = warm ? '#ffb74d' : '#fff176', hot = warm ? '#ffe0b2' : '#fffde7';
+    const col = TH.dark ? '#c9d3da' : warm ? '#ffb74d' : '#fff176', hot = TH.dark ? '#e6ecf0' : warm ? '#ffe0b2' : '#fffde7';
     for (let i = 0; i < 12; i++) {   // little pixel rays that slowly turn
       const a = rt * .25 + i * Math.PI / 6, r0 = 10 + (i % 2) * 2, len = i % 2 ? 2 : 4;
       ctx.globalAlpha = .55 + .35 * Math.sin(rt * 2 + i);
@@ -2299,12 +2302,12 @@ function drawSunMoon(hr, ss, dk) {
 // sun beams fanning down through the sky in the daytime
 function drawGodRays(dk) {
   if (!FX.sun || FX.lite || themeId === 'glow' || dk > .75) return;
-  const { x, y } = FX.sun, base = Math.atan2(VH + 40 - y, VW / 2 - x), warm = themeId === 'tuff' || sunset() > .3;
+  const { x, y } = FX.sun, base = Math.atan2(VH + 40 - y, VW / 2 - x), warm = sunset() > .3 && !TH.dark;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 5; i++) {
     const a = base + (i - 2) * .2 + Math.sin(rt * .15 + i * 1.3) * .05, wd = .045 + (i % 2) * .03, L = 150;
     ctx.globalAlpha = (1 - dk) * (.07 + .04 * Math.sin(rt * .4 + i * 2));
-    const g = ctx.createLinearGradient(x, y, x + Math.cos(a) * L, y + Math.sin(a) * L), c = warm ? '255,176,112' : '255,244,208';
+    const g = ctx.createLinearGradient(x, y, x + Math.cos(a) * L, y + Math.sin(a) * L), c = TH.dark ? '170,195,215' : warm ? '255,176,112' : '255,244,208';
     g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a - wd) * L, y + Math.sin(a - wd) * L); ctx.lineTo(x + Math.cos(a + wd) * L, y + Math.sin(a + wd) * L); ctx.closePath(); ctx.fill();
   }
@@ -2389,7 +2392,7 @@ function paintIsland(ox, oy, cols) {
   ctx.restore();
   ctx.globalAlpha = .3; px(L + 1, yF + FACE, W - 2, 3, '#140a28'); ctx.globalAlpha = 1;   // shadow under the face's overhang
   // the earth front face of the island, with rounded ends: dark topsoil under the grass, lighter rock below
-  const dark = TH.glow || TH.embers, face = dark ? mix(C[0], TH.rim, .22) : lit(C[0]), soil = shd(C[0]);   // dark themes: rock lit by the neon / lava rim
+  const dark = TH.glow || TH.dark, face = dark ? mix(C[0], TH.rim, .22) : lit(C[0]), soil = shd(C[0]);   // dark themes: rock tinted by the glowing / mossy rim
   px(L + 1, yF, W - 2, FACE - 1, face); px(L + 2, yF + FACE - 1, W - 4, 1, face); px(L, yF, 1, FACE - 3, face);
   px(L + 1, yF, W - 2, 5, soil); px(L, yF, 1, 5, soil);
   for (let x = L + 2; x < L + W - 3; x += 3) { const k = Math.abs(x * 13 + 7) % 5; if (k < 3) px(x, yF + 5, 2, k === 0 ? 2 : 1, soil); }   // ragged edge where the soil meets the rock
@@ -2458,7 +2461,7 @@ function drawGrassEdge(ox, oy, w, sky) {
 // floating pollen and petals by day, fireflies at night
 const MOTES = Array.from({ length: 26 }, (_, i) => ({ x: Math.random() * VW, y: 20 + Math.random() * 150, v: 3 + Math.random() * 6, f: .5 + Math.random(), p: Math.random() * 7, s: i % 4 === 0 ? 2 : 1 }));
 function drawMotes(dk) {
-  if (TH.embers || inside) return;
+  if (inside) return;
   const day = Math.max(0, 1 - dk * 1.6), night = TH.glow ? 0 : Math.max(0, (dk - .4) / .6), petals = TH.flower;
   MOTES.forEach((m, i) => {
     const x = (m.x + rt * m.v + Math.sin(rt * m.f + m.p) * 4) % (VW + 4) - 2, y = m.y + Math.sin(rt * m.f * .8 + m.p) * 7;
@@ -2486,7 +2489,7 @@ function drawParticles(dt) {
   const [hx, hy] = heroScreen();
   if (hero.moving && !paused && Math.random() < dt * 14) FX.dust.push({ x: hx - hero.face * 3 + (Math.random() - .5) * 2, y: hy - 1, vx: -hero.face * (4 + Math.random() * 6), life: .45 });
   FX.noteT -= dt;
-  if (!paused && FX.noteT <= 0 && musicOn()) { FX.noteT = .7 + Math.random() * .5; FX.notes.push({ x: hx + (Math.random() - .5) * 10, y: hy - 14, p: Math.random() * 6, life: 2.2, two: Math.random() < .4, c: TH.heart[Math.floor(Math.random() * TH.heart.length)] }); }
+  if (!paused && FX.noteT <= 0 && musicOn()) { FX.noteT = .7 + Math.random() * .5; FX.notes.push({ x: hx + (Math.random() - .5) * 10, y: hy - 17, p: Math.random() * 6, life: 2.2, two: Math.random() < .4, c: TH.heart[Math.floor(Math.random() * TH.heart.length)] }); }
   const dc = onSky() ? 'rgba(255,255,255,.7)' : 'rgba(235,225,200,.75)';
   for (let i = FX.dust.length - 1; i >= 0; i--) { const d = FX.dust[i]; d.life -= dt; d.x += d.vx * dt; d.y -= 6 * dt; if (d.life <= 0) { FX.dust.splice(i, 1); continue; } ctx.globalAlpha = d.life * 1.6; ctx.fillStyle = dc; const s = d.life > .25 ? 1 : 2; ctx.fillRect(Math.round(d.x), Math.round(d.y), s, s); }
   for (let i = FX.notes.length - 1; i >= 0; i--) {
@@ -2508,7 +2511,7 @@ function drawParticles(dt) {
 }
 // the final touch: warm sunset colour and a soft dark edge around the picture
 function postFx(ss, dk) {
-  if (ss > .02 && themeId !== 'glow') { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = ss * (1 - dk * .5) * .55; ctx.fillStyle = '#ff9a4a'; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
+  if (ss > .02 && !TH.glow && !TH.dark) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = ss * (1 - dk * .5) * .55; ctx.fillStyle = '#ff9a4a'; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
   const key = themeId;
   if (FX.vigFor !== key) {
     FX.vigFor = key; FX.vig = document.createElement('canvas'); FX.vig.width = VW; FX.vig.height = VH;
@@ -2889,7 +2892,7 @@ function noteOn(i) {
   if (!fluteOn || fVoices[i]) return;
   lastNote = t;
   const [hx, hy] = heroScreen();
-  FX.notes.push({ x: hx + hero.face * 6, y: hy - 14, p: Math.random() * 6, life: 2.2, two: FNAMES[i].length > 1, c: TH.heart[i % TH.heart.length] });
+  FX.notes.push({ x: hx + hero.face * 6, y: hy - 17, p: Math.random() * 6, life: 2.2, two: FNAMES[i].length > 1, c: TH.heart[i % TH.heart.length] });
   // little notes float up from the plants you are playing to
   if (!inside && !inScene()) { let n = 0; for (const k in field()) { const p = field()[k]; if (n < 6 && isPlant(p) && p.stage < 2 && fluteNear(k) && Math.random() < .5) { n++; const [c, r] = k.split(',').map(Number); FX.notes.push({ x: islandX() + c * T + 4, y: islandY() + r * T, p: Math.random() * 6, life: 1.6, two: false, c: TH.heart[(i + n) % TH.heart.length] }); } } }
   const ac = fluteAudio(); if (!ac) return;
@@ -3118,7 +3121,7 @@ function drawScene(dk) {
   drawPets(0, oy);
   drawHero(hero.x, oy + hero.y);
   if (fishing) {
-    const f = fishing, tipX = hero.x + (hero.face > 0 ? 9 : -9), tipY = oy + hero.y - 12;
+    const f = fishing, tipX = hero.x + (hero.face > 0 ? 9 : -9), tipY = oy + hero.y - 14;
     const bob = f.st === 'reel' ? Math.round(Math.sin(t * 25)) : Math.round(Math.sin(t * 3));
     if (f.st === 'wait' || f.st === 'reel') {
       ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(tipX + .5, tipY + .5);
@@ -3127,7 +3130,7 @@ function drawScene(dk) {
       if (f.st === 'reel') { const r = (t * 12) % 6; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.strokeRect(f.bx - r - .5, oy + f.by - r / 3 + .5, r * 2 + 1, r * .6 + 1); }
     }
     if (f.st === 'reel') {
-      ctx.font = '16px VT323, monospace'; ctx.fillStyle = '#fff59d'; ctx.fillText('!', Math.round(hero.x - 2), Math.round(oy + hero.y - 14 - Math.abs(Math.sin(t * 10)) * 2));
+      ctx.font = '16px VT323, monospace'; ctx.fillStyle = '#fff59d'; ctx.fillText('!', Math.round(hero.x - 2), Math.round(oy + hero.y - 17 - Math.abs(Math.sin(t * 10)) * 2));
       const bw = 80, bx = Math.round(Math.max(4, Math.min(VW - bw - 4, hero.x - bw / 2))), by = Math.round(Math.max(18, oy + hero.y - 38));
       px(bx - 2, by - 2, bw + 4, 12, '#1d1838'); px(bx, by, bw, 8, '#546e7a'); px(bx + Math.round(f.z0 * bw), by, Math.round(f.zw * bw), 8, '#66bb6a');
       px(bx + Math.round(f.pos * bw) - 1, by - 3, 2, 14, '#ffffff');
@@ -3154,7 +3157,7 @@ function drawDream(e) {
   const hop = Math.round(Math.abs(Math.sin(e * 4)) * 4);
   bigSprite(MOON_BUNNY, 176, 102 - hop, 2, false);
   const fl = Math.round(Math.sin(e * 2) * 3);   // you, floating in your dream
-  HERO[0].forEach((l, j) => { for (let i = 0; i < 16; i++) if (l[i] !== '.') px(130 + i, 86 + fl + j, 1, 1, HERO.pal[l[i]]); });
+  HERO[0].forEach((l, j) => { for (let i = 0; i < 16; i++) if (l[i] !== '.') px(130 + i, 83 + fl + j, 1, 1, HERO.pal[l[i]]); });
   if (Math.random() < .08) burst(165, 96, 1, ['#ffb3c7', '#fff59d', '#c7b8ff']);
   ctx.font = '12px VT323, monospace'; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText('z z z', 20, 20 + Math.sin(e) * 3);
 }
@@ -3218,20 +3221,34 @@ const THEMES = {
   classic: { name: 'Classic', sky: ['#5fa8d3', '#75b7dc', '#8ecae6', '#a9d6ea', '#c6e2ee', '#f1dfe6'], dusk: ['#4a5fa8', '#7d6bb0', '#c47aa0', '#ef8f7a', '#f7a75c', '#ffc46b'], night: ['#0b1030', '#101640', '#151d52', '#1b2563', '#223070', '#2c3a7a'],
     cliff: ['#8d6e63', '#6d4c41', '#4e342e'], dot: '', grass: ['#558b2f', '#7cb342'], rim: '#6d4c41', tuft: '#558b2f', flower: false, soil: ['#5d4037', '#8d6e63', '#4e342e'], round: false, tint: [12, 14, 48, .5], heart: ['#fff59d', '#ffeb3b', '#ffffff'], pop: '#ffeb3b', clockBg: 'rgba(29,24,56,.75)', clockDay: '#fff176', clockNight: '#b3e5fc', cloud: '#ffffff', skyGrass: ['#9575cd', '#b39ddb'], water: '#3b8fd1' },
 };
-THEMES.tuff = { name: 'Tuff', sky: ['#17171c', '#241c1e', '#3d2019', '#662814', '#a63a16', '#e0601a'], dusk: ['#17171c', '#2a1c1c', '#4a1f16', '#7a2a12', '#b8401a', '#f07020'], night: ['#08080a', '#0e0e11', '#141317', '#1c1719', '#26191a', '#311b18'],
-  cliff: ['#3a3a42', '#2a2a30', '#1c1c22'], dot: '#ff5722', grass: ['#1c1c22', '#4a5a36'], rim: '#ff5722', tuft: '#36442a', flower: false, soil: ['#2b211c', '#4a3a30', '#1a1412'], round: false, tint: [20, 8, 4, .5],
-  heart: ['#ffc107', '#ff5722', '#ff9800'], bolt: true, pop: '#ffc107', clockBg: 'rgba(18,18,20,.88)', clockDay: '#ff7043', clockNight: '#ffc107', cloud: '#4a3c3c', embers: true, skyGrass: ['#1c1c22', '#546e7a'], water: '#2c4a5e', path: '#5a5a62' };
+THEMES.tuff = { name: 'Tuff', sky: ['#141a22', '#1a222d', '#212c39', '#2a3746', '#344453', '#40525f'], dusk: ['#12161f', '#1a1d2a', '#252637', '#343144', '#463e50', '#5a4c58'], night: ['#06080c', '#090c12', '#0c1018', '#10151f', '#141b27', '#19222f'],
+  cliff: ['#38414b', '#29313a', '#1b2128'], dot: '#6d8ea8', grass: ['#1d3a30', '#2f5745'], rim: '#4f7a66', tuft: '#264a3c', flower: false, soil: ['#231f1e', '#3b3431', '#181514'], round: false, tint: [6, 10, 20, .5],
+  heart: ['#a8bfd0', '#6d8ea8', '#dde4ea'], pop: '#c3d6e4', clockBg: 'rgba(13,16,20,.88)', clockDay: '#a8bfd0', clockNight: '#8fa9bd', cloud: '#3a4653', dark: true, skyGrass: ['#26304a', '#3d4c6b'], water: '#234054', path: '#4b545e' };
 let TH = THEMES.cute, themeId = 'cute';
 function setTheme(id) {
   if (!THEMES[id]) id = 'classic';
   themeId = id; TH = THEMES[id];
-  HERO = id === 'cute' ? GIRL : id === 'glow' ? BOY : id === 'tuff' ? TUFF : CLASSIC_HERO;
+  HERO = id === 'cute' ? GIRL : id === 'glow' ? BOY : id === 'tuff' ? TUFF : FARMERS[farmer];
+  $('farmers').hidden = id !== 'classic';   // the other themes have their own farmer
   SKY.splice(0, 6, ...TH.sky); DUSK_SKY.splice(0, 6, ...TH.dusk); NIGHT_SKY.splice(0, 6, ...TH.night);
   $('cuteCss').disabled = id !== 'cute'; $('glowCss').disabled = id !== 'glow'; $('tuffCss').disabled = id !== 'tuff';
   document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.t === id));
   try { localStorage.setItem('fg-theme', id); } catch (e) {}
 }
 for (const id in THEMES) { const b = document.createElement('button'); b.dataset.t = id; b.textContent = THEMES[id].name; b.onclick = () => setTheme(id); $('themes').appendChild(b); }
+// Classic: choose the girl or the boy
+function setFarmer(id) {
+  farmer = id; if (themeId === 'classic') HERO = FARMERS[id];
+  document.querySelectorAll('#farmers button').forEach(b => { b.classList.toggle('on', b.dataset.f === id); b.setAttribute('aria-pressed', b.dataset.f === id); });
+  try { localStorage.setItem('fg-farmer', id); } catch (e) {}
+}
+for (const [id, name] of [['girl', 'Girl'], ['boy', 'Boy']]) {
+  const b = document.createElement('button'), pic = document.createElement('canvas'), H = FARMERS[id];
+  pic.width = 16; pic.height = HERO_H; const g = pic.getContext('2d');
+  H.down[0].forEach((row, y) => [...row].forEach((ch, x) => { if (H.pal[ch]) { g.fillStyle = H.pal[ch]; g.fillRect(x, y, 1, 1); } }));
+  b.dataset.f = id; b.append(pic, name); b.onclick = () => setFarmer(id); $('farmers').appendChild(b);
+}
+setFarmer(farmer);
 // glowing bugs that drift around in Night glow
 const GLOWBUGS = Array.from({ length: 18 }, (_, i) => ({ x: Math.random() * VW, y: Math.random() * VH, p: i * 1.7, c: ['#5ef7ff', '#ff6bf3', '#ffe45e', '#00e5a8'][i % 4] }));
 const bloomCv = document.createElement('canvas'); bloomCv.width = VW; bloomCv.height = VH; const bloomCtx = bloomCv.getContext('2d');
@@ -3244,7 +3261,6 @@ function glowPass() {
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55; ctx.drawImage(bloomCv, 0, 0); ctx.restore();
 }
 const hearts = [];
-const EMBERS = Array.from({ length: 22 }, (_, i) => ({ x: Math.random() * VW, p: Math.random(), v: .08 + Math.random() * .1, c: ['#ff5722', '#ffc107', '#ff9800'][i % 3] }));
 // soft oval shadow on the ground
 function softShadow(cx, cy, w, h) {   // light comes from the top left, so shadows fall a little to the right
   ctx.fillStyle = 'rgba(40,20,50,.14)'; ctx.beginPath(); ctx.ellipse(cx + 1.5, cy + .5, Math.max(2, w / 2 + 1), h + .5, 0, 0, Math.PI * 2); ctx.fill();
@@ -3266,9 +3282,7 @@ function nightLight(alpha, [r, g, b], lights, top, clip) {
   ctx.restore();
 }
 function heartPx(x, y, c) { x = Math.round(x); y = Math.round(y);
-  if (TH.bolt) {   // Tuff: little lightning bolts
-    px(x + 2, y, 2, 1, c); px(x + 1, y + 1, 2, 1, c); px(x, y + 2, 4, 1, c); px(x + 2, y + 3, 2, 1, c); px(x + 1, y + 4, 2, 1, c); px(x + 1, y + 5, 1, 1, c); return; }
-  if (!TH.hearts) {   // Night glow and Classic use twinkly stars instead of hearts
+  if (!TH.hearts) {   // Night glow, Classic and Tuff use twinkly stars instead of hearts
     px(x + 2, y, 1, 5, c); px(x, y + 2, 5, 1, c); px(x + 1, y + 1, 3, 3, c); px(x + 2, y + 2, 1, 1, '#ffffff'); return; }
   px(x, y, 2, 1, c); px(x + 3, y, 2, 1, c); px(x, y + 1, 5, 1, c); px(x + 1, y + 2, 3, 1, c); px(x + 2, y + 3, 1, 1, c); }
 function burst(x, y, n = 4, cols = TH.heart) { if (n >= 3) fxBurst(x, y, cols); for (let i = 0; i < n; i++) hearts.push({ x: x + (Math.random() - .5) * 10, y, vx: (Math.random() - .5) * 14, vy: -18 - Math.random() * 14, life: 1.2 + Math.random() * .5, c: cols[i % cols.length] }); }
@@ -3285,27 +3299,21 @@ function loop(now) {
   drawParticles(dt);
   drawHearts(dt);
   if (TH.glow) glowPass();
-  if (TH.embers && !(cut && cut.fx === 'moon')) EMBERS.forEach(g => { const k = (rt * g.v + g.p) % 1, x = g.x + Math.sin(rt * 2 + g.p * 9) * 6, y = VH - k * VH * 1.1;
-    ctx.globalAlpha = (1 - k) * .9; px(x, y, 1, 1, g.c); ctx.globalAlpha = 1; });
   requestAnimationFrame(loop);
 }
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
 // ---- "New update!" popup: shows once for players who had an older version ----
 // To announce an update: change GAME_VERSION and write what's new in NEWS.
-const GAME_VERSION = '2026-12-21c';
+const GAME_VERSION = '2026-12-22a';
 const NEWS = [
+  'Pick your farmer! On the Classic theme you can now be a girl or a boy. Tap "Save slots" and look under Theme.',
+  'The farmers have a new look, with smaller heads and longer legs.',
+  'The Tuff theme has new colours: dark and calm, with no more fire and lightning.',
   'Your island looks 3D now! It has a thick earth side, shaded rock underneath, and the house, plants and your gardener cast little shadows.',
   'NEW: the Flute! Buy it from Lulu in the Village, press 6 and play your own tune with the keys, like a little piano. Plants near you grow twice as fast while you play!',
   'Plants take longer to grow now, and slow plants sell for MUCH more. Quick crops: Daisy, Carrot, Tulip. Rare slow crops: Star flower and the new Golden corn and Crystal lily.',
-  'The game has a new name: Melody Meadow! Look for it on the start screen.',
-  'New games now start with a step-by-step guide: plant, water, pick, sell!',
-  'Fixed: coins could break and show NaN. You can no longer buy things you can\'t afford.',
-  'NEW THEME: Tuff! Fire, lightning and a tough farmer with a cap and shades. Tap "Theme" to try it.',
   'New places! Tap "Map" (or press T) to visit the Village, the Pond and the Sky island.',
-  'Go fishing at the Pond. Can you catch the super rare Rainbow fish?',
   'The Sky island grows rare seeds: Cloud berry, Moon melon and Rainbow rose.',
-  'The Orders board in the Village pays bonus coins.',
-  'Buy hens and bee hives for eggs and honey every morning.',
   'Music bonus: while a song plays, plants grow faster and sell for more!',
 ];
 {
