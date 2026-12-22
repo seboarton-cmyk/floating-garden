@@ -64,6 +64,66 @@ final class GameServer {
     }
 }
 
+// ---------------- Updates ----------------
+/// Checks the website for a newer game before it opens, and saves it where the
+/// game's server looks (the same place the server's own background check uses).
+/// Offline, slow or broken downloads are simply skipped: the game you have still plays.
+final class GameUpdater {
+    let upd: URL
+    init(dataDir: URL) { upd = dataDir.appendingPathComponent("update") }
+
+    private func get(_ url: URL, timeout: TimeInterval, etag: String? = nil) -> (Data?, HTTPURLResponse?) {
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        if let e = etag { req.setValue(e, forHTTPHeaderField: "If-None-Match") }
+        let done = DispatchSemaphore(value: 0)
+        var out: (Data?, HTTPURLResponse?) = (nil, nil)
+        URLSession.shared.dataTask(with: req) { d, r, _ in out = (d, r as? HTTPURLResponse); done.signal() }.resume()
+        _ = done.wait(timeout: .now() + timeout + 1)
+        return out
+    }
+    private func num(_ s: String?) -> Int { Int((s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0 }
+    private func read(_ u: URL) -> String? { try? String(contentsOf: u, encoding: .utf8) }
+
+    func run(status: (String) -> Void) {
+        let res = Bundle.main.resourceURL!
+        guard let baseText = read(res.appendingPathComponent("update-url.txt"))?.trimmingCharacters(in: .whitespacesAndNewlines),
+              baseText.hasPrefix("https://"), let base = URL(string: baseText.hasSuffix("/") ? baseText : baseText + "/") else { return }
+        let bundledV = num(read(res.appendingPathComponent("version.txt")))
+        let cachedV = num(read(upd.appendingPathComponent("version.txt")))
+        let skipV = num(read(upd.appendingPathComponent("skip.txt")))
+        let usingCache = cachedV > bundledV && cachedV != skipV && FileManager.default.fileExists(atPath: upd.appendingPathComponent("game.html").path)
+        let haveV = usingCache ? cachedV : bundledV
+        let haveGame = (try? Data(contentsOf: usingCache ? upd.appendingPathComponent("game.html") : res.appendingPathComponent("game.html"))) ?? Data()
+
+        status("Checking for updates")
+        let (vd, vr) = get(base.appendingPathComponent("version.txt"), timeout: 4)
+        guard vr?.statusCode == 200, let vdata = vd else { return }   // offline: play what we have
+        let remoteV = num(String(data: vdata, encoding: .utf8))
+        guard remoteV > 0 else { return }
+        if remoteV > haveV { status("Updating Melody Meadow") }
+        let etagKey = "gameETag"
+        let etag = remoteV > haveV ? nil : UserDefaults.standard.string(forKey: etagKey)
+        let (gd, gr) = get(base.appendingPathComponent("game.html"), timeout: 20, etag: etag)
+        guard gr?.statusCode == 200, let game = gd, game.count > 50000,
+              let text = String(data: game, encoding: .utf8),
+              text.range(of: "<title>(Floating Garden|Melody Meadow)", options: .regularExpression) != nil else { return }
+        if let e = gr?.value(forHTTPHeaderField: "ETag") { UserDefaults.standard.set(e, forKey: etagKey) }
+        guard game != haveGame else { return }   // already have this one
+        status("Updating Melody Meadow")
+        // Same number but a changed game counts one higher, so it's the one that opens.
+        let newV = max(remoteV, haveV + 1, cachedV + 1)
+        try? FileManager.default.createDirectory(at: upd, withIntermediateDirectories: true)
+        do {
+            try game.write(to: upd.appendingPathComponent("g.tmp"), options: .atomic)
+            try? FileManager.default.removeItem(at: upd.appendingPathComponent("game.html"))
+            try FileManager.default.moveItem(at: upd.appendingPathComponent("g.tmp"), to: upd.appendingPathComponent("game.html"))
+            try "\(newV)\n".write(to: upd.appendingPathComponent("version.txt"), atomically: true, encoding: .utf8)
+            try? FileManager.default.removeItem(at: upd.appendingPathComponent("skip.txt"))
+            status("Starting the new version")
+        } catch { }
+    }
+}
+
 // ---------------- The window ----------------
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     let server = GameServer()
@@ -105,7 +165,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
+        showStartScreen()
         DispatchQueue.global(qos: .userInitiated).async {
+            // First get the newest game (if there is one and we're online), so it opens straight away.
+            if selfTestOut == nil && diagOut == nil {
+                GameUpdater(dataDir: self.dataDir).run { text in
+                    DispatchQueue.main.async { self.setStartStatus(text) }
+                }
+            }
             let ok = self.server.ensureRunning()
             DispatchQueue.main.async {
                 if ok {
@@ -199,6 +266,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+
+    // ---------- Start screen ("Updating Melody Meadow…") ----------
+    func showStartScreen() {
+        let html = """
+        <!DOCTYPE html><html><head><meta charset="utf-8"><style>
+        html,body{margin:0;height:100%;background:#231f45;color:#f3f0ff;font:600 18px -apple-system,system-ui,sans-serif}
+        body{display:grid;place-items:center;text-align:center}
+        h1{font:800 44px/1.05 -apple-system,system-ui,sans-serif;margin:0 0 14px;color:#ffd54f;letter-spacing:1px}
+        h1 span{color:#9ccc65}
+        #s{color:#bdb5e6;min-height:24px}
+        .dots::after{content:'';animation:d 1.2s steps(4) infinite}@keyframes d{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+        </style></head><body><div><h1>Melody <span>Meadow</span></h1><div id="s" class="dots">Starting</div></div>
+        <script>function setS(t){document.getElementById('s').textContent=t}</script></body></html>
+        """
+        web.loadHTMLString(html, baseURL: nil)
+    }
+    func setStartStatus(_ text: String) {
+        let safe = text.replacingOccurrences(of: "'", with: "")
+        web.evaluateJavaScript("setS('\(safe)')", completionHandler: nil)
+    }
 
     // ---------- Never a blank garden ----------
     let dataDir = FileManager.default.homeDirectoryForCurrentUser
