@@ -68,17 +68,18 @@ At the start, your dad gives you a tiny patch of grass floating in the clouds an
 
 - 🌱 **Grow and sell.** Plant daisies, tomatoes, pumpkins, star flowers and more. Water them, pick them and sell them for coins.
 - 🏠 **Build your dream house.** Start with a tent and keep upgrading until you have a mansion. Then fill it with furniture.
-- 🗺️ **Explore new places.** Visit the **Village** for orders and shops, the **Pond** to go fishing, and the **Sky island** to grow rare magic seeds.
+- 🌉 **Unlock the floating islands.** Fix the broken bridges and walk to the **Village** for orders and shops, the **Pond** to go fishing, the **Sky island** to grow rare magic seeds, and **Crystal Peak** with the cave inside.
 - 🎣 **Go fishing.** It's a timing game. Can you catch the super rare Rainbow fish?
 - 🐔 **Keep animals.** Hens lay eggs and bees make honey every morning. There are also pets that follow you around, like a baby dragon, and each one has its own power!
 - 🌙 **Day and night.** A day lasts 5 minutes. Sleep in your bed, and watered plants grow overnight.
-- 💎 **Explore the Crystal Cave.** Find gems and swap them for upgrades that make your whole garden faster.
-- ⚔️ **Fight monsters, or make friends.** Use 5 weapons on slimes, bats and bosses, or pick Friends mode: nothing hurts you, you pat the monsters, and you get the same rewards.
+- 💎 **Get lost in the Crystal Cave.** Every floor is a labyrinth of rooms with keys, locked doors, moving walls and traps. Find gems and swap them for upgrades that make your whole garden faster.
+- ⚔️ **Fight monsters, or make friends.** Use 8 weapons, like the katana, scythe and wizard staff, on 9 kinds of monster and 5 bosses. Or pick Friends mode: nothing hurts you, you pat the monsters, and you get the same rewards.
 - 🎤 **Play concerts.** Join Lulu on stage and play along to 3 songs. A good show earns coins and makes your plants grow.
 - ✨ **Find lucky plants.** Any plant can turn gold (sells for 3x) or rainbow (sells for 10x). Collect them all in your Lucky plant book.
 - 🔥 **Build combos.** Pick plants quickly, one after another, for up to 50% more coins.
 - ⭐ **Level up.** Finish goals, earn XP and choose 1 of 3 powers every time you level up.
-- 🎈 **Watch the sky.** Pop gift balloons, catch falling stars at night and look out for lucky rainbows after the rain.
+- 🌠 **Watch the sky.** Catch falling stars at night and look out for lucky rainbows after the rain.
+- 🎼 **Enjoy the soundtrack.** Every island, every part of the cave and every boss fight has its own music. It stops when you play your own songs.
 - 🎵 **Play your music.** Listen to your songs, Spotify, YouTube or SoundCloud while you play. Plants grow faster while music is on!
 - 🎨 **Pick a theme.** Choose from Cute, Night glow, Classic or Tuff.
 - 🏆 **Find all 12 endings.** How you play changes the ending you get, and one of them is a secret.
@@ -118,7 +119,7 @@ If Windows says *"Windows protected your PC"*, click **More info** and then **Ru
 |---|---|---|
 | Walk | Arrow keys or **WASD** | Hold the arrow buttons |
 | Plant, water, place things | Click, or **Space** | Tap **Use** |
-| Pick plants, talk, fish, sleep | **E** | Tap **E** |
+| Pick plants, talk, fish, sleep, fix a bridge | **E** | Tap **E** |
 | Pick a tool | **1** to **5** | Tap the buttons at the top |
 | Next seed | **Q** | Tap **Q** |
 | Open the map | **T** | Tap **Map** |
@@ -126,7 +127,6 @@ If Windows says *"Windows protected your PC"*, click **More info** and then **Ru
 | Next / back song | **N** / **B** | |
 | Hide the music player | **M** | |
 | Play a concert | **A S D F** or the arrow keys | Tap the 4 big buttons |
-| Pop a balloon | Click it | Tap it |
 | Swing or pat in the cave | **Space** or click | **Use** |
 | Change weapon | **Q** | **Q** |
 
@@ -135,7 +135,7 @@ If Windows says *"Windows protected your PC"*, click **More info** and then **Ru
 2. **Water** them (press **2**). Plants only grow when they're watered.
 3. When a plant sparkles, press **E** to pick it and sell it for coins.
 4. Use your coins to grow your island, build a house and buy furniture.
-5. Open the **Map** to visit the **Village** (orders, animals and a fishing shop), the **Pond** (fishing) and the **Sky island** (rare seeds).
+5. Walk to the edge of your island and fix the bridges. Go right for the **Village** (orders, animals and a fishing shop) and **Crystal Peak** (the cave), and left for the **Pond** (fishing) and the **Sky island** (rare seeds). The **Map** shows where you are.
 6. Finish the mansion to see an ending. There are 12 endings to find!
 
 💡 **Music bonus:** while a song is playing in the game, your plants grow faster and sell for more.
