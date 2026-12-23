@@ -72,6 +72,8 @@ At the start, your dad gives you a tiny patch of grass floating in the clouds an
 - 🎣 **Go fishing.** It's a timing game. Can you catch the super rare Rainbow fish?
 - 🐔 **Keep animals.** Hens lay eggs and bees make honey every morning. There are also pets that follow you around, like a baby dragon, and each one has its own power!
 - 🌙 **Day and night.** A day lasts 5 minutes. Sleep in your bed, and watered plants grow overnight.
+- 💎 **Explore the Crystal Cave.** Find gems and swap them for upgrades that make your whole garden faster.
+- ⚔️ **Fight monsters, or make friends.** Use 5 weapons on slimes, bats and bosses, or pick Friends mode: nothing hurts you, you pat the monsters, and you get the same rewards.
 - 🎤 **Play concerts.** Join Lulu on stage and play along to 3 songs. A good show earns coins and makes your plants grow.
 - ✨ **Find lucky plants.** Any plant can turn gold (sells for 3x) or rainbow (sells for 10x). Collect them all in your Lucky plant book.
 - 🔥 **Build combos.** Pick plants quickly, one after another, for up to 50% more coins.
@@ -125,6 +127,8 @@ If Windows says *"Windows protected your PC"*, click **More info** and then **Ru
 | Hide the music player | **M** | |
 | Play a concert | **A S D F** or the arrow keys | Tap the 4 big buttons |
 | Pop a balloon | Click it | Tap it |
+| Swing or pat in the cave | **Space** or click | **Use** |
+| Change weapon | **Q** | **Q** |
 
 **Getting started:**
 1. Open the **Seed shop** (press **1**), buy seeds and plant them.
