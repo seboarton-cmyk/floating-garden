@@ -70,8 +70,13 @@ At the start, your dad gives you a tiny patch of grass floating in the clouds an
 - 🏠 **Build your dream house.** Start with a tent and keep upgrading until you have a mansion. Then fill it with furniture.
 - 🗺️ **Explore new places.** Visit the **Village** for orders and shops, the **Pond** to go fishing, and the **Sky island** to grow rare magic seeds.
 - 🎣 **Go fishing.** It's a timing game. Can you catch the super rare Rainbow fish?
-- 🐔 **Keep animals.** Hens lay eggs and bees make honey every morning. There are also pets that follow you around, like a baby dragon!
+- 🐔 **Keep animals.** Hens lay eggs and bees make honey every morning. There are also pets that follow you around, like a baby dragon, and each one has its own power!
 - 🌙 **Day and night.** A day lasts 5 minutes. Sleep in your bed, and watered plants grow overnight.
+- 🎤 **Play concerts.** Join Lulu on stage and play along to 3 songs. A good show earns coins and makes your plants grow.
+- ✨ **Find lucky plants.** Any plant can turn gold (sells for 3x) or rainbow (sells for 10x). Collect them all in your Lucky plant book.
+- 🔥 **Build combos.** Pick plants quickly, one after another, for up to 50% more coins.
+- ⭐ **Level up.** Finish goals, earn XP and choose 1 of 3 powers every time you level up.
+- 🎈 **Watch the sky.** Pop gift balloons, catch falling stars at night and look out for lucky rainbows after the rain.
 - 🎵 **Play your music.** Listen to your songs, Spotify, YouTube or SoundCloud while you play. Plants grow faster while music is on!
 - 🎨 **Pick a theme.** Choose from Cute, Night glow, Classic or Tuff.
 - 🏆 **Find all 12 endings.** How you play changes the ending you get, and one of them is a secret.
@@ -118,6 +123,8 @@ If Windows says *"Windows protected your PC"*, click **More info** and then **Ru
 | Play / pause music | **P** | |
 | Next / back song | **N** / **B** | |
 | Hide the music player | **M** | |
+| Play a concert | **A S D F** or the arrow keys | Tap the 4 big buttons |
+| Pop a balloon | Click it | Tap it |
 
 **Getting started:**
 1. Open the **Seed shop** (press **1**), buy seeds and plant them.

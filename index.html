@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Melody Meadow</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
-<meta name="claude:search" content="A pixel-art gardening game on a small island floating in the sky. Plant seeds, water them, sell grown flowers and vegetables for coins, and grow the island bigger. It has a built-in music player for loading your own songs to listen to while you play. Similar to cozy farming games.">
+<meta name="claude:search" content="A pixel-art gardening game on a small island floating in the sky. Plant seeds, water them, pick them in combos for coins, find gold and rainbow plants, level up and choose powers, and build a house. Has pets with powers, fishing, a village, gift balloons, star showers and a rhythm game where you play concerts with Lulu, plus a built-in music player for your own songs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@400;600&family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -337,6 +337,17 @@ body.nomusic .bar.spot,body.nomusic .bar.yt,body.nomusic .bar.free,body.nomusic 
 #fclose{font-size:16px;min-height:34px;padding:4px 8px}
 @media (pointer:coarse){#fkeys .fk b{display:none}.fluting .pad{display:none!important}}
 @media (max-width:600px){#fkeys{--fw:min(26px,calc((100vw - 60px) / var(--whites)));--fb:calc(var(--fw) * .7);height:62px}#fkeys .fk{font-size:12px}#fkeys .fk i{display:none}#flute{flex-direction:column;align-items:center;gap:4px;padding:4px;bottom:4px}#fclose{font-size:13px;min-height:26px;padding:2px 8px}}
+.starbtn{background:linear-gradient(90deg,#c77f00 var(--xp,0%),#6b4a1a var(--xp,0%))!important;color:#fff!important;white-space:pre}
+.starbtn.glow{animation:hint 1.2s ease-in-out infinite;position:relative;z-index:1}
+.row .buy{justify-content:center}
+body.concert #tools,body.concert #shop,body.concert #guide,body.concert .music,body.concert #mtabs,body.concert #spbar{pointer-events:none;opacity:.35}
+body.concert .pad,body.concert #sleepbtn{visibility:hidden}
+body.concert canvas#c{cursor:pointer}
+#cpads{display:none}
+@media (pointer:coarse) and (orientation:portrait){body.concert .pad{display:none}body.concert #cpads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 2px;touch-action:none;-webkit-user-select:none;user-select:none}}
+#cpads button{height:150px;justify-content:center;border:3px solid var(--c);border-bottom-width:7px;border-radius:14px;background:color-mix(in srgb,var(--c) 28%,#1d1838);touch-action:none}
+#cpads button:active{background:var(--c);transform:translateY(3px);border-bottom-width:4px}
+#cpads canvas{width:52px;height:52px;aspect-ratio:1;border:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1061,7 +1072,7 @@ function icon(draw) {
 // small canvas = big chunky pixels in the list
 const artIcon = art => { const f = () => sprite(art, Math.floor((16 - art[0].length) / 2), Math.floor((14 + art.length) / 2)); f.size = [16, 14]; return f; };
 let panelAt = 0;
-function openPanel(kind, build) { panelAt = performance.now(); panelKind = kind; panelBuild = build; renderPanel(); $('panel').hidden = false; paused = true; }
+function openPanel(kind, build) { panelAt = performance.now(); if (kind !== panelKind) $('pgrid').scrollTop = $('panel').scrollTop = 0; panelKind = kind; panelBuild = build; renderPanel(); $('panel').hidden = false; paused = true; }
 function closePanel() { if ($('panel').hidden) return; $('panel').hidden = true; panelKind = ''; if ($('tut').hidden && !cut && $('slots').hidden) paused = false; }
 function renderPanel() {
   const { title, note, items, timer } = panelBuild();
@@ -1168,19 +1179,19 @@ function marketPanel() {
   return { title: 'Pet merchant', note: market.offer.length ? 'Only a few pets today. Each one is x1, so be quick!' : 'You already have every pet!',
     timer: `Leaves at 9 PM (${Math.floor(left / 60)}h ${left % 60}m game time)`,
     items: market.offer.map(id => { const p = PETS[id], have = pets.includes(id); return {
-      icon: artIcon(p.art), name: p.name, tag: RARE[p.rare], info: have ? 'Yours! Sold out.' : `${p.cost} coins`, stock: have ? 0 : 1,
+      icon: artIcon(p.art), name: p.name, tag: RARE[p.rare], info: have ? 'Yours! Sold out.' : `${p.cost} coins · ${PET_POWER[id]}`, stock: have ? 0 : 1,
       btn: have ? 'Bought' : `Buy ${p.cost}`, off: have, out: have,
       click: () => {
         if (!canPay(p.cost)) return msg(`A ${p.name} costs ${p.cost} coins.`);
         coins -= p.cost; pets.push(id); activePet = id; resetPets(); save();
-        msg(`You got a ${p.name}! It's following you now. Change pets with "My pets".`);
+        msg(`You got a ${p.name}! ${PET_POWER[id]}. Change pets with "My pets".`, 6);
         updatePetsBtn();
       } }; }) };
 }
 function myPetsPanel() {
-  return { title: 'My pets', note: 'Pick which pet comes with you. The others wait in your house.',
+  return { title: 'My pets', note: 'Every pet has its own power! It works while that pet is with you.',
     items: [{ name: 'No pet', info: 'Walk on your own', btn: activePet ? 'Pick' : 'Chosen', on: !activePet, click: () => { activePet = ''; resetPets(); save(); } },
-      ...pets.map(id => ({ icon: artIcon(PETS[id].art), name: PETS[id].name, tag: RARE[PETS[id].rare], info: id === activePet ? 'With you' : 'Waiting at home', btn: id === activePet ? 'With you' : 'Take', on: id === activePet,
+      ...pets.map(id => ({ icon: artIcon(PETS[id].art), name: PETS[id].name, tag: RARE[PETS[id].rare], info: PET_POWER[id], btn: id === activePet ? 'With you' : 'Take', on: id === activePet,
         click: () => { activePet = id; resetPets(); save(); closePanel(); msg(`Your ${PETS[id].name} is coming with you!`); } }))] };
 }
 function updatePetsBtn() { if (window.myPetsBtn) myPetsBtn.hidden = !pets.length; }
@@ -1190,7 +1201,7 @@ function updatePets(dt) {
     const dx = lead.x - pp.x, dy = lead.y - pp.y, d = Math.hypot(dx, dy);
     pp.moving = d > 11;
     if (d > 60) { pp.x = lead.x - 6; pp.y = lead.y; }
-    else if (pp.moving) { pp.x += dx / d * 50 * dt; pp.y += dy / d * 50 * dt; if (Math.abs(dx) > 1) pp.face = dx > 0 ? 1 : -1; }
+    else if (pp.moving) { pp.x += dx / d * 50 * walkMul() * dt; pp.y += dy / d * 50 * walkMul() * dt; if (Math.abs(dx) > 1) pp.face = dx > 0 ? 1 : -1; }
     lead = pp;
   });
 }
@@ -1293,10 +1304,11 @@ function loadSlot(n) {
     ordersDay = d.ordersDay | 0;
     if (!stats.fishSeen) stats.fishSeen = {}; stats.fish = stats.fish | 0; stats.orders = stats.orders | 0;
   }
+  loadFun(d);
 }
 function save() {
   if (!slot) return false;
-  try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, houseAt, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay, skyPlots, world, rod, flute, farm, orders, ordersDay })); } catch (e) { return false; }
+  try { localStorage.setItem(slotKey(slot), JSON.stringify({ coins, cols, plots, house, houseAt, stats, ending, dayTime, dayNum, inner, pets, market, gifted, unlocked, activePet, bag, stock, stockDay, skyPlots, world, rod, flute, farm, orders, ordersDay, fun })); } catch (e) { return false; }
   backupSoon(); return true;
 }
 // ---- Save backup (Mac app): saves are also written to a file on the Mac, so
@@ -1638,9 +1650,13 @@ const TUT = [
   ['Build your house', 'Save up and click "Build a Tent" at the top. Keep upgrading: hut, cottage, big house... all the way to a mansion! Walk up into the door to go in, and out the bottom to leave.'],
   ['Decorate your house', 'Your house starts empty! Inside, open the Furniture shop, pick something, and click (or tap Use) to place it where you stand. To move something, stand on it and press E (or tap E): you get your coins back. Bigger houses unlock fancier furniture.'],
   ['Day and night', 'A day lasts 5 minutes. At night, stand on your bed (buy one first!) and press E (or tap Sleep on a phone) to sleep until morning. Plants sleep at night and stop growing, so sleeping skips straight to the next sunny morning. In the daytime sun they grow extra fast!'],
-  ['Pets', 'Every few days a pet merchant shows up on the left side of your island with 3 random pets. Some are rare! Walk up to them and press E (or tap E) to shop. One pet follows you. Choose which with "My pets", and the rest wait in your house.'],
+  ['Pets', 'Every few days a pet merchant shows up on the left side of your island with 3 random pets. Some are rare! Walk up to them and press E (or tap E) to shop. One pet follows you and helps you with its own power. Choose which with "My pets", and the rest wait in your house.'],
   ['New places', 'Open the Map (or press T) to travel. The Village has an Orders board, an Animal shop and a Fishing shop. Unlock the Pond to go fishing, and the Sky island to grow rare seeds.'],
   ['Fishing', 'At the Pond, walk to the water or onto the dock and press E (or tap E) to cast. When the "!" pops up, press E again while the white line is in the green part. Rare fish are worth lots!'],
+  ['Levels and powers', 'You get XP for picking plants, fishing, orders and goals. When you level up, tap the star button at the top and choose 1 of 3 powers. You can also see your 3 goals there.'],
+  ['Lucky plants and combos', 'When a plant finishes growing it can turn gold (sells for 3x) or rainbow (sells for 10x). Pick plants quickly, one after another, to build a combo: up to 50% more coins!'],
+  ['Balloons, stars and rainbows', 'Click or tap gift balloons to pop them. On some nights stars fall on your island: walk over them to catch them. A rainbow after the rain makes lucky plants 4 times more likely.'],
+  ['Concerts with Lulu', 'Talk to Lulu in the Village (or tap the star button) to play a concert. Hit each note when it reaches the line. A good show earns coins and makes your watered plants grow.'],
   ['Orders, hens and bees', 'The Orders board in the Village pays bonus coins for things you grow, catch or collect. Buy hens and bee hives at the Animal shop. Every morning, walk to the right side of your home island and press E to sell eggs and honey.'],
   ['Crops and the Flute', 'Quick crops like Daisies grow fast but sell for a little. Slow crops like Pumpkins, Golden corn and Crystal lilies take ages but sell for LOTS. Buy a Flute from Lulu in the Village, press 6 and play a tune: watered plants near you grow twice as fast!'],
   ['Music bonus', 'While a song plays in the game, your plants grow faster and sell for more, and fish bite faster. Look for the "Music bonus" sign at the top of the game!'],
@@ -1773,11 +1789,16 @@ function interact() {
   msg(isPlant(p) ? 'Not grown yet. Keep watering it!' : 'Nothing to use here. Walk to a grown plant' + (area === 'home' ? ' or the merchant.' : '.'));
 }
 function harvest(k) {
-  const F = field(), p = F[k], val = Math.round(PLANTS[p.type].sell * (musicOn() ? 1.2 : 1));
+  const F = field(), p = F[k], n = ++combo, val = Math.round(sellValue(p) * comboBonus(n));
+  comboT = comboTime();
   coins += val; delete F[k]; stats.harvests++; orderProgress('plant', p.type);
   const [c, r] = k.split(',').map(Number);
   pops.push({ x: islandX() + c * T + 2, y: islandY() + r * T, text: '+' + val + (musicOn() ? '♪' : ''), life: 1.2 });
-  burst(islandX() + c * T + 6, islandY() + r * T + 4, 3);
+  burst(islandX() + c * T + 6, islandY() + r * T + 4, 3); pops[pops.length - 1].y -= (n - 1) % 3 * 9; harvestFx(p, islandX() + c * T + 4, islandY() + r * T + T - 2, n);
+  if (Math.random() < .12 * perk('saver')) { bag[p.type] = (bag[p.type] | 0) + 1; seedLabel(); pops.push({ x: islandX() + c * T - 4, y: islandY() + r * T - 12, text: 'Seed back!', life: 1.2 }); }
+  if (p.mut) { const first = !fun[p.mut][p.type]; fun[p.mut][p.type] = (fun[p.mut][p.type] | 0) + 1; goalHit('gold'); addXp(p.mut === 'gold' ? 8 : 30); if (first) msg(`${p.mut === 'gold' ? 'Gold' : 'Rainbow'} ${PLANTS[p.type].name} is new in your Lucky plant book!`, 4); }
+  goalHit('pick'); goalHit('type', 1, p.type); goalHit('combo', n);
+  addXp(Math.max(2, Math.round(Math.sqrt(PLANTS[p.type].sell))));
 }
 // click / Use: plant, water, place things with the tool you picked
 function act() {
@@ -1795,7 +1816,7 @@ function act() {
 function use(k) {
   const plots = field(), p = plots[k];   // the garden you are standing in
   if (isPlant(p) && p.stage === 2 && tool !== 'shovel') return msg('This one is ready! ' + E_KEY()[0].toUpperCase() + E_KEY().slice(1) + ' to pick it and sell it.');
-  if (tool === 'water') { if (isPlant(p) && p.stage < 2) { if (!p.watered) gEv.water++; p.watered = true; } }
+  if (tool === 'water') { if (isPlant(p) && p.stage < 2) { if (!p.watered) { gEv.water++; sfx('water'); } p.watered = true; splash(k); } }
   else if (tool === 'shovel') { delete plots[k]; }
   else if (p) return;
   else if (tool === 'sprinkler') {
@@ -1810,14 +1831,14 @@ function use(k) {
     const P = PLANTS[seedType];
     if (P.sky && !onSky()) return msg(`${P.name} only grows on the Sky island! Open the Map (or press T) to fly there.`, 4);
     if (!(bag[seedType] > 0)) { const any = Object.keys(bag).find(id => bag[id] > 0); return msg(any ? `Out of ${P.name}. ${touchUI ? 'Tap Q' : 'Press Q'} for your next seed.` : 'Your seed bag is empty! Press 1 (or tap Seeds) to buy seeds in the shop.', 4); }
-    bag[seedType]--; seedLabel(); gEv.plant++;
+    bag[seedType]--; seedLabel(); gEv.plant++; sfx('plant');
     plots[k] = { type: seedType, stage: 0, prog: 0, watered: false };
     if (!bag[seedType]) { const any = Object.keys(PLANTS).some(id => bag[id] > 0); msg(any ? `Out of ${P.name}! ${touchUI ? 'Tap Q' : 'Press Q'} for your next seed.` : `That was your last seed. Press 1 (or tap Seeds) to buy more.`, 4); }
   }
 }
 let mouse = null;
 function toView(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * VW, (e.clientY - r.top) / r.height * VH]; }
-cv.addEventListener('pointerdown', e => { if (e.button === 0 && !paused) act(); });
+cv.addEventListener('pointerdown', e => { if (concert) { e.preventDefault(); return concertTap(e); } if (e.button === 0 && !paused && !popBalloon(...toView(e))) act(); });
 cv.addEventListener('pointermove', e => { mouse = toView(e); });
 cv.addEventListener('pointerleave', () => mouse = null);
 
@@ -1845,6 +1866,7 @@ addEventListener('keydown', e => {
   if (/^(TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   // Game keys are used up here, so the Mac app doesn't beep on every key (W, A, S, D...).
   if (k.startsWith('arrow') || k === ' ' || (!e.metaKey && !e.ctrlKey && !e.altKey && (k.length === 1 || k === 'escape'))) e.preventDefault();
+  if (concert) { if (e.target.tagName === 'BUTTON') e.target.blur(); return concertKey(k, e); }
   if (!$('slots').hidden) return;
   if (!$('panel').hidden) { if (k === 'escape') closePanel(); return; }
   if (cut) { if ((k === ' ' || k === 'enter') && !e.repeat) nextLine(); else if (k === 'escape') endCut(); return; }
@@ -1894,7 +1916,7 @@ function update(dt) {
   }
   hero.moving = !!(dx || dy);
   if (hero.moving) {
-    const l = Math.hypot(dx, dy), sp = 55;
+    const l = Math.hypot(dx, dy), sp = 55 * walkMul();
     if (inside) {
       const R = room();
       hero.x = Math.max(R.x0 + 6, Math.min(R.x0 + R.w - 6, hero.x + dx / l * sp * dt));
@@ -1913,7 +1935,7 @@ function update(dt) {
     else if (dx) { hero.dir = 'side'; hero.face = dx > 0 ? 1 : -1; }
     hero.walk += dt;
   }
-  updatePets(dt); updateMarket(dt); updatePlaces(dt); updateGuide();
+  updatePets(dt); updateMarket(dt); updatePlaces(dt); updateFun(dt); updateGuide();
   { const nm = nearMerchant();
     if (nm && !wasNearMerchant && panelKind !== 'market') msg(touchUI ? 'Tap E to see the merchant\'s pets.' : 'Press E to see the merchant\'s pets.', 3);
     wasNearMerchant = nm; }
@@ -1927,9 +1949,9 @@ function update(dt) {
     const R = room();
     if (dy > 0 && hero.y >= R.bottom - .01 && Math.abs(hero.x - R.door) < 9) exitHouse();
   }
-  const grow = musicOn() ? 1.5 : 1;   // music bonus: plants grow faster while a song plays
-  const night = isNight(), sun = night ? 0 : DAY_GROW;   // plants sleep at night
-  if (nightWas !== null && night !== nightWas && sleepFade <= 0 && !cut) msg(night ? 'Night time! Your plants are sleeping until morning. Zzz...' : 'Good morning! Your plants are awake and growing again.', 4);
+  const grow = (musicOn() ? 1.5 : 1) * (1 + .1 * perk('thumb')) * (petIs('dragon') ? 1.25 : 1);   // music bonus: plants grow faster while a song plays
+  const night = isNight(), sun = night ? nightGrow() : DAY_GROW;   // plants sleep at night
+  if (nightWas !== null && night !== nightWas && sleepFade <= 0 && !cut) msg(night ? nightGrow() ? 'Night time! Your plants keep growing slowly in the dark.' : 'Night time! Your plants are sleeping until morning. Zzz...' : 'Good morning! Your plants are awake and growing again.', 4);
   nightWas = night;
   for (const F of [plots, skyPlots]) for (const k in F) {
     const p = F[k];
@@ -1943,12 +1965,12 @@ function update(dt) {
     }
     if (!isPlant(p)) continue;
     const g = (grow + (F === field() && fluteNear(k) ? FLUTE_BOOST : 0)) * sun;
-    if (p.stage < 2 && (p.watered || PLANTS[p.type].dry) && (p.prog += dt * g) >= PLANTS[p.type].time) { p.prog = 0; p.stage++; p.watered = false; }
+    growPlant(F, k, dt * g);
   }
   if (rainLeft > 0) {
     rainLeft -= dt;
     for (let i = 0; i < 3; i++) drops.push({ x: Math.random() * VW, y: -4, v: 150 + Math.random() * 60 });
-    if (rainLeft <= 0) { for (const F of [plots, skyPlots]) for (const k in F) if (F[k].stage < 2) F[k].watered = true; msg('The rain watered all your plants!'); }
+    if (rainLeft <= 0) { for (const F of [plots, skyPlots]) for (const k in F) if (F[k].stage < 2) F[k].watered = true; if (!night && Math.random() < .6) startRainbow(); else msg('The rain watered all your plants!'); }
   } else if ((nextRain -= dt) <= 0) { rainLeft = 6; nextRain = 120 + Math.random() * 120; msg("It's starting to rain..."); }
   drops.forEach(d => d.y += d.v * dt); drops = drops.filter(d => d.y < (d.end || VH));
   clouds.forEach(c => { c.x += c.v * dt; if (c.x > VW) c.x = -c.w; });
@@ -2502,7 +2524,8 @@ function fxBurst(x, y, cols = TH.heart) {
   for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.random() * .3, s = 30 + Math.random() * 30; FX.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 15, life: .5 + Math.random() * .35, c: i % 3 ? cols[i % cols.length] : '#ffffff' }); }
 }
 function drawParticles(dt) {
-  if (inside || (cut && cut.fx === 'moon')) { FX.dust.length = FX.notes.length = 0; return; }
+  if (inside && !concert || (cut && cut.fx === 'moon')) { FX.dust.length = FX.notes.length = 0; return; }
+  if (concert) { FX.dust.length = FX.notes.length = 0; }
   const [hx, hy] = heroScreen();
   if (hero.moving && !paused && Math.random() < dt * 14) FX.dust.push({ x: hx - hero.face * 3 + (Math.random() - .5) * 2, y: hy - 1, vx: -hero.face * (4 + Math.random() * 6), life: .45 });
   FX.noteT -= dt;
@@ -2541,6 +2564,7 @@ function postFx(ss, dk) {
 // keep things smooth: if frames get slow for a few seconds, switch the heaviest effects off
 function fxPerf(dt) { FX.slow = FX.slow * .97 + (dt > .028 ? 1 : 0) * .03; if (!FX.lite && FX.slow > .6) FX.lite = true; }
 function draw() {
+  if (concert) return drawConcert();
   if (cut && cut.fx === 'moon') return drawDream(rt - cut.t0);
   if (inside) return drawInside();
   const band = VH / SKY.length;
@@ -2550,7 +2574,7 @@ function draw() {
   drawStarsFx(dk, FX.dt || 0);
   drawAurora(dk);
   drawSunMoon(hr, ss, dk);
-  drawGodRays(dk);
+  drawGodRays(dk); drawRainbow(dk);
   if (!inScene()) { drawFarIsles(dk); cloudSea(166, 6, .55, .55, dk, 7); }
   drawCloudsFx(dk);
   if (inScene()) return drawScene(dk);
@@ -2588,7 +2612,7 @@ function draw() {
       if (TH.flower && !sky && (c * 13 + r * 7) % 9 === 0) { px(x + 7, y + 7, 1, 1, '#ffb3c7'); px(x + 6, y + 8, 3, 1, '#ffb3c7'); px(x + 7, y + 9, 1, 1, '#ffb3c7'); px(x + 7, y + 8, 1, 1, '#fff59d'); }
     }
   }
-  const houseRow = sky ? -1 : houseAt.r;
+  const dance = !paused && !calmMotion && musicOn(), houseRow = sky ? -1 : houseAt.r;
   for (const behind of [true, false]) {
   if (!behind && !sky) { softShadow(ox + houseAt.x + 3, oy + houseBase() - 1, HOUSE_HW[house] * 2 + 6, 3); drawHouse(ox + houseAt.x, oy + houseBase()); if (movingHouse) drawHouseGhost(ox, oy); }
   for (const key in plots) {
@@ -2606,15 +2630,15 @@ function draw() {
       if (p.item === 'lamp') lights.push(['lamp', bx, bb]);
       continue;
     }
-    const x = ox + c * T + 4, bottom = oy + r * T + T - 2;
+    const x = ox + c * T + 4 + (dance && p.stage ? Math.round(Math.sin(rt * 7 + c * .8 + r)) : 0), bottom = oy + r * T + T - 2;   // plants dance while music plays
     const art = [SPROUT, YOUNG, PLANTS[p.type].art][p.stage];
     const bob = p.stage === 2 ? Math.round(Math.sin(rt * 4 + c + r) * .6 - .4) : 0;   // ripe plants do a little happy bounce
     softShadow(x + art[0].length / 2, bottom - 1, art[0].length - 1, p.stage === 2 ? 1.5 : 1);
-    sprite(art, x, bottom + bob);
+    if (p.mut && p.stage === 2) { mutSprite(p.type, p.mut, x, bottom + bob); drawMutGlow(p, x, bottom + bob, art.length, c + r); lights.push(['lamp', x - 2, bottom + 2]); } else sprite(art, x, bottom + bob);
     if (p.stage === 2) heartPx(x + 1, bottom - art.length - 6 + Math.round(Math.sin(rt * 3 + c) * 1.5), TH.heart[0]);
     if (PLANTS[p.type].magic && p.stage === 2) lights.push(['lamp', x - 2, bottom + 2]);
     if (p.stage === 2 || PLANTS[p.type].dry) {} else if (!p.watered && t % 1 < .6) { px(x + 9, bottom - 10, 2, 3, '#29b6f6'); px(x + 9, bottom - 11, 1, 1, '#81d4fa'); }
-    if (p.stage < 2 && isNight()) {   // sleeping plants: a little z floats up
+    if (p.stage < 2 && isNight() && !nightGrow()) {   // sleeping plants: a little z floats up
       const zt = (rt * .7 + (c * 7 + r * 3) * .13) % 1;
       ctx.font = '8px VT323, monospace'; ctx.globalAlpha = Math.min(1, (1 - zt) * 2); ctx.fillStyle = '#e1f5fe';
       ctx.fillText(zt < .5 ? 'z' : 'Z', x + 6 + Math.round(zt * 2), bottom - art.length - 1 - Math.round(zt * 5)); ctx.globalAlpha = 1;
@@ -2631,8 +2655,9 @@ function draw() {
   }
   // gardener and pets
   if (!sky) { drawMarket(ox, oy); drawFarm(ox, oy, w); }
+  drawLoot(ox, oy);
   drawPets(ox, oy);
-  drawHero(ox + hero.x, oy + hero.y);
+  drawHero(ox + hero.x, oy + hero.y); drawFly(FX.dt || 0); drawCombo(ox, oy);
   const flap = t * 8 % 2 < 1 ? 1 : 0;
   flies.forEach((f, i) => {
     const fx = ox + f.x - 8, fy = oy - 10 + Math.round(Math.sin(t * 1.7 + f.x * .1 + i) * 8);
@@ -2680,7 +2705,7 @@ const WELCOME = {
 };
 function travel(id) {
   if (inside) { inside = false; $('shop').hidden = true; }
-  fishing = null; area = id; lastSpot = ''; pops.length = 0; hearts.length = 0;
+  fishing = null; area = id; lastSpot = ''; pops.length = 0; hearts.length = 0; loot = []; fly = []; combo = 0; comboT = 0;
   const P = { home: [8, 30], sky: [8, 30], pond: [60, 120], village: [160, 154] }[id];
   hero.x = P[0]; hero.y = P[1]; hero.face = 1; hero.dir = 'side'; hero.target = null; nearDoor = false; resetPets(); save();
   msg(WELCOME[id](), 6);
@@ -2724,6 +2749,7 @@ function collect(kind) {
   coins += val; if (egg) farm.eggs = 0; else farm.honey = 0;
   orderProgress(kind, kind, n);
   pops.push({ x: islandX() + hero.x - 6, y: islandY() + hero.y - 16, text: '+' + val, life: 1.4 }); burst(islandX() + hero.x, islandY() + hero.y - 10, 3);
+  sfx('coin'); addXp(3);
   msg(`You sold ${n} ${egg ? (n > 1 ? 'eggs' : 'egg') : (n > 1 ? 'jars of honey' : 'jar of honey')} for ${val} coins!`, 3); save();
 }
 function drawHive(x, bottom, n) {
@@ -2796,7 +2822,7 @@ function boardPanel() {
       btn: done ? `Get ${o.reward}` : 'Not yet', off: !done,
       click: () => {
         if (!done) return;
-        coins += o.reward; stats.orders = (stats.orders | 0) + 1; orders = orders.filter(x => x !== o);
+        coins += o.reward; stats.orders = (stats.orders | 0) + 1; orders = orders.filter(x => x !== o); sfx('coin'); goalHit('order'); addXp(20);
         const nx = makeOrder(); if (nx) orders.push(nx);
         msg(`The villagers say thank you! +${o.reward} bonus coins.` + (nx ? ' A new order went up on the board.' : ''), 4); save();
       } }; })
@@ -2868,6 +2894,7 @@ const VILLAGERS = [
     'Some fish only come out at night... like the Moon fish. Spooky!',
     'Bees make honey every morning. Honey sells for a pretty penny.'] },
   { name: 'Lulu', look: 'long', x: 268, y: 92, still: true, face: -1, c: { h: '#9575cd', n: '#f06292', q: '#5e35b1' }, i: 0, lines: [
+    'Want to play a show with me? Pick "Play a concert!" and grab your spot on stage!',
     'Music makes plants happy! While a song plays, they grow faster and sell for more.',
     'Play a song with the music player under the game, then look for the ♪ Music bonus sign.',
     'Fish love music too! They bite faster when a song is playing.',
@@ -2974,6 +3001,7 @@ function luluPanel() {
   const L = VILLAGERS.find(v => v.name === 'Lulu');
   return { title: "Lulu's music corner", note: 'Lulu: "Plants love being sung to! Play them a little tune and they grow faster."',
     items: [
+      { icon: () => { px(12, 16, 7, 6, '#ff7aa8'); px(17, 5, 2, 14, '#ff7aa8'); px(19, 5, 7, 4, '#ff7aa8'); px(26, 6, 2, 12, '#ffd54f'); px(21, 15, 7, 6, '#ffd54f'); }, name: 'Play a concert!', tag: 'MUSIC GAME', info: 'Play along to a song on stage. Win coins and make your plants grow!', btn: 'Choose', click: () => openPanel('songs', songsPanel) },
       { icon: fi, name: 'Flute', tag: flute ? 'Yours' : '', on: flute,
         info: `Play your own tunes with the keys, like a little piano. Watered plants within 2 squares of you grow twice as fast while you play.`,
         btn: flute ? 'Play it' : `Buy ${FLUTE_COST}`,
@@ -2991,7 +3019,7 @@ function luluPanel() {
 function waterDist() { const W = SCN.pond.water, cx = Math.max(W[0], Math.min(W[2], hero.x)), cy = Math.max(W[1], Math.min(W[3], hero.y)); return Math.hypot(hero.x - cx, hero.y - cy); }
 const canFish = () => area === 'pond' && waterDist() < 11;
 function pickFish() {
-  const pool = FISH.filter(f => !f.night || isNight()), wts = pool.map(f => f.w * (f.rare ? 1 + rod * .8 : 1));
+  const pool = FISH.filter(f => !f.night || isNight()), wts = pool.map(f => f.w * (f.rare ? (1 + rod * .8) * (petIs('penguin') ? 2 : 1) : 1));
   let r = Math.random() * wts.reduce((a, b) => a + b, 0), i = 0;
   while ((r -= wts[i]) > 0 && i < pool.length - 1) i++;
   return pool[i];
@@ -3001,7 +3029,7 @@ function castLine() {
   let bx = Math.max(W[0] + 4, Math.min(W[2] - 4, hero.x)), by = Math.max(W[1] + 4, Math.min(W[3] - 4, hero.y));
   const d = Math.hypot(cx - bx, cy - by) || 1; bx = Math.round(bx + (cx - bx) / d * 14); by = Math.round(by + (cy - by) / d * 14);
   hero.face = bx >= hero.x ? 1 : -1; hero.dir = 'side';
-  fishing = { st: 'wait', t: (1.2 + Math.random() * 2.2) * (musicOn() ? .6 : 1), bx, by };
+  fishing = { st: 'wait', t: (1.2 + Math.random() * 2.2) * (musicOn() ? .6 : 1) * (petIs('frog') ? .5 : 1), bx, by };
   msg('You cast your line... wait for a bite!', 3);
 }
 function reelPress() {
@@ -3011,7 +3039,7 @@ function reelPress() {
   if (f.pos < f.z0 || f.pos > f.z0 + f.zw) { fishing = { st: 'miss', t: 1, bx: f.bx, by: f.by }; return msg(`Oh no, the ${f.fish.rare ? f.fish.name : 'fish'} got away! Try again.`, 3); }
   const F = f.fish;
   coins += F.sell; stats.fish = (stats.fish | 0) + 1; stats.fishSeen = stats.fishSeen || {}; const first = !stats.fishSeen[F.id]; stats.fishSeen[F.id] = (stats.fishSeen[F.id] | 0) + 1;
-  orderProgress('fish', F.id);
+  orderProgress('fish', F.id); sfx(F.rare ? 'gold' : 'coin'); goalHit('fish'); addXp(5 + Math.sqrt(F.sell));
   pops.push({ x: hero.x - 8, y: oyS() + hero.y - 24, text: '+' + F.sell, life: 1.4 }); burst(hero.x, oyS() + hero.y - 12, 3);
   fishing = { st: 'got', t: 1.3, fish: F, bx: f.bx, by: f.by };
   msg(`You caught a ${F.name}! +${F.sell} coins.` + (F.rare === 2 ? ' SUPER RARE!' : F.rare ? ' Rare!' : '') + (first ? ' (New in your fish book!)' : ''), 4); save();
@@ -3035,7 +3063,7 @@ function updatePlaces(dt) {
     const f = fishing; f.t -= dt;
     if (area !== 'pond') fishing = null;
     else if (f.st === 'wait' && f.t <= 0) {
-      const F = pickFish(), zw = RODS[rod].zone * (F.rare === 2 ? .75 : 1);
+      const F = pickFish(), zw = RODS[rod].zone * (1 + .05 * perk('fisher')) * (F.rare === 2 ? .75 : 1);
       Object.assign(f, { st: 'reel', t: 5, fish: F, pos: 0, dir: 1, zw, z0: .15 + Math.random() * (.8 - zw) });
       msg(`A bite! ${capE()} when the white line is in the green!`, 3);
     } else if (f.st === 'reel') {
@@ -3215,6 +3243,7 @@ function drawEndFx(fx, ox, oy, e) {
   }
 }
 function drawOverlays() {
+  if (!inside && !cut) drawBalloon();
   if (!inside) postFx(sunset(), darkness());
   ctx.font = '16px VT323, monospace';
   pops.forEach(p => { const x = Math.round(p.x), y = Math.round(p.y); ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = 'rgba(30,20,50,.7)'; ctx.fillText(p.text, x + 1, y + 1); ctx.fillStyle = TH.pop; ctx.fillText(p.text, x, y); });
@@ -3224,10 +3253,580 @@ function drawOverlays() {
   const ct = clockText(), w = Math.ceil(ctx.measureText(ct).width) + 8;
   ctx.fillStyle = TH.clockBg; ctx.fillRect(VW - w - 2, 3, w - 2, 12); ctx.fillRect(VW - w - 3, 4, w, 10);
   ctx.fillStyle = isNight() ? TH.clockNight : TH.clockDay; ctx.fillText(ct, VW - w + 1, 12);
-  const tags = []; if (!inside && area !== 'home' && !cut) tags.push(AREAS.find(a => a.id === area).name); if (musicOn() && !cut) tags.push('♪ Music bonus!'); if (isNight() && !cut) tags.push('Plants are sleeping zzz');
+  const tags = []; if (!inside && area !== 'home' && !cut) tags.push(AREAS.find(a => a.id === area).name); if (musicOn() && !cut) tags.push('♪ Music bonus!'); if (isNight() && !cut && !nightGrow()) tags.push('Plants are sleeping zzz'); if (rainbowT > 0 && !cut) tags.push('Lucky rainbow! ' + Math.ceil(rainbowT) + 's');
   let ty = 3; tags.forEach(tx => { const tw = Math.ceil(ctx.measureText(tx).width) + 8; ctx.fillStyle = TH.clockBg; ctx.fillRect(3, ty + 1, tw, 10); ctx.fillRect(4, ty, tw - 2, 12); ctx.fillStyle = tx[0] === '♪' ? TH.pop : (isNight() ? TH.clockNight : TH.clockDay); ctx.fillText(tx, 7, ty + 9); ty += 14; });
+  if (!cut) drawBanner(FX.dt || 0);
   if (sleepFade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, Math.min(sleepFade, 2.4 - sleepFade) * 1.6)})`; ctx.fillRect(0, 0, VW, VH);
     ctx.font = '16px VT323, monospace'; ctx.fillStyle = '#fff'; if (sleepFade > .8 && sleepFade < 1.8) ctx.fillText('Zzz...', VW / 2 - 16, VH / 2); }
+}
+
+// ================= The fun update: levels, powers, lucky plants, combos, pet powers, sky surprises =================
+// Everything here is saved in one place (fun), so older saves simply start with an empty one.
+const freshFun = () => ({ xp: 0, lvl: 1, picks: 0, perks: {}, offer: [], gold: {}, rainbow: {}, goals: [], songs: {}, concertDay: 0, concerts: 0, lucky: 0, best: 0, showerDay: 0, pops: 0 });
+let fun = freshFun();
+const xpNeed = l => Math.round(20 * Math.pow(l, 1.35));
+const pickOne = a => a[Math.random() * a.length | 0];
+const outdoors = () => !inside && !cut && !concert;
+const onIsland = () => outdoors() && !inScene();
+const calmMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// ---- Little sound effects, made by the game itself ----
+let sfxOn = true, sOut = null; try { sfxOn = localStorage.getItem('fg-sfx') !== '0'; } catch (e) {}
+function sfxCtx() {
+  const ac = fluteAudio(); if (!ac) return null;
+  if (!sOut) { sOut = ac.createGain(); sOut.gain.value = .2; sOut.connect(ac.destination); }
+  return ac.state === 'running' ? ac : null;   // still waking up: skip this one, so sounds never pile up
+}
+function tone(ac, out, f, at, dur, type, vol, slide) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, at); if (slide) o.frequency.exponentialRampToValueAtTime(slide, at + dur);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .008); g.gain.exponentialRampToValueAtTime(.0008, at + dur);
+  o.connect(g); g.connect(out); o.start(at); o.stop(at + dur + .02);
+}
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
+const noteHz = n => 440 * Math.pow(2, (n - 69) / 12);
+const SFX = {
+  plant: (ac, n) => { tone(ac, sOut, 190, n, .12, 'triangle', .7, 120); tone(ac, sOut, 520, n + .05, .1, 'sine', .25); },
+  water: (ac, n) => { for (let i = 0; i < 4; i++) tone(ac, sOut, 900 + Math.random() * 700, n + i * .045, .07, 'sine', .22, 500); },
+  pick: (ac, n, c) => { const f = noteHz(72 + PENTA[Math.min(PENTA.length - 1, Math.max(0, c - 1))]); tone(ac, sOut, f, n, .22, 'triangle', .6); tone(ac, sOut, f * 2, n + .02, .16, 'sine', .25); },
+  gold: (ac, n) => [72, 76, 79, 84].forEach((k, i) => { tone(ac, sOut, noteHz(k), n + i * .07, .35, 'triangle', .5); tone(ac, sOut, noteHz(k + 12), n + i * .07, .25, 'sine', .2); }),
+  rainbow: (ac, n) => [67, 72, 76, 79, 84, 88, 91, 96].forEach((k, i) => { tone(ac, sOut, noteHz(k), n + i * .065, .5, 'triangle', .45); tone(ac, sOut, noteHz(k + 12), n + i * .065, .4, 'sine', .2); }),
+  pop: (ac, n) => { tone(ac, sOut, 700, n, .08, 'square', .3, 160); tone(ac, sOut, 1200, n + .06, .2, 'sine', .35); },
+  coin: (ac, n) => { tone(ac, sOut, 988, n, .08, 'square', .16); tone(ac, sOut, 1319, n + .07, .22, 'square', .16); },
+  star: (ac, n) => { tone(ac, sOut, noteHz(84 + pickOne([0, 2, 4, 7])), n, .3, 'sine', .45); tone(ac, sOut, noteHz(96), n + .06, .25, 'sine', .2); },
+  level: (ac, n) => { [60, 64, 67, 72].forEach((k, i) => tone(ac, sOut, noteHz(k), n + i * .1, .25, 'triangle', .55)); [72, 76, 79].forEach(k => tone(ac, sOut, noteHz(k), n + .42, .8, 'triangle', .35)); },
+  goal: (ac, n) => { tone(ac, sOut, noteHz(76), n, .15, 'triangle', .45); tone(ac, sOut, noteHz(83), n + .12, .35, 'triangle', .45); },
+};
+function sfx(id, a) { if (!sfxOn) return; try { const ac = sfxCtx(); if (ac) SFX[id](ac, ac.currentTime + .005, a); } catch (e) {} }
+const sfxBtn = document.createElement('button');
+const sfxLabel = () => { sfxBtn.textContent = sfxOn ? 'Sounds: on' : 'Sounds: off'; };
+sfxBtn.onclick = () => { sfxOn = !sfxOn; sfxLabel(); try { localStorage.setItem('fg-sfx', sfxOn ? '1' : '0'); } catch (e) {} sfx('goal'); };
+sfxLabel(); menuEl.insertBefore(sfxBtn, themeBtn);
+addEventListener('pointerdown', () => { if (sfxOn && slot && !fAC) sfxCtx(); }, { passive: true });   // wake the sound up on the first tap
+
+// ---- Big happy banners ----
+let banners = [], shakeT = 0;
+function banner(text, sub, c = '#ffd54f') { banners.push({ text, sub, c, life: 2.8 }); if (banners.length > 3) banners.splice(1, 1); }
+function drawBanner(dt) {
+  const b = banners[0]; if (!b) return;
+  b.life -= dt; if (b.life <= 0) { banners.shift(); return; }
+  const inn = Math.min(1, (2.8 - b.life) * 5), out = Math.min(1, b.life * 3), k = calmMotion ? 1 : 1 - (1 - inn) ** 3, y = Math.round(24 - (1 - k) * 30);
+  ctx.save(); ctx.globalAlpha = Math.min(inn, out);
+  ctx.font = '24px VT323, monospace'; const w1 = ctx.measureText(b.text).width; ctx.font = '12px VT323, monospace'; const w2 = b.sub ? ctx.measureText(b.sub).width : 0;
+  const w = Math.min(VW - 8, Math.ceil(Math.max(w1, w2)) + 22), x = Math.round((VW - w) / 2), h = b.sub ? 34 : 24;
+  px(x + 2, y + 2, w, h, 'rgba(10,5,30,.45)'); px(x, y, w, h, '#1d1838'); px(x, y, w, 2, b.c); px(x, y + h - 2, w, 2, b.c); px(x - 3, y + 5, 3, h - 10, b.c); px(x + w, y + 5, 3, h - 10, b.c);
+  ctx.font = '24px VT323, monospace'; ctx.fillStyle = b.c; ctx.fillText(b.text, Math.round((VW - w1) / 2), y + 18);
+  if (b.sub) { ctx.font = '12px VT323, monospace'; ctx.fillStyle = '#f6f1ff'; ctx.fillText(b.sub, Math.round((VW - w2) / 2), y + 29); }
+  ctx.restore();
+}
+
+// ---- Levels, and a power to choose each time ----
+const PERKS = {
+  feet: { name: 'Quick feet', c: '#4fc3f7', info: r => `You walk ${r * 12}% faster` },
+  thumb: { name: 'Green thumb', c: '#66bb6a', info: r => `Plants grow ${r * 10}% faster` },
+  luck: { name: 'Lucky clover', c: '#9ccc65', info: r => `Gold and rainbow plants come ${r * 35}% more often` },
+  seller: { name: 'Smooth talker', c: '#ffd54f', info: r => `Plants sell for ${r * 6}% more` },
+  splash: { name: 'Big splash', c: '#29b6f6', info: r => ['', 'Watering also waters the plants left and right', 'Watering also waters the 4 plants around it', 'Watering also waters all 8 plants around it'][r] },
+  combo: { name: 'Hot streak', c: '#ff7043', info: r => `Combos last ${r} second${r > 1 ? 's' : ''} longer` },
+  saver: { name: 'Seed saver', c: '#d7a86e', info: r => `${r * 12}% chance to get the seed back when you pick a plant` },
+  owl: { name: 'Night owl', c: '#9575cd', info: r => `Plants keep growing at night, ${r * 20}% as fast as by day` },
+  fisher: { name: 'Steady hands', c: '#26a69a', info: r => `The green fishing zone is ${r * 5}% bigger` },
+  sky: { name: 'Sky magnet', c: '#f48fb1', info: r => `Balloons float by ${r * 25}% more often` },
+};
+const perk = id => fun.perks[id] | 0;
+const perkIcon = id => {
+  const c = PERKS[id].c, f = () => {
+    px(2, 1, 12, 12, mix(c, '#000000', .45)); px(1, 2, 14, 10, mix(c, '#000000', .45)); px(2, 2, 12, 10, mix(c, '#1d1838', .55));
+    const A = { feet: ['..cc....', '..cc....', '..ccc...', '..cccccc', '..cccccc', '........', 'w.w.w...'], thumb: ['...c....', '..cc....', '..ccccc.', 'cccccccc', 'cccccccc', '.ccccccc', '..cccccc'], luck: ['.cc.cc..', 'cccccccc', '.cccccc.', 'cccccccc', '.cc.cc..', '...w....', '..w.....'], seller: ['..cccc..', '.cwwccc.', '.cwcccc.', '.cwcccc.', '.cccccc.', '..cccc..'],
+      splash: ['...c....', '..ccc...', '.ccccc..', '.cwccc.c', '.ccccc..', '..ccc..c'], combo: ['...c....', '..cc.c..', '.cccc...', '.ccwcc..', 'ccwwwcc.', '.cwwwc..', '..www...'], saver: ['..ccc...', '.cwcccc.', '.ccccccc', '.cccwccc', '..ccccc.', '...ccc..'], owl: ['c.....c.', 'ccccccc.', 'cwwcwwc.', 'cwkcwkc.', 'cccwccc.', '.ccccc..'],
+      fisher: ['......c.', '.....c.w', '....c..w', '...c...w', '..c...ww', '.c....w.'], sky: ['..ccc...', '.cwccc..', '.ccccc..', '..ccc...', '...c....', '...w....', '..www...'] }[id];
+    A.forEach((l, j) => { for (let i = 0; i < 8; i++) if (l[i] !== '.') px(4 + i, 4 + j, 1, 1, l[i] === 'c' ? c : l[i] === 'w' ? '#ffffff' : '#222222'); });
+  }; f.size = [16, 14]; return f;
+};
+function rollOffer() {
+  const pool = Object.keys(PERKS).filter(id => perk(id) < 3 && (id !== 'fisher' || world.pond)); fun.offer = [];
+  while (fun.offer.length < 3 && pool.length) fun.offer.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
+}
+function addXp(n, quiet) {
+  if (!slot) return;
+  fun.xp += Math.round(n); let up = 0;
+  while (fun.xp >= xpNeed(fun.lvl)) { fun.xp -= xpNeed(fun.lvl); fun.lvl++; fun.picks++; up++; if (!quiet) coins += 10 + fun.lvl * 5; }
+  if (up && !fun.offer.length) rollOffer();
+  if (up && !quiet) {
+    banner(`LEVEL ${fun.lvl}!`, `+${10 + fun.lvl * 5} coins. Tap the star button to choose a power!`); sfx('level'); shakeT = .25;
+    if (outdoors()) { const [hx, hy] = heroScreen(); burst(hx, hy - 12, 6, ['#ffd54f', '#ffffff', '#9ccc65']); }
+    save();
+  }
+  updateStarBtn();
+}
+const starBtn = document.createElement('button'); starBtn.className = 'starbtn'; starBtn.title = 'Your level, goals and powers';
+starBtn.onclick = () => { if (slot) openPanel('me', mePanel); };
+toolsEl.insertBefore(starBtn, mapBtn);
+function updateStarBtn() {
+  const tx = fun.picks ? `★ ${fun.lvl}  Pick a power!` : `★ Level ${fun.lvl}`;
+  if (starBtn.textContent !== tx) starBtn.textContent = tx;
+  starBtn.classList.toggle('glow', fun.picks > 0);
+  starBtn.style.setProperty('--xp', Math.round(fun.xp / xpNeed(fun.lvl) * 100) + '%');
+}
+updateStarBtn();
+function choosePerk(id) {
+  if (!fun.picks) return;
+  fun.perks[id] = perk(id) + 1; fun.picks--; fun.offer = []; if (fun.picks) rollOffer();
+  msg(`${PERKS[id].name}! ${PERKS[id].info(perk(id))}.`, 5); sfx('gold'); save(); updateStarBtn();
+}
+const bookN = k => Object.keys(PLANTS).filter(id => fun[k][id]).length;
+function mePanel() {
+  const L = [], stars = r => '★'.repeat(r) + '☆'.repeat(3 - r);
+  if (fun.picks) {
+    if (!fun.offer.length) rollOffer();
+    fun.offer.forEach(id => { const r = perk(id) + 1; L.push({ icon: perkIcon(id), name: PERKS[id].name, tag: r > 1 ? 'POWER UP ' + stars(r) : 'NEW POWER', info: PERKS[id].info(r), btn: 'Choose', click: () => choosePerk(id) }); });
+    if (!fun.offer.length) L.push({ name: 'You have every power!', info: 'Take 150 coins instead', btn: 'Get 150', click: () => { fun.picks--; coins += 150; sfx('coin'); save(); updateStarBtn(); } });
+  }
+  fun.goals.forEach(g => L.push({ icon: goalIcon(g), name: goalText(g), tag: 'GOAL', info: `${Math.min(g.have, g.n)} of ${g.n} · ${g.coins} coins and ${g.xp} XP`, btn: `${Math.min(g.have, g.n)}/${g.n}`, off: true, click: () => {} }));
+  const li = () => { px(5, 3, 6, 6, '#ec407a'); px(6, 9, 4, 1, '#c2185b'); px(7, 10, 2, 3, '#bdbdbd'); px(6, 4, 2, 2, '#f8bbd0'); }; li.size = [16, 14];
+  L.push({ icon: li, name: 'Concert with Lulu', tag: 'MUSIC GAME', info: 'Play along to 3 songs. Win coins and make your plants grow!', btn: 'Go', click: () => { closePanel(); if (area !== 'village') travel('village'); hero.x = 262; hero.y = 106; openPanel('songs', songsPanel); } });
+  const bi = () => mutSprite('sunflower', 'gold', 4, 13); bi.size = [16, 14];
+  L.push({ icon: bi, name: 'Lucky plant book', info: `Gold ${bookN('gold')} of ${Object.keys(PLANTS).length} · Rainbow ${bookN('rainbow')} of ${Object.keys(PLANTS).length}`, btn: 'Open', click: () => openPanel('book', bookPanel) });
+  Object.keys(PERKS).filter(perk).forEach(id => L.push({ icon: perkIcon(id), name: PERKS[id].name, tag: stars(perk(id)), info: PERKS[id].info(perk(id)), btn: 'Yours', off: true, on: true, click: () => {} }));
+  return { title: `Level ${fun.lvl}`, note: fun.picks ? `You levelled up! Choose ${fun.picks > 1 ? fun.picks + ' powers, one at a time' : 'one power'}. You keep it forever.` : 'Pick plants, catch fish and finish goals to get XP. Each level gives you coins and a new power.',
+    timer: `${fun.xp} of ${xpNeed(fun.lvl)} XP to level ${fun.lvl + 1}`, items: L };
+}
+function bookPanel() {
+  return { title: 'Lucky plant book', note: 'Any plant can turn GOLD (sells for 3x) or RAINBOW (sells for 10x) when it finishes growing. Rainbows in the sky, cats and Lucky clover all help.',
+    items: [{ name: 'Back', info: 'Your level, goals and powers', btn: 'Back', click: () => openPanel('me', mePanel) },
+      ...Object.keys(PLANTS).map(id => { const g = fun.gold[id] | 0, r = fun.rainbow[id] | 0, f = () => g || r ? mutSprite(id, r ? 'rainbow' : 'gold', 4, 13) : sprite(PLANTS[id].art.map(l => l.replace(/[^.]/g, 'K')), 4, 13); f.size = [16, 14];
+        return { icon: f, name: PLANTS[id].name, tag: g && r ? 'COMPLETE!' : '', on: !!(g && r), info: `Gold: ${g || 'not yet'} · Rainbow: ${r || 'not yet'}`, btn: g && r ? '★★' : g || r ? '★☆' : '☆☆', off: true, click: () => {} }; })] };
+}
+
+// ---- Goals: three small jobs at a time ----
+const GOALS = {
+  pick: { text: g => `Pick ${g.n} plants`, n: () => 8 + (Math.random() * 3 | 0) * 4, w: 1 },
+  type: { text: g => `Pick ${g.n} of these: ${PLANTS[g.id].name}`, n: () => 3 + (Math.random() * 3 | 0), w: 1 },
+  combo: { text: g => `Get a x${g.n} combo`, n: () => Math.min(12, 4 + Math.floor(fun.lvl / 3) + (Math.random() * 3 | 0)), w: 1.2 },
+  gold: { text: () => 'Pick a gold or rainbow plant', n: () => 1, w: 1.6 },
+  balloon: { text: g => `Pop ${g.n} balloons`, n: () => 2 + (Math.random() * 2 | 0), w: 1 },
+  concert: { text: () => 'Get 2 stars in a concert with Lulu', n: () => 1, w: 1.4 },
+  fish: { text: g => `Catch ${g.n} fish`, n: () => 3 + (Math.random() * 2 | 0), w: 1, ok: () => world.pond },
+  order: { text: () => 'Finish an order for the Village', n: () => 1, w: 1.4 },
+};
+const goalText = g => GOALS[g.k].text(g);
+function makeGoals() {
+  while (fun.goals.length < 3) {
+    const k = pickOne(Object.keys(GOALS).filter(k => !fun.goals.some(g => g.k === k) && (!GOALS[k].ok || GOALS[k].ok())));
+    const g = { k, n: GOALS[k].n(), have: 0 };
+    if (k === 'type') g.id = pickOne(Object.keys(PLANTS).filter(id => hasSeed(id) && PLANTS[id].time <= 80));
+    g.coins = Math.round((18 + fun.lvl * 6) * GOALS[k].w / 5) * 5; g.xp = Math.round((8 + fun.lvl * 2) * GOALS[k].w);
+    fun.goals.push(g);
+  }
+}
+function goalIcon(g) {
+  if (g.k === 'type') return artIcon(PLANTS[g.id].art);
+  const f = () => { if (g.k === 'pick') sprite(PLANTS.daisy.art, 4, 13); else if (g.k === 'gold') mutSprite('tulip', 'gold', 4, 13); else if (g.k === 'balloon') drawBalloonArt(3, 1, '#ec407a'); else if (g.k === 'fish') drawFish(FISH[1], 4, 5);
+    else if (g.k === 'combo') { px(4, 2, 3, 7, '#ff7043'); px(3, 6, 9, 3, '#ff7043'); px(8, 4, 3, 6, '#ffca28'); px(5, 9, 6, 3, '#ffca28'); }
+    else if (g.k === 'concert') { px(5, 9, 3, 3, '#ff7aa8'); px(8, 2, 1, 9, '#ff7aa8'); px(9, 2, 3, 2, '#ff7aa8'); }
+    else { px(3, 3, 10, 9, '#8d6e63'); px(4, 4, 8, 7, '#fff8e1'); for (let i = 0; i < 3; i++) px(5, 5 + i * 2, 6, 1, '#a1887f'); } }; f.size = [16, 14]; return f;
+}
+function goalHit(k, n = 1, id) {
+  let done = null;
+  fun.goals.forEach(g => { if (g.k !== k || (g.id && g.id !== id)) return; g.have = k === 'combo' ? Math.max(g.have, n) : g.have + n; if (g.have >= g.n) done = g; });
+  if (!done) return;
+  fun.goals.splice(fun.goals.indexOf(done), 1); coins += done.coins;
+  banner('GOAL DONE!', `${goalText(done)}: +${done.coins} coins`, '#9ccc65'); sfx('goal'); makeGoals(); addXp(done.xp); save();
+}
+
+// ---- Combos: pick plants quickly, one after another ----
+let combo = 0, comboT = 0;
+const comboTime = () => 4 + perk('combo') + (petIs('turtle') ? 2 : 0);
+const comboBonus = n => 1 + Math.min(10, Math.max(0, n - 1)) * .05;
+function drawCombo(ox, oy) {
+  if (combo < 2 || comboT <= 0) return;
+  const x = Math.round(ox + hero.x), y = Math.round(oy + hero.y - 34 - (combo > 5 && !calmMotion ? Math.abs(Math.sin(rt * 9)) * 2 : 0)), tx = 'x' + combo, c = combo >= 10 ? `hsl(${rt * 300 % 360 | 0},95%,72%)` : combo >= 5 ? '#ffb74d' : '#fff59d';
+  ctx.font = '16px VT323, monospace'; const w = ctx.measureText(tx).width;
+  ctx.fillStyle = 'rgba(20,10,40,.8)'; ctx.fillText(tx, Math.round(x - w / 2) + 1, y + 1); ctx.fillStyle = c; ctx.fillText(tx, Math.round(x - w / 2), y);
+  px(x - 11, y + 3, 22, 3, 'rgba(20,10,40,.8)'); px(x - 10, y + 4, 20 * comboT / comboTime(), 1, c);
+}
+
+// ---- Lucky plants: gold and rainbow ----
+const GOLD_RAMP = ['#8a5200', '#c77f00', '#f5b300', '#ffdb3b', '#fff7b8'];
+const lum = c => { const [r, g, b] = hex(c); return (r * .3 + g * .59 + b * .11) / 255; };
+const MUTI = {};   // which pixels of each plant change colour: petals and fruit, or all of it for green plants
+function mutPixels(id) {
+  if (MUTI[id]) return MUTI[id];
+  const art = PLANTS[id].art, all = [], fruit = [];
+  art.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') { const q = [i, j, l[i]]; all.push(q); if (!/[gG]/.test(l[i])) fruit.push(q); } });
+  const use = new Set(fruit.length > all.length * .25 ? fruit : all), ls = [...use].map(q => lum(PAL[q[2]])), lo = Math.min(...ls), hi = Math.max(...ls);
+  return MUTI[id] = all.map(q => ({ x: q[0], y: q[1], c: PAL[q[2]], on: use.has(q), k: use.has(q) ? (hi > lo ? (lum(PAL[q[2]]) - lo) / (hi - lo) : .6) : 0 }));
+}
+function mutSprite(id, mut, x, bottom) {
+  const h = PLANTS[id].art.length;
+  mutPixels(id).forEach(q => px(x + q.x, bottom - h + q.y, 1, 1, !q.on ? q.c : mut === 'gold' ? GOLD_RAMP[1 + Math.round(q.k * 3)] : `hsl(${((q.x + q.y) * 26 + rt * 160) % 360 | 0},95%,${62 + q.k * 16}%)`));
+}
+function drawMutGlow(p, x, bottom, h, i) {   // little sparkles that circle a lucky plant
+  const n = p.mut === 'gold' ? 3 : 5;
+  for (let j = 0; j < n; j++) { const a = rt * 1.6 + i + j * 6.283 / n, k = Math.sin(rt * 4 + j * 2 + i); if (k < -.3) continue; const sx = x + 4 + Math.cos(a) * 7, sy = bottom - h / 2 + Math.sin(a) * 5, c = p.mut === 'gold' ? '#fff3a0' : `hsl(${(j * 72 + rt * 90) % 360 | 0},100%,80%)`; px(sx, sy, 1, 1, c); if (k > .6) { px(sx - 1, sy, 3, 1, c); px(sx, sy - 1, 1, 3, c); } }
+}
+let rainbowT = 0;
+const luckMul = () => (1 + .35 * perk('luck')) * (petIs('cat') ? 1.5 : 1) * (rainbowT > 0 ? 4 : 1) * (fun.lucky === dayNum ? 2 : 1);
+function ripen(F, k) {
+  const p = F[k], m = luckMul(), r = Math.random(), rb = Math.min(.1, .008 * m), gd = Math.min(.5, .07 * m);
+  if (r < rb) p.mut = 'rainbow'; else if (r < rb + gd) p.mut = 'gold'; else return;
+  if (F !== field() || !onIsland()) return;
+  const [c, w] = k.split(',').map(Number); burst(islandX() + c * T + 8, islandY() + w * T + 6, 5, p.mut === 'gold' ? ['#ffd54f', '#fff59d', '#ffffff'] : ['#ff7aa8', '#ffd54f', '#5fe0a0', '#63b8ff', '#b39ddb']);
+  msg(p.mut === 'gold' ? `Ooh, a GOLD ${PLANTS[p.type].name}! It sells for 3 times more.` : `WOW, a RAINBOW ${PLANTS[p.type].name}! It sells for 10 times more!`, 5); sfx(p.mut);
+}
+function sellValue(p) { return PLANTS[p.type].sell * (musicOn() ? 1.2 : 1) * (1 + .06 * perk('seller')) * (petIs('fox') ? 1.1 : 1) * (p.mut === 'rainbow' ? 10 : p.mut === 'gold' ? 3 : 1); }
+// push a plant's growing forward (time passing, a potion or a great concert)
+function growPlant(F, k, sec) { const p = F[k], P = PLANTS[p.type]; if (p.stage < 2 && (p.watered || P.dry) && (p.prog += sec) >= P.time) { p.prog = 0; p.stage++; p.watered = false; if (p.stage === 2) ripen(F, k); } }
+function growAll(sec) { for (const F of [plots, skyPlots]) for (const k in F) if (isPlant(F[k])) growPlant(F, k, sec); }
+let fly = [];   // picked plants that hop up into your basket
+function harvestFx(p, x, y, n) {
+  fly.push({ id: p.type, mut: p.mut, x, y, vx: (Math.random() - .5) * 20, vy: -70, life: .7 });
+  if (p.mut) { shakeT = p.mut === 'rainbow' ? .45 : .18; burst(x + 4, y - 4, p.mut === 'rainbow' ? 12 : 6, p.mut === 'gold' ? ['#ffd54f', '#fff59d', '#ffffff'] : ['#ff7aa8', '#ffd54f', '#5fe0a0', '#63b8ff', '#b39ddb']); sfx(p.mut); }
+  else sfx('pick', n);
+}
+function drawFly(dt) {
+  for (let i = fly.length - 1; i >= 0; i--) { const f = fly[i]; f.life -= dt; f.vy += 190 * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.life <= 0) { fly.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.min(1, f.life * 4); if (f.mut) mutSprite(f.id, f.mut, Math.round(f.x), Math.round(f.y)); else sprite(PLANTS[f.id].art, Math.round(f.x), Math.round(f.y)); ctx.globalAlpha = 1; }
+}
+const nightGrow = () => .2 * perk('owl') + (petIs('dragon') ? .3 : 0);
+function splash(k) {   // the Big splash power
+  const r = perk('splash'); if (!r) return; const F = field(), [c, w] = k.split(',').map(Number);
+  [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].slice(0, [0, 2, 4, 8][r]).forEach(([a, b]) => { const q = F[(c + a) + ',' + (w + b)]; if (isPlant(q) && q.stage < 2 && !q.watered) { q.watered = true; waterDrops(c + a, w + b); } });
+}
+function waterDrops(c, r) { for (let i = 0; i < 5; i++) drops.push({ x: islandX() + c * T + 4 + Math.random() * 8, y: islandY() + r * T + 2, v: 40 + Math.random() * 30, end: islandY() + r * T + 13 }); }
+
+// ---- Pet powers: whoever is with you helps out ----
+const PET_POWER = {
+  chicken: 'Lays an egg for you now and then', duck: 'Waters thirsty plants', frog: 'Fish bite much faster', cat: 'More gold and rainbow plants', bunny: 'You walk 25% faster', pig: 'Digs up coins',
+  turtle: 'Combos last 2 seconds longer', dog: 'Digs up free seeds', fox: 'Plants sell for 10% more', penguin: 'Twice as many rare fish', dragon: 'Warms your plants: they grow 25% faster, and at night too',
+};
+const petIs = id => activePet === id;
+const walkMul = () => (1 + .12 * perk('feet')) * (petIs('bunny') ? 1.25 : 1);
+let petT = 20;
+function petHelp(dt) {
+  if (!activePet || !onIsland() || (petT -= dt) > 0) return;
+  const pp = petPos[0], x = pp ? Math.max(4, Math.min(fcols() * T - 4, pp.x)) : hero.x, y = pp ? Math.max(12, Math.min(ROWS * T, pp.y)) : hero.y;
+  petT = 6;
+  if (petIs('duck')) {
+    const F = field(), k = Object.keys(F).filter(k => isPlant(F[k]) && F[k].stage < 2 && !F[k].watered && !PLANTS[F[k].type].dry).sort((a, b) => { const d = q => { const [c, r] = q.split(',').map(Number); return Math.hypot(c * T + 8 - x, r * T + 8 - y); }; return d(a) - d(b); })[0];
+    if (k) { F[k].watered = true; const [c, r] = k.split(',').map(Number); waterDrops(c, r); sfx('water'); }
+  } else if (loot.length > 6) return;
+  else if (petIs('chicken')) { petT = 45; dropLoot('egg', x, y, EGG); }
+  else if (petIs('pig')) { petT = 40; dropLoot('coin', x, y, 6 + (Math.random() * 10 | 0)); }
+  else if (petIs('dog')) { petT = 60; dropLoot('seed', x, y, 0, freeSeed()); }
+}
+const freeSeed = () => pickOne(Object.keys(PLANTS).filter(id => hasSeed(id) && PLANTS[id].cost <= 15 + fun.lvl * 3));
+
+// ---- Things on the ground to pick up: walk over them ----
+let loot = [];
+function dropLoot(kind, x, y, val, id, z = 0, vx = 0) { loot.push({ kind, x, y, val, id, z, vx, life: 22, p: Math.random() * 6 }); }
+function updateLoot(dt) {
+  for (let i = loot.length - 1; i >= 0; i--) {
+    const l = loot[i];
+    if (l.z > 0) { l.z = Math.max(0, l.z - (l.kind === 'star' ? 95 : 70) * dt); if (!l.z) { fxBurst(islandX() + l.x, islandY() + l.y - 2, ['#fff59d', '#ffffff']); if (l.kind === 'star') sfx('star'); } continue; }
+    l.life -= dt; if (l.life <= 0) { loot.splice(i, 1); continue; }
+    if (Math.hypot(hero.x - l.x, hero.y - 2 - l.y) > 10) continue;
+    loot.splice(i, 1);
+    const at = { x: islandX() + l.x - 6, y: islandY() + l.y - 12, life: 1.2 };
+    if (l.kind === 'seed') { bag[l.id] = (bag[l.id] | 0) + 1; seedLabel(); pops.push({ ...at, text: '+1 ' + PLANTS[l.id].name }); }
+    else { coins += l.val; pops.push({ ...at, text: '+' + l.val }); if (l.kind === 'egg') orderProgress('egg', 'egg'); if (l.kind === 'star') addXp(2); }
+    sfx(l.kind === 'star' ? 'star' : 'coin'); burst(islandX() + l.x, islandY() + l.y - 4, 3);
+  }
+}
+const STAR_ART = ['...y...', '...L...', 'yLLwLLy', '.yLLLy.', '..LLL..', '.yL.Ly.', '.y...y.'];
+function drawLoot(ox, oy) {
+  loot.forEach(l => {
+    const x = Math.round(ox + l.x), y = Math.round(oy + l.y), b = l.z ? 0 : Math.round(Math.abs(Math.sin(rt * 4 + l.p)) * 2);
+    if (l.life < 5 && !l.z && Math.floor(rt * 8) % 2) return;
+    softShadow(x, y, 6, 1);
+    if (l.kind === 'star') {
+      const zx = x + Math.round(l.z * .35), zy = y - Math.round(l.z);
+      if (l.z) for (let j = 1; j < 16; j++) { ctx.globalAlpha = (1 - j / 16) * .8; px(zx + j * .35 * 2.4, zy - 3 - j * 2.4, 2, 3, j < 5 ? '#ffffff' : '#ffe98a'); }
+      ctx.globalAlpha = 1; sprite(STAR_ART, zx - 3, zy - b); lights.push(['lamp', zx - 4, zy + 4]);
+    } else if (l.kind === 'egg') { px(x - 2, y - 5 - b, 4, 5, '#fff8e1'); px(x - 1, y - 6 - b, 2, 1, '#fff8e1'); px(x - 1, y - 4 - b, 1, 1, '#ffffff'); }
+    else if (l.kind === 'seed') { px(x - 3, y - 7 - b, 6, 7, '#d7a86e'); px(x - 3, y - 7 - b, 6, 2, '#a1693d'); px(x - 1, y - 4 - b, 2, 2, '#66bb6a'); }
+    else { const w = [5, 3, 1, 3][Math.floor(rt * 6 + l.p) % 4], zy = y - Math.round(l.z); const e = w > 3 ? 1 : 0, cx = Math.round(x - w / 2); px(cx, zy - 6 - b, w, 4, '#ffc107'); px(cx + e, zy - 7 - b, w - e * 2, 6, '#ffc107'); px(cx + e, zy - 6 - b, 1, 3, '#fff3a3'); if (w > 1) px(cx + w - 1, zy - 5 - b, 1, 3, '#e09600'); }
+  });
+}
+
+// ---- Gift balloons: click or tap one to pop it ----
+let balloon = null, balloonT = 22;
+const BALLOON_C = { coins: '#ec407a', seeds: '#66bb6a', grow: '#29b6f6', gold: '#ffc107' };
+function drawBalloonArt(x, y, c) {
+  const d = mix(c, '#000000', .25), h = mix(c, '#ffffff', .55);
+  px(x + 2, y, 5, 9, c); px(x + 1, y + 1, 7, 7, c); px(x, y + 2, 9, 5, c); px(x + 6, y + 2, 2, 5, d); px(x + 3, y + 7, 4, 1, d); px(x + 2, y + 2, 2, 2, h); px(x + 4, y + 9, 1, 1, d);
+}
+function updateBalloon(dt) {
+  if (!balloon) {
+    if ((balloonT -= dt * (1 + .25 * perk('sky'))) > 0) return;
+    const r = Math.random(), left = Math.random() < .5;
+    balloon = { kind: r < .5 ? 'coins' : r < .78 ? 'seeds' : r < .92 ? 'grow' : 'gold', x: left ? -14 : VW + 14, vx: (left ? 1 : -1) * (13 + Math.random() * 6), y: 28 + Math.random() * 14, p: Math.random() * 6 };
+    if (!fun.pops) msg(touchUI ? 'A gift balloon! Tap it to pop it!' : 'A gift balloon! Click it to pop it!', 6);
+    return;
+  }
+  balloon.x += balloon.vx * dt; if (balloon.x < -20 || balloon.x > VW + 20) { balloon = null; balloonT = 30 + Math.random() * 30; }
+}
+const balloonXY = () => [balloon.x + Math.sin(rt * .9 + balloon.p) * 3, balloon.y + Math.sin(rt * 1.7 + balloon.p) * 4];
+function drawBalloon() {
+  if (!balloon) return; const [bx, by] = balloonXY(), x = Math.round(bx) - 4, y = Math.round(by) - 5, c = BALLOON_C[balloon.kind];
+  if (balloon.kind === 'gold') { ctx.globalAlpha = .25 + .15 * Math.sin(rt * 5); px(x - 2, y - 1, 13, 11, '#fff59d'); ctx.globalAlpha = 1; }
+  drawBalloonArt(x, y, c); const s = Math.round(Math.sin(rt * 2)); px(x + 4, y + 10, 1, 3, '#f5f5f5'); px(x + 4 + s, y + 13, 1, 3, '#f5f5f5');
+  px(x + 1 + s, y + 16, 7, 6, '#fff3e0'); px(x + 4 + s, y + 16, 1, 6, c); px(x + 1 + s, y + 18, 7, 1, c); px(x + 2 + s, y + 15, 2, 1, c); px(x + 5 + s, y + 15, 2, 1, c);
+}
+function popBalloon(mx, my) {
+  if (!balloon || !outdoors()) return false;
+  const [x, y] = balloonXY(); if (Math.abs(mx - x) > 14 || my < y - 14 || my > y + 24) return false;
+  const k = balloon.kind, up = 1 + fun.lvl * .15; balloon = null; balloonT = 30 + Math.random() * 35; fun.pops++;
+  burst(x, y, 6, [BALLOON_C[k], '#ffffff', '#ffd54f']); sfx('pop'); let tx = '';
+  if (k === 'gold' && onIsland()) { for (let i = 0; i < 12; i++) dropLoot('coin', 8 + Math.random() * (fcols() * T - 16), 14 + Math.random() * (ROWS * T - 16), Math.round((4 + Math.random() * 6) * up), null, 60 + i * 22); banner('COIN RAIN!', 'Run and grab them all!', '#ffc107'); }
+  else if (k === 'seeds') { const id = freeSeed(), n = 2 + (Math.random() * 3 | 0); bag[id] = (bag[id] | 0) + n; seedLabel(); tx = `+${n} ${PLANTS[id].name}`; msg(`The balloon had ${n} ${PLANTS[id].name} seeds in it!`, 4); }
+  else if (k === 'grow') { growAll(25); tx = 'Grow!'; msg('A growing potion! All your watered plants just jumped ahead.', 4); if (onIsland()) for (let i = 0; i < 14; i++) FX.sparks.push({ x: islandX() + Math.random() * fcols() * T, y: islandY() + Math.random() * ROWS * T, vx: 0, vy: -30, life: .9, c: '#7CFFB2' }); }
+  else { const v = Math.round((10 + Math.random() * 15) * (k === 'gold' ? 4 : 1) * up); coins += v; tx = '+' + v; setTimeout(() => sfx('coin'), 90); }
+  if (tx) pops.push({ x: Math.max(4, Math.min(VW - 70, x - 8)), y, text: tx, life: 1.4 });
+  goalHit('balloon'); addXp(3); save(); return true;
+}
+
+// ---- Star showers at night, and lucky rainbows after the rain ----
+let shower = null;
+function updateSky(dt) {
+  const h = hourNow();
+  if (rainbowT > 0) rainbowT -= dt;
+  if (!shower && dayNum > 1 && h >= 20.5 && h < 23 && fun.showerDay !== dayNum && onIsland()) {
+    fun.showerDay = dayNum;
+    if (Math.random() < .55) { shower = { n: 10, t: 2 }; banner('STAR SHOWER!', 'Catch the falling stars before they fade', '#fff59d'); sfx('rainbow'); }
+  }
+  if (!shower) return;
+  if (!isNight() || !shower.n) { shower = null; return; }
+  if (onIsland() && (shower.t -= dt) <= 0) { shower.t = 2 + Math.random() * 2; shower.n--; dropLoot('star', 10 + Math.random() * (fcols() * T - 20), 14 + Math.random() * (ROWS * T - 16), 8 + fun.lvl * 2, null, 150); }
+}
+function startRainbow() { rainbowT = 50; banner('LUCKY RAINBOW!', 'Gold and rainbow plants are 4x more likely', '#ff9ad5'); sfx('rainbow'); }
+function drawRainbow(dk) {
+  if (rainbowT <= 0 || dk > .7) return;
+  const a = Math.min(1, rainbowT / 6, (50 - rainbowT) / 3); ctx.save(); ctx.lineWidth = 4;
+  ['#ff6b6b', '#ffb25e', '#fff07a', '#7be08a', '#6cc4ff', '#b48cff'].forEach((c, i) => { ctx.globalAlpha = Math.max(0, a) * .5; ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(VW / 2, 150, 142 - i * 4, Math.PI, Math.PI * 2); ctx.stroke(); }); ctx.restore();
+}
+function updateFun(dt) {
+  if (!slot) return;
+  if (comboT > 0 && (comboT -= dt) <= 0) { if (combo >= 5) msg(`Great picking! That was a x${combo} combo.`, 3); fun.best = Math.max(fun.best, combo); combo = 0; }
+  petHelp(dt);
+  if (onIsland()) updateLoot(dt);
+  if (outdoors() && !fishing) updateBalloon(dt);
+  updateSky(dt);
+}
+function resetFunBits() { loot = []; fly = []; balloon = null; balloonT = 22; shower = null; combo = 0; comboT = 0; banners = []; rainbowT = 0; petT = 20; }
+function loadFun(d) {
+  resetFunBits(); fun = freshFun();
+  const f = d && d.fun, num = (v, lo, hi) => Math.max(lo, Math.min(hi, v | 0));
+  if (f) {
+    const obj = o => { const r = {}; for (const k in o || {}) r[k] = num(o[k], 0, 1e6); return r; };
+    Object.assign(fun, { xp: num(f.xp, 0, 1e6), lvl: num(f.lvl, 1, 999), picks: num(f.picks, 0, 99), gold: obj(f.gold), rainbow: obj(f.rainbow), songs: obj(f.songs), concertDay: num(f.concertDay, 0, 1e6), concerts: num(f.concerts, 0, 1e6), lucky: num(f.lucky, 0, 1e6), best: num(f.best, 0, 1e6), showerDay: num(f.showerDay, 0, 1e6), pops: num(f.pops, 0, 1e6) });
+    for (const id in f.perks || {}) if (PERKS[id]) fun.perks[id] = num(f.perks[id], 0, 3);
+    fun.offer = (f.offer || []).filter(id => PERKS[id] && perk(id) < 3);
+    fun.goals = (f.goals || []).filter(g => g && GOALS[g.k] && g.n > 0 && (g.k !== 'type' || PLANTS[g.id]));
+  } else if (d) {   // an older save: turn everything you already did into levels
+    addXpFor(Math.round((stats.harvests | 0) * 3 + (stats.fish | 0) * 6 + (stats.orders | 0) * 20));
+  }
+  makeGoals(); updateStarBtn();
+}
+function addXpFor(n) { while (fun.lvl < 8 && n >= xpNeed(fun.lvl)) { n -= xpNeed(fun.lvl); fun.lvl++; fun.picks++; } fun.xp = Math.min(n, xpNeed(fun.lvl) - 1); }
+// ================= Concerts with Lulu: play along to a song =================
+// Each song is written as bars of 8 steps. A digit is a note of the scale (a = 10, b = 11), a dot is a rest.
+// You play the tune: when you hit a note you hear it, when you miss it the band plays on without you.
+const SONGS = [
+  { id: 'sunny', name: 'Sunny Seeds', level: 'Easy', bpm: 92, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 5, 3, 4], pay: 50, fall: 1.75, win: .17, grow: 25, c: ['#3a2a6a', '#7a4a8a', '#ff9a76'],
+    bars: 'A B A C', parts: { A: ['2.2.4.2.', '0.0.2...', '3.3.5.3.', '4...1...'], B: ['2.2.4.7.', '7.5.2...', '5.4.3.5.', '4.......'], C: ['4.4.2.4.', '5.5.2...', '3.4.5.3.', '4.1.....'] } },
+  { id: 'firefly', name: 'Firefly Jig', level: 'Medium', bpm: 116, root: 62, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 4, 5, 3], pay: 110, fall: 1.45, win: .14, grow: 40, c: ['#12304a', '#1f5a6a', '#8fd18a'],
+    bars: 'A B A C B', parts: { A: ['0.242.4.', '1.4.6.4.', '5.7.5.4.', '3.5.4.2.'], B: ['7.6.5.4.', '6.4.1...', '5.4.2.0.', '3.4.5...'], C: ['4.4.7.4.', '8.6.4.4.', '9.787.5.', '7.5.3...'] } },
+  { id: 'rush', name: 'Rainbow Rush', level: 'Hard', bpm: 138, root: 64, scale: [0, 2, 3, 5, 7, 8, 10], chords: [0, 5, 2, 6], pay: 220, fall: 1.2, win: .12, grow: 60, dbl: 'C', c: ['#2a1048', '#7a1f6a', '#ff5fa2'],
+    bars: 'A B C A B C', parts: { A: ['0.2.4.24', '5.4.5.7.', '4.2.4.6.', '6.4.3.1.'], B: ['7.77.654', '5.7.9.7.', '6.4.2.4.', '3.4.6.8.'], C: ['4.4.7.7.', '9.7.5.7.', '6.4.6.9.', '8.6.3.6.'] } },
+];
+const LANE_C = ['#ff7aa8', '#ffd54f', '#5fe0a0', '#6cc4ff'], LANE_K = ['A', 'S', 'D', 'F'];
+const NOTE_ART = [
+  ['.cc...cc.', 'clcc.cccc', 'clccccccc', 'ccccccccc', '.ccccccc.', '..ccccc..', '...ccc...', '....c....'],
+  ['....c....', '.c..c..c.', '..cclcc..', '..cllcc..', 'ccclccccc', '..ccccc..', '..ccccc..', '.c..c..c.', '....c....'],
+  ['..cc.cc..', '.clccclc.', '.ccccccc.', '..ccccc..', '.clccclc.', '.ccccccc.', '..cc.cc..', '....c....', '...c.....'],
+  ['....c....', '...ccc...', '...clc...', '..clccc..', '.clccccc.', '.clccccc.', '.ccccccc.', '..ccccc..', '...ccc...'],
+];
+const noteCv = [];
+function noteImg(l) {   // each lane has its own colour AND its own shape
+  if (noteCv[l]) return noteCv[l];
+  const c = document.createElement('canvas'); c.width = 11; c.height = 11; const g = c.getContext('2d'), put = (dx, dy, f) => NOTE_ART[l].forEach((r, j) => { for (let i = 0; i < 9; i++) if (r[i] !== '.') { g.fillStyle = f(r[i], j); g.fillRect(1 + i + dx, 1 + j + dy, 1, 1); } });
+  [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([a, b]) => put(a, b, () => '#1a1030')); put(0, 0, (ch, j) => ch === 'l' ? '#ffffff' : j > 5 ? mix(LANE_C[l], '#000000', .18) : LANE_C[l]);
+  return noteCv[l] = c;
+}
+let concert = null;
+const degHz = (S, d, oct = 0) => noteHz(S.root + S.scale[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7) + 12 * oct);
+function songNotes(S) {
+  const step = 30 / S.bpm, out = [], list = []; let bar = 0;
+  S.bars.split(' ').forEach(P => S.parts[P].forEach(b => { [...b].forEach((ch, i) => { if (ch !== '.') list.push({ t: (bar * 8 + i) * step, d: parseInt(ch, 36), dbl: S.dbl === P && i === 0 }); }); bar++; }));
+  const uniq = [...new Set(list.map(n => n.d))].sort((a, b) => a - b); let last = -1, same = 0;
+  list.forEach(n => {   // low notes on the left, high notes on the right, and never the same lane too many times
+    let l = Math.min(3, Math.floor(uniq.indexOf(n.d) / uniq.length * 4)); same = l === last ? same + 1 : 0; if (same >= 3) { l = l > 1 ? l - 1 : l + 1; same = 0; } last = l;
+    out.push({ t: n.t, lane: l, d: n.d, st: 0 }); if (n.dbl) out.push({ t: n.t, lane: (l + 2) % 4, d: n.d + 2, st: 0 });
+  });
+  return { notes: out, bars: bar, step };
+}
+const songOpen = i => !i || (fun.songs[SONGS[i - 1].id] | 0) >= 1;
+const starTx = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+function songsPanel() {
+  const tired = fun.concertDay === dayNum && fun.concerts >= 2;
+  return { title: 'Concert with Lulu', note: touchUI ? 'Tap the button with the same shape when a note reaches the line. You can\'t lose, so just have fun!' : 'Press A S D F (or the arrow keys, or click a lane) when a note reaches the line. You can\'t lose, so just have fun!',
+    timer: tired ? 'Two shows today already! You only get a few coins until tomorrow' : `Shows with full pay left today: ${2 - (fun.concertDay === dayNum ? fun.concerts : 0)}`,
+    items: SONGS.map((S, i) => { const ok = songOpen(i), f = () => ctx.drawImage(noteImg([0, 2, 3][i]), 3, 2); f.size = [16, 14]; return { icon: f, name: S.name, tag: S.level, lock: !ok, info: ok ? `Best: ${starTx(fun.songs[S.id] | 0)} · up to ${S.pay} coins, and your plants grow` : `Get 1 star in ${SONGS[i - 1].name} first`, btn: ok ? 'Play' : 'Locked', off: !ok, click: () => { closePanel(); startConcert(i); } }; }) };
+}
+function startConcert(i) {
+  const S = SONGS[i], N = songNotes(S); stopFlute(); $('msg').textContent = '';
+  const files = !audio.paused; if (musicOn()) { stopOthers(''); if (dsState === 'playing') dsDo('pause'); }   // your own music waits until the show is over
+  let ac = null; try { ac = fluteAudio(); if (ac && !sOut) sfxCtx(); } catch (e) {}
+  concert = { S, ...N, ac, files, go: false, wait: 0, pt: -1, sound: false, step0: 0, combo: 0, best: 0, perfect: 0, good: 0, miss: 0, judge: null, flash: [0, 0, 0, 0], end: 0, len: N.bars * 8 * N.step, beat: 0 };
+  paused = true; document.body.classList.add('concert'); hearts.length = 0; banners = []; pops.length = 0;
+}
+function concertBegin(sound) {
+  const c = concert; c.go = true; c.sound = sound; c.pt = -4 * c.step * 2 - 1.1;   // four beats to get ready
+  if (sound) { c.t0 = c.ac.currentTime - c.pt; c.out = c.ac.createGain(); c.out.gain.value = .3; c.out.connect(c.ac.destination); }
+}
+// the band: bass, soft chords and little drums, always planned a moment ahead so it stays in time
+function bandStep(c, s) {
+  const { ac, S, out, step } = c, at = c.t0 + s * step; if (at < ac.currentTime) return;
+  const noise = (vol, dur, hz) => { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = fNoise; n.loop = true; f.type = 'highpass'; f.frequency.value = hz; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.0008, at + dur); n.connect(f); f.connect(g); g.connect(out); n.start(at); n.stop(at + dur + .02); };
+  if (s < 0) { if (s >= -8 && s % 2 === 0) tone(ac, out, s === -8 ? 1320 : 990, at, .08, 'square', .22); return; }
+  const lv = SONGS.indexOf(S), ch = S.chords[Math.floor(s / 8) % 4], k = s % 8;
+  if (s >= c.bars * 8) { if (s === c.bars * 8) { [0, 2, 4, 7].forEach(d => tone(ac, out, degHz(S, S.chords[0] + d), at, 1.6, 'triangle', .22)); tone(ac, out, degHz(S, S.chords[0], -2), at, 1.6, 'triangle', .6); } return; }
+  if (k === 0) [0, 2, 4].forEach(d => tone(ac, out, degHz(S, ch + d, ch > 3 ? -1 : 0), at, step * 7.5, 'triangle', .1));
+  if (k === 4 && lv) [0, 2, 4].forEach(d => tone(ac, out, degHz(S, ch + d, ch > 3 ? -1 : 0), at, step * 3, 'triangle', .07));
+  if ([[0, 4], [0, 3, 4, 6], [0, 2, 3, 5, 6]][lv].includes(k)) tone(ac, out, degHz(S, ch, ch > 3 ? -2 : -1), at, step * 1.8, 'triangle', .5);
+  if (k === 0 || k === 4 || (lv === 2 && k % 2 === 0)) tone(ac, out, 130, at, .16, 'sine', .75, 45);
+  if (lv && (k === 2 || k === 6)) noise(.2, .12, 1800);
+  if (lv ? true : k % 2 === 1) noise(k % 2 ? .07 : .04, .04, 7000);
+}
+function concertUpdate(dt) {
+  const c = concert; if (!c) return;
+  for (let i = 0; i < 4; i++) c.flash[i] = Math.max(0, c.flash[i] - dt * 4);
+  if (c.judge && (c.judge.life -= dt) <= 0) c.judge = null;
+  if (c.end) { c.end += dt; return; }
+  if (!c.go) { c.wait += dt; if (c.ac && c.ac.state === 'running') concertBegin(true); else if (c.wait > .9) concertBegin(false); return; }
+  c.pt += dt;
+  if (c.sound) {   // the sound is the real clock; the picture gently follows it
+    const raw = c.ac.currentTime - c.t0 - (c.ac.outputLatency || 0), d = raw - c.pt; c.pt = Math.abs(d) > .06 ? raw : c.pt + d * .12;
+    if (c.next === undefined) c.next = -8;
+    while (c.t0 + c.next * c.step < c.ac.currentTime + .3 && c.next <= c.bars * 8) bandStep(c, c.next++);
+  }
+  c.notes.forEach(n => { if (!n.st && n.t < c.pt - c.S.win) { n.st = 3; c.miss++; c.combo = 0; } });
+  if (c.pt > c.len + 1.3) concertEnd();
+}
+function concertHit(l) {
+  const c = concert; if (!c || !c.go || c.end) return;
+  c.flash[l] = 1; let n = null;
+  c.notes.forEach(q => { if (!q.st && q.lane === l && Math.abs(q.t - c.pt) <= c.S.win && (!n || q.t < n.t)) n = q; });
+  if (!n) return;
+  const perf = Math.abs(n.t - c.pt) <= c.S.win * .5, x = laneX(l) + laneW() / 2; n.st = perf ? 2 : 1; c[perf ? 'perfect' : 'good']++; c.combo++; c.best = Math.max(c.best, c.combo);
+  c.judge = { tx: perf ? 'PERFECT!' : 'Good', c: perf ? '#ffe45e' : '#a5e8ff', life: .5 };
+  for (let i = 0; i < (perf ? 9 : 5); i++) FX.sparks.push({ x, y: HIT_Y, vx: (Math.random() - .5) * 90, vy: -30 - Math.random() * 60, life: .45 + Math.random() * .25, c: i % 3 ? LANE_C[l] : '#ffffff' });
+  if (c.combo % 10 === 0) { burst(HERO_X(), 118, 4, LANE_C); burst(VW - HERO_X(), 118, 4, LANE_C); }
+  if (c.sound) { const at = c.ac.currentTime + .002, f = degHz(c.S, n.d, c.S.root < 64 ? 1 : 0); tone(c.ac, c.out, f, at, c.step * 2.2, 'triangle', .62); tone(c.ac, c.out, f * 2, at, c.step * 1.4, 'sine', .2); }
+}
+const concertAcc = c => (c.perfect + c.good * .65) / c.notes.length;
+function concertEnd() {
+  const c = concert, S = c.S, acc = concertAcc(c), stars = acc >= .9 ? 3 : acc >= .72 ? 2 : acc >= .45 ? 1 : 0;
+  if (fun.concertDay !== dayNum) { fun.concertDay = dayNum; fun.concerts = 0; }
+  const full = fun.concerts < 2, pay = Math.round(S.pay * acc * (full ? 1 : .2)), was = fun.songs[S.id] | 0; fun.concerts++;
+  const all = c.notes.length === c.perfect + c.good;
+  Object.assign(c, { end: .001, acc, stars, pay, all, lucky: stars === 3, first: stars > was });
+  coins += pay; fun.songs[S.id] = Math.max(was, stars); if (stars === 3) fun.lucky = dayNum;
+  if (full) growAll(S.grow * acc);
+  if (stars >= 2) goalHit('concert'); addXp(Math.round((full ? 12 : 3) + S.pay / 8 * acc)); banners = [];   // the result card says it all
+  save(); sfx(stars === 3 ? 'rainbow' : stars ? 'level' : 'goal');
+}
+function concertClose(quit) {
+  const c = concert; if (!c) return;
+  if (c.out) { try { const n = c.ac.currentTime; c.out.gain.setValueAtTime(c.out.gain.value, n); c.out.gain.linearRampToValueAtTime(0, n + .15); setTimeout(() => c.out.disconnect(), 400); } catch (e) {} }
+  concert = null; paused = false; document.body.classList.remove('concert'); FX.sparks.length = 0; hearts.length = 0;
+  if (c.files) audio.play().catch(() => {});
+  updateStarBtn(); if (inScene()) { const q = nearSpot(); lastSpot = q ? q.name : ''; }   // so "press E" doesn't cover up what Lulu says
+  msg(quit ? 'Lulu: Come back any time, we can play it again!' : fun.picks ? 'Lulu: What a show! And you levelled up: tap the star button to pick a power.' : c.stars === 3 ? 'Lulu: That was AMAZING! Lucky plants are twice as likely for the rest of today.' : 'Lulu: What a show! Your plants loved it too.', 6);
+}
+function concertKey(k, e) {
+  if (k === 'escape') return concertClose(!concert.end);
+  if (concert.end) { if (concert.end > .8 && (k === ' ' || k === 'enter' || k === 'e')) concertClose(); return; }
+  const l = { a: 0, s: 1, d: 2, f: 3, arrowleft: 0, arrowdown: 1, arrowup: 2, arrowright: 3, 1: 0, 2: 1, 3: 2, 4: 3 }[k];
+  if (l !== undefined && !e.repeat) concertHit(l);
+}
+function concertTap(e) {
+  const [x, y] = toView(e), c = concert;
+  if (c.end) { if (c.end > .8) concertClose(); return; }
+  if (x > VW - 34 && y < 34) return concertClose(true);
+  concertHit(Math.max(0, Math.min(3, Math.floor((x - laneX(0)) / laneW()))));
+}
+{   // phones get four big buttons under the picture, so your thumbs don't cover the notes
+  const box = document.createElement('div'); box.id = 'cpads';
+  LANE_C.forEach((c, l) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', c); b.setAttribute('aria-label', 'Lane ' + (l + 1)); b.appendChild(noteImg(l));
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.releasePointerCapture?.(e.pointerId); if (concert && concert.end) { if (concert.end > .8) concertClose(); } else concertHit(l); });
+    b.addEventListener('contextmenu', e => e.preventDefault()); box.appendChild(b); });
+  document.querySelector('.stage .pad').after(box);
+}
+document.addEventListener('visibilitychange', () => { const c = concert; if (!c || !c.sound || c.end) return; if (document.hidden) c.ac.suspend(); else c.ac.resume(); });   // look away and the song waits for you
+const HIT_Y = 146, laneW = () => touchUI ? 54 : 34, laneX = l => VW / 2 + (l - 2) * laneW(), HERO_X = () => touchUI ? 27 : 66;
+function drawConcert() {
+  const c = concert, S = c.S, bt = c.go ? c.pt / (c.step * 2) : 0, pulse = c.end ? 0 : Math.max(0, 1 - (((bt % 1) + 1) % 1) * 2.2), hot = Math.min(1, c.combo / 20), jump = i => Math.round(Math.abs(Math.sin((bt + i * .5) * Math.PI)) * (1.5 + hot * 3)) * (calmMotion ? 0 : 1);
+  const cols = S.c.map(hex);
+  for (let k = 0; k < 30; k++) { const f = k / 29 * 2, i = Math.min(1, Math.floor(f)); px(0, k * 5, VW, 6, rgbS(lerpC(cols[i], cols[i + 1], f - i))); }
+  STARS.forEach((s, i) => { ctx.globalAlpha = .3 + .6 * Math.abs(Math.sin(rt * 1.3 + i)); px(s.x, s.y * .8, 1, 1, '#ffffff'); }); ctx.globalAlpha = 1;
+  // spotlights
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  [[30, 0], [110, 1], [210, 2], [290, 3]].forEach(([x, i]) => { const a = Math.sin(rt * .8 + i * 1.7) * .35, L = 175; ctx.globalAlpha = .1 + .1 * pulse + .1 * hot; ctx.fillStyle = LANE_C[(i + Math.floor(bt / 4) + 40) % 4]; ctx.beginPath(); ctx.moveTo(x, -4); ctx.lineTo(x + Math.sin(a - .13) * L, Math.cos(a) * L); ctx.lineTo(x + Math.sin(a + .13) * L, Math.cos(a) * L); ctx.fill(); });
+  ctx.restore();
+  for (let i = 0; i < 27; i++) { const x = i * 12 + 4, y = 5 + Math.sin(i / 26 * Math.PI * 3) ** 2 * 6, on = (i + Math.floor(bt * 2)) % 3 === 0; px(x, y - 1, 1, 1, '#1a1030'); px(x - 1, y, 3, 3, LANE_C[i % 4]); if (on && !c.end) { ctx.globalAlpha = .4; px(x - 2, y - 1, 5, 5, LANE_C[i % 4]); ctx.globalAlpha = 1; } }
+  // the stage
+  px(0, 136, VW, 44, '#5a3a2c'); px(0, 136, VW, 2, '#a1764f'); for (let y = 144; y < 180; y += 8) px(0, y, VW, 1, '#472d22');
+  const HX = HERO_X(), big = touchUI ? 2 : 3, FY = touchUI ? 156 : 160;
+  const grown = (x, y, k, f) => { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); f(); ctx.restore(); };
+  // you and Lulu
+  const keep = [fluteOn, hero.face, hero.dir, hero.moving, inside]; fluteOn = true; hero.face = 1; hero.dir = 'side'; hero.moving = false; inside = false; grown(HX, FY - jump(0) * 2, big, () => drawHero(0, 0)); [fluteOn, hero.face, hero.dir, hero.moving, inside] = keep;
+  const Lu = VILLAGERS.find(v => v.name === 'Lulu'); grown(VW - HX, FY - jump(1) * 2, big, () => { drawPerson({ ...Lu, x0: 0, face: -1 }, 0, 0); px(-5, -6, 4, 3, '#ff7043'); px(-8, -7, 4, 1, '#6d4c41'); });
+  // the crowd: the pets come to watch from the front row
+  Object.keys(PETS).slice(touchUI ? 6 : 1).forEach((id, i) => { const n = i >> 1, side = i % 2, sp = touchUI ? 23 : 18, w = PETS[id].art[0].length, x = side ? VW - 3 - n * sp - w * 2 + (n ? 0 : 0) : 3 + n * sp; if (touchUI && n > 1) return; grown(x, 184 + (n % 2) * 3 - jump(i) * 1.5, 2, () => sprite(PETS[id].art, 0, 0)); });
+  // lanes
+  const W = laneW(), X0 = laneX(0);
+  ctx.globalAlpha = .62; px(X0 - 2, 0, W * 4 + 4, VH, '#120b28'); ctx.globalAlpha = 1;
+  for (let l = 0; l < 4; l++) {
+    const x = laneX(l); if (l) { ctx.globalAlpha = .25; px(x, 0, 1, VH, '#ffffff'); ctx.globalAlpha = 1; }
+    if (c.flash[l] > 0) { const g = ctx.createLinearGradient(0, HIT_Y, 0, 30); g.addColorStop(0, LANE_C[l]); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = c.flash[l] * .45; ctx.fillStyle = g; ctx.fillRect(x + 1, 30, W - 1, HIT_Y - 30); ctx.globalAlpha = 1; }
+  }
+  px(X0 - 2, 0, 2, VH, mix(LANE_C[0], '#120b28', .3)); px(X0 + W * 4, 0, 2, VH, mix(LANE_C[3], '#120b28', .3));
+  px(X0, HIT_Y - 1, W * 4, 2, pulse > .5 ? '#ffffff' : '#cbbcf5');
+  for (let l = 0; l < 4; l++) {
+    const x = Math.round(laneX(l) + W / 2), f = c.flash[l] > .5;
+    ctx.strokeStyle = LANE_C[l]; ctx.lineWidth = f ? 2 : 1; ctx.strokeRect(x - 8.5, HIT_Y - 8.5, 17, 17); ctx.globalAlpha = f ? .6 : .18; px(x - 8, HIT_Y - 8, 16, 16, LANE_C[l]); ctx.globalAlpha = .35; ctx.drawImage(noteImg(l), x - 5, HIT_Y - 5); ctx.globalAlpha = 1;
+    if (!touchUI) { ctx.font = '16px VT323, monospace'; ctx.fillStyle = LANE_C[l]; ctx.fillText(LANE_K[l], x - 3, HIT_Y + 24); }
+  }
+  if (c.go && !c.end) c.notes.forEach(n => {
+    if (n.st === 1 || n.st === 2) return;
+    const k = 1 - (n.t - c.pt) / S.fall; if (k < 0 || k > 1.25) return;
+    const x = Math.round(laneX(n.lane) + W / 2), y = Math.round(-8 + (HIT_Y + 8) * k); ctx.globalAlpha = n.st === 3 ? .25 : Math.min(1, k * 5); ctx.drawImage(noteImg(n.lane), x - 5, y - 5); ctx.globalAlpha = 1;
+  });
+  const mid = (tx, x, y, col, size = 16) => { ctx.font = size + 'px VT323, monospace'; const w = ctx.measureText(tx).width; ctx.fillStyle = 'rgba(15,8,35,.8)'; ctx.fillText(tx, Math.round(x - w / 2) + 1, y + 1); ctx.fillStyle = col; ctx.fillText(tx, Math.round(x - w / 2), y); };
+  if (c.end) return drawConcertEnd(c, mid);
+  if (!c.go || c.pt < 0) { const n = Math.ceil(-c.pt / (c.step * 2)); if (!c.go || c.pt < -S.fall) mid(S.name, VW / 2, 48, '#ffd54f', 24); mid(c.go && n <= 4 && n > 0 ? n > 1 ? String(n - 1) : 'GO!' : 'Get ready...', VW / 2, 78, '#ffffff', 32); }
+  if (c.judge) mid(c.judge.tx, VW / 2, 112 - (.5 - c.judge.life) * 14, c.judge.c);
+  if (c.combo >= 5) mid('x' + c.combo, VW / 2, 94, c.combo >= 20 ? `hsl(${rt * 300 % 360 | 0},95%,75%)` : '#ffffff', 24);
+  // star bar
+  const done = c.perfect + c.good + c.miss, acc = concertAcc(c), bw = touchUI ? 40 : 72, bx = 6, by = touchUI ? 26 : 26; mid(S.name, touchUI ? 26 : 42, 22, '#ffd54f', touchUI ? 10 : 12);
+  px(bx, by, bw, 6, 'rgba(15,8,35,.8)'); px(bx + 1, by + 1, (bw - 2) * Math.min(1, acc), 4, '#ffd54f'); [.45, .72, .9].forEach(q => px(bx + bw * q, by - 1, 1, 8, acc >= q ? '#ffffff' : '#8a7fb8'));
+  mid(done ? Math.round((c.perfect + c.good) / done * 100) + '%' : '', touchUI ? 26 : 42, 46, '#ffffff', 12);
+  mid('Stop', VW - 16, 28, '#ffffff', 12);
+}
+function bigStar(x, y, on, s) { const c = on ? '#ffd54f' : '#4a3f78'; STAR_ART.forEach((l, j) => { for (let i = 0; i < 7; i++) if (l[i] !== '.') px(x + (i - 3.5) * s, y + (j - 3.5) * s, s, s, on && l[i] === 'w' ? '#ffffff' : c); }); }
+function drawConcertEnd(c, mid) {
+  const k = Math.min(1, c.end * 4), y = Math.round(30 + (1 - k) * 20); ctx.globalAlpha = k;
+  px(62, y + 3, 200, 122, 'rgba(10,5,30,.5)'); px(60, y, 200, 122, '#1d1838'); px(60, y, 200, 2, '#ffd54f'); px(60, y + 120, 200, 2, '#ffd54f'); px(58, y + 4, 2, 114, '#ffd54f'); px(260, y + 4, 2, 114, '#ffd54f');
+  mid(c.stars === 3 ? 'WHAT A SHOW!' : c.stars ? 'Lovely playing!' : 'Good try!', 160, y + 20, '#ffd54f', 24);
+  for (let i = 0; i < 3; i++) { const on = i < c.stars && c.end > .4 + i * .35, pop = on ? Math.max(0, 1 - (c.end - .4 - i * .35) * 4) : 0; bigStar(120 + i * 40, y + 43, on, 4 + (calmMotion ? 0 : pop * 2)); }
+  mid(`${c.perfect} perfect · ${c.good} good · ${c.miss} missed`, 160, y + 70, '#cbbcf5', 12);
+  mid(`+${c.pay} coins`, 160, y + 86, '#ffe082', 16);
+  mid(c.all ? 'You hit EVERY note!' : c.lucky ? 'Lucky plants are 2x more likely today!' : c.first ? 'New best!' : `Longest combo: x${c.best}`, 160, y + 99, '#a5e8a5', 12);
+  if (c.end > .8) mid(touchUI ? 'Tap to finish' : 'Click or press Space', 160, y + 114, Math.sin(rt * 5) > -.4 ? '#ffffff' : '#8a7fb8', 12);
+  ctx.globalAlpha = 1;
+  if (c.stars && c.end < 3 && Math.random() < .12) burst(70 + Math.random() * 180, 40 + Math.random() * 40, 3, LANE_C);
 }
 
 let last = performance.now(), rt = 0;
@@ -3313,6 +3912,9 @@ function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   rt += dt;
   if (!paused) update(dt);
+  if (concert) concertUpdate(dt);
+  if (shakeT > 0) { shakeT -= dt; cv.style.transform = shakeT > 0 && !calmMotion ? `translate(${(Math.random() - .5) * 5}px,${(Math.random() - .5) * 5}px)` : ''; }
+  if (!concert) { const cur = balloon && outdoors() ? 'pointer' : ''; if (cv.style.cursor !== cur) cv.style.cursor = cur; }   // show the mouse when there is a balloon to click
   FX.dt = dt; fxPerf(dt);
   draw();
   drawParticles(dt);
@@ -3323,17 +3925,15 @@ function loop(now) {
 let seen = false; try { seen = localStorage.getItem('fg-tut-done'); } catch (e) {}
 // ---- "New update!" popup: shows once for players who had an older version ----
 // To announce an update: change GAME_VERSION and write what's new in NEWS.
-const GAME_VERSION = '2026-12-22a';
+const GAME_VERSION = '2026-12-23a';
 const NEWS = [
-  'Pick your farmer! On the Classic theme you can now be a girl or a boy. Tap "Save slots" and look under Theme.',
-  'Everyone has a new look, with smaller heads and longer legs: your farmer, Dad and the villagers.',
-  'The Tuff theme has new colours: dark and calm, with no more fire and lightning.',
-  'Your island looks 3D now! It has a thick earth side, shaded rock underneath, and the house, plants and your gardener cast little shadows.',
-  'NEW: the Flute! Buy it from Lulu in the Village, press 6 and play your own tune with the keys, like a little piano. Plants near you grow twice as fast while you play!',
-  'Plants take longer to grow now, and slow plants sell for MUCH more. Quick crops: Daisy, Carrot, Tulip. Rare slow crops: Star flower and the new Golden corn and Crystal lily.',
-  'New places! Tap "Map" (or press T) to visit the Village, the Pond and the Sky island.',
-  'The Sky island grows rare seeds: Cloud berry, Moon melon and Rainbow rose.',
-  'Music bonus: while a song plays, plants grow faster and sell for more!',
+  '🎤 Concerts! Play along to 3 songs on stage with Lulu. Tap the star button at the top and choose "Concert with Lulu".',
+  '✨ Lucky plants: any plant can turn GOLD (sells for 3x) or RAINBOW (sells for 10x). Find them all for your Lucky plant book.',
+  '🔥 Combos: pick plants quickly, one after another, for up to 50% more coins.',
+  '⭐ Levels and powers: get XP, level up and choose 1 of 3 powers. Everything you already did counts!',
+  '🐾 Every pet has its own power now. Look in "My pets" to see what yours can do.',
+  '🎈 Look up! Pop gift balloons, catch falling stars at night and find lucky rainbows after the rain.',
+  '🔊 The game has sound effects. You can switch them off with "Sounds" at the top.',
 ];
 {
   let last = null; try { last = localStorage.getItem('fg-seen-ver'); } catch (e) {}
@@ -3473,7 +4073,7 @@ function startSlot(n) {
 showSlots();
 restoreBackup();
 requestAnimationFrame(loop);
-window.__game = { travel, get area() { return area; }, get fishing() { return fishing; }, get farm() { return farm; }, get orders() { return orders; }, get skyPlots() { return skyPlots; }, get world() { return world; }, musicOn, get rod() { return rod; }, get stats() { return stats; }, sceneUse, interact, act, get market() { return market; }, setDay: v => dayNum = v, trySleep, innerCell, get inner() { return inner; }, actInside, grid, setTime: v => dayTime = v, get dayNum() { return dayNum; }, darkness, get inside() { return inside; }, room, setStats: o => Object.assign(stats, o), startSlot, get slot() { return slot; }, setCoins: v => coins = v, get house() { return house; }, get cut() { return cut; }, get coins() { return coins; }, get plots() { return plots; }, hero, heroCell, cellAt, islandX, islandY, expand, startMoveHouse, placeHouse, buildHouse, get houseAt() { return houseAt; }, get cols() { return cols; }, get movingHouse() { return movingHouse; } };
+window.__game = { travel, get area() { return area; }, get fishing() { return fishing; }, get farm() { return farm; }, get orders() { return orders; }, get skyPlots() { return skyPlots; }, get world() { return world; }, musicOn, get rod() { return rod; }, get stats() { return stats; }, sceneUse, interact, act, get market() { return market; }, setDay: v => dayNum = v, trySleep, innerCell, get inner() { return inner; }, actInside, grid, setTime: v => dayTime = v, get dayNum() { return dayNum; }, darkness, get inside() { return inside; }, room, setStats: o => Object.assign(stats, o), startSlot, get slot() { return slot; }, setCoins: v => coins = v, get house() { return house; }, get cut() { return cut; }, get coins() { return coins; }, get plots() { return plots; }, hero, heroCell, cellAt, islandX, islandY, expand, startMoveHouse, placeHouse, buildHouse, get houseAt() { return houseAt; }, get cols() { return cols; }, get movingHouse() { return movingHouse; }, get fun() { return fun; }, get concert() { return concert; }, startConcert, concertHit, get balloon() { return balloon; }, get loot() { return loot; }, get combo() { return combo; }, tick: update, drawNow: draw, rainbow: startRainbow, pet: id => { if (!pets.includes(id)) pets.push(id); activePet = id; resetPets(); } };
 })();
 </script>
 </body>
