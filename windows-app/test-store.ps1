@@ -26,7 +26,7 @@ try {
     '--- Installing ---'
     $cert = New-SelfSignedCertificate -Type Custom -Subject $id.Publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My `
         -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
-    Export-Certificate $cert -FilePath "$Out\test.cer" | Out-Null
+    Export-Certificate -Cert $cert -FilePath "$Out\test.cer" | Out-Null
     Import-Certificate "$Out\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
     Import-Certificate "$Out\test.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
     Copy-Item "$Out\Melody-Meadow-Store.msix" "$Out\signed-for-test.msix"
