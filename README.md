@@ -102,14 +102,15 @@ Follow the **[picture guide at the top of this page](#-install-on-a-mac-picture-
 
 ### Windows
 
-1. Download **[Floating-Garden-Windows.zip](https://github.com/seboarton-cmyk/floating-garden/raw/main/downloads/Floating-Garden-Windows.zip)**.
-2. Right-click the zip, choose **Extract All…**, then click **Extract**.
-3. Open the **Floating Garden for Windows** folder and double-click **Start game.vbs**. The game opens in your browser.
-4. To stop the game, just close the tab. (Or double-click **Stop game.vbs**.)
+Melody Meadow is a real Windows app, with its own window, taskbar icon and Start menu entry. It works on Windows 10 and 11.
 
-If Windows says *"Windows protected your PC"*, click **More info** and then **Run anyway**.
+1. Download **[Melody-Meadow-Setup.exe](https://github.com/seboarton-cmyk/floating-garden/releases/download/windows-app-latest/Melody-Meadow-Setup.exe)**.
+2. Double-click it. If Windows says *"Windows protected your PC"*, click **More info** and then **Run anyway**. (Windows says this about any app it hasn't seen much before. You only do it once.)
+3. Click **Install**, then **Finish**. The game opens in its own window.
 
-> The Windows version doesn't update by itself. Download the zip again to get new stuff. (Or just play in the browser, which is always up to date.)
+Next time, open **Melody Meadow** from your desktop or the Start menu. It updates itself when it opens. Press **F11** for full screen.
+
+> Had the old Floating Garden version, the one that opened in your browser? You can delete its folder. Gardens saved in a browser stay in that browser and don't move into the app.
 
 ---
 
@@ -165,15 +166,16 @@ Click **Theme** to switch between **Classic** (the default), **Cute**, **Night g
 
 | File or folder | What it is |
 | --- | --- |
-| `game.html` | The whole game in one file. The Mac app downloads this to update itself. |
+| `game.html` | The whole game in one file. The Mac and Windows apps download this to update themselves. |
 | `index.html` | A copy of `game.html`, so the website opens the game straight away. Keep the two the same. |
-| `version.txt` | The game's version number. The Mac app checks this to see if there is an update. |
+| `version.txt` | The game's version number. The Mac and Windows apps check this to see if there is an update. |
 | `mac-app/` | Everything used to build the Mac app. |
-| `downloads/` | The Mac and Windows zips linked above. |
+| `windows-app/` | Everything used to build the Windows app and its installer. |
+| `downloads/` | A copy of the Mac app zip. |
 | `docs/screenshots/` | Pictures of the game. |
-| `.github/workflows/` | Builds and tests the Mac app automatically. |
+| `.github/workflows/` | Builds and tests the Mac and Windows apps automatically. |
 
-> `game.html`, `index.html` and `version.txt` have to stay at the top of the repo, because the website and the Mac app's updates load them from there.
+> `game.html`, `index.html` and `version.txt` have to stay at the top of the repo, because the website and the apps' updates load them from there.
 
 ## ©️ Licence
 
