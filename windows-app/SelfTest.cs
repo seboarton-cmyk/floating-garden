@@ -16,7 +16,8 @@ namespace MelodyMeadow
             await tryIt('ping', async () => (await get('/ping')).status);
             await tryIt('sp', async () => (await get('/sp/state')).json());
             await tryIt('noHeader', async () => (await fetch('/fgsave')).status);
-            await tryIt('backup', async () => backup());
+            dispatchEvent(new Event('pagehide'));   // the game saves when its page closes
+            await new Promise(r => setTimeout(r, 1000));
             await tryIt('saveGet', async () => 'data' in await (await get('/fgsave')).json());
             await tryIt('widevine', async () => !!await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{ videoCapabilities: [{ contentType: 'video/mp4; codecs=""avc1.42E01E""' }] }]));
             r.mp3 = new Audio().canPlayType('audio/mpeg');
@@ -29,7 +30,9 @@ namespace MelodyMeadow
         async Task<string> Eval(string js)
         {
             var arg = "{\"awaitPromise\":true,\"returnByValue\":true,\"expression\":" + Js.Quote(js) + "}";
-            return await web.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate", arg);
+            var answer = await web.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate", arg);
+            if (answer.Contains("\"exceptionDetails\"")) throw new InvalidOperationException(answer);
+            return answer;
         }
 
         async Task RunSelfTest()
@@ -47,7 +50,7 @@ namespace MelodyMeadow
                 await Picture("selftest.png");
                 foreach (var theme in new[] { "glow", "cute", "tuff", "classic" })
                 {
-                    await Eval($"localStorage.setItem('fg-theme','{theme}');localStorage.setItem('fg-tut-done','1');localStorage.setItem('fg-intro-seen','1');localStorage.setItem('fg-seen-ver',GAME_VERSION)");
+                    await Eval($"localStorage.setItem('fg-theme','{theme}');localStorage.setItem('fg-tut-done','1');localStorage.setItem('fg-intro-seen','1')");
                     web.CoreWebView2.Reload();
                     await Task.Delay(4000);
                     await Eval("document.querySelector('#slotlist button').click()");
@@ -55,6 +58,8 @@ namespace MelodyMeadow
                     Note($"theme-{theme}=" + await web.CoreWebView2.ExecuteScriptAsync(LitScript));
                     await Picture($"selftest-{theme}.png");
                 }
+                // Only a save made while closing can hold this, and test.ps1 looks for it in the file.
+                await Eval("localStorage.setItem('fg-close-test','1')");
                 Note("finished");
             }
             catch (Exception e) { Note("failed: " + e); }

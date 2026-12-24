@@ -23,6 +23,9 @@ namespace MelodyMeadow
         static readonly object saveLock = new object();
         TcpListener listener;
 
+        /// Signalled each time the game's save has been written to the file.
+        public static readonly AutoResetEvent Saved = new AutoResetEvent(false);
+
         /// Starts the server. Returns false if another program is using its port.
         public bool Start()
         {
@@ -139,6 +142,7 @@ namespace MelodyMeadow
                     }
                     if (len == 0 || body[0] != '{') { Reply(s, "400 Bad Request", "text/plain", "bad"); return; }
                     lock (saveLock) App.WriteSafely(SaveFile, body);
+                    Saved.Set();
                     Reply(s, "200 OK", "application/json", "{\"ok\":true}");
                 }
                 else if (path == "/fgsave")

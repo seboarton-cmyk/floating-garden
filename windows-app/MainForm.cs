@@ -322,10 +322,10 @@ namespace MelodyMeadow
             if (!saving) { server.Stop(); return; }
             try
             {
-                // backup() finishes when the save file is written. Never wait more than 2 seconds.
-                var save = web.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate",
-                    "{\"awaitPromise\":true,\"expression\":\"(async()=>{save();await backup()})()\"}");
-                await Task.WhenAny(save, Task.Delay(2000));
+                // The game saves on "pagehide". Wait until that save is in the file, but never more than 2 seconds.
+                GameServer.Saved.Reset();
+                _ = web.CoreWebView2.ExecuteScriptAsync("dispatchEvent(new Event('pagehide'))");
+                if (!await Task.Run(() => GameServer.Saved.WaitOne(2000))) App.Log("save on close: no answer from the game");
             }
             catch (Exception x) { App.Log("save on close: " + x.Message); }
             CloseNow();

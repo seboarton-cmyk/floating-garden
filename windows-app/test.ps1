@@ -45,7 +45,7 @@ try {
     $finished = $p.WaitForExit(120000)
     $r = Get-Content "$Out\selftest.txt" -Raw; $r
     Check 'the test game finishes and closes' $finished
-    foreach ($want in '"canvas":true', '"ping":204', '"sp":{"state":"off"}', '"noHeader":403', '"backup":true', '"saveGet":true', 'finished') {
+    foreach ($want in '"canvas":true', '"ping":204', '"sp":{"state":"off"}', '"noHeader":403', '"saveGet":true', 'finished') {
         Check "self test has $want" $r.Contains($want)
     }
     $themes = [regex]::Matches($r, 'theme-(\w+)=(\{.*\})')
@@ -57,6 +57,8 @@ try {
     $env:MM_SELFTEST = $null
     $save = Get-Content "$data\saves.json" -Raw | ConvertFrom-Json
     Check 'the garden was saved to a file' ($null -ne ($save.data.PSObject.Properties | Where-Object Name -like 'floating-garden*'))
+
+    Check 'closing the window saves first' ($save.data.'fg-close-test' -eq '1')
 
     '--- Taking over from the old browser version ---'
     $old = "$env:RUNNER_TEMP\old"; New-Item -ItemType Directory -Force $old | Out-Null
