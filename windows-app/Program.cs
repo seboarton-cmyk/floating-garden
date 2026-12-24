@@ -23,6 +23,8 @@ namespace MelodyMeadow
         public static readonly string DataDir = Environment.GetEnvironmentVariable("MM_DATA")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
         public static readonly string UpdateDir = Path.Combine(DataDir, "update");
+        /// True for the Microsoft Store version. Store games may only be updated by the Store, so the app's own updater is off.
+        public static readonly bool IsStore = InPackage();
         /// Used by the build checks only.
         public static readonly string SelfTestOut = Environment.GetEnvironmentVariable("MM_SELFTEST");
 
@@ -58,6 +60,13 @@ namespace MelodyMeadow
                 }
             }
             catch (Exception) { /* a full disk must not stop the game */ }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int GetCurrentPackageFullName(ref int length, System.Text.StringBuilder name);
+        static bool InPackage()
+        {
+            var length = 0;
+            return GetCurrentPackageFullName(ref length, null) != 15700;   // 15700 = this app isn't in a package
         }
 
         [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processId);

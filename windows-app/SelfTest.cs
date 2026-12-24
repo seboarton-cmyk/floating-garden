@@ -20,6 +20,9 @@ namespace MelodyMeadow
             await new Promise(r => setTimeout(r, 1000));
             await tryIt('saveGet', async () => 'data' in await (await get('/fgsave')).json());
             await tryIt('widevine', async () => !!await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{ videoCapabilities: [{ contentType: 'video/mp4; codecs=""avc1.42E01E""' }] }]));
+            document.querySelectorAll('#mtabs button')[1].click();   // the Spotify tab
+            r.spotifyLogin = getComputedStyle(document.querySelector('.bar.spot')).display;
+            r.spotifyApp = document.querySelector('.bar.free').offsetHeight > 0;
             r.mp3 = new Audio().canPlayType('audio/mpeg');
             return JSON.stringify(r);
         })()";
@@ -47,6 +50,7 @@ namespace MelodyMeadow
             {
                 await Task.Delay(5000);
                 Note("basic=" + Js.Parse<EvalAnswer>(await Eval(BasicChecks)).result.value);
+                Note("app={\"store\":" + (App.IsStore ? "true" : "false") + "}");
                 await Picture("selftest.png");
                 foreach (var theme in new[] { "glow", "cute", "tuff", "classic" })
                 {

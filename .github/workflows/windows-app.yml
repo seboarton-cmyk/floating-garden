@@ -1,6 +1,6 @@
 # Builds the Melody Meadow Windows app on a Windows PC, installs it, checks that it
 # opens, plays, saves and updates, and puts the installer on the "windows-app-latest"
-# release page for downloading.
+# release page for downloading. It also makes the Microsoft Store package.
 name: Windows app
 
 on:
@@ -45,4 +45,27 @@ jobs:
             --notes "Built automatically from the windows-app folder. Download Melody-Meadow-Setup.exe."
           for F in Melody-Meadow-Setup.exe test-log.txt *.png; do
             [ -f "$F" ] && gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$F" || true
+          done
+
+      # After the installer, so a problem here never holds up the normal download.
+      - name: Build and test the Microsoft Store version
+        run: |
+          windows-app\build-store.ps1 "$env:RUNNER_TEMP\out"
+          windows-app\test-store.ps1 "$env:RUNNER_TEMP\out"
+
+      - name: Put the Store package on its own page
+        if: success() || github.ref_name != 'main'   # test builds share their log even when they fail
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          # The Store file goes on its own page, so players don't download it by mistake.
+          STORE=microsoft-store-latest
+          [ "$GITHUB_REF_NAME" = main ] || STORE=microsoft-store-test
+          gh release view "$STORE" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$STORE" -R "$GITHUB_REPOSITORY" --prerelease \
+            --title "File for the Microsoft Store ($STORE)" --target "$GITHUB_SHA" \
+            --notes "Not for players. Melody-Meadow-Store.msix is the file to upload to the Microsoft Store, and it can't be installed by itself."
+          for F in Melody-Meadow-Store.msix store-test-log.txt; do
+            if [ -f "$F" ]; then gh release upload "$STORE" -R "$GITHUB_REPOSITORY" --clobber "$F"; fi
           done
