@@ -139,9 +139,15 @@ namespace MelodyMeadow
         const string ErrorCatcher = "if(location.host==='127.0.0.1:5173'&&self===top){window.__errs=[];const note=m=>{__errs.push(m);if(__errs.length<50)chrome.webview.postMessage(m)};" +
             "addEventListener('error',e=>note(String(e.message)+' @'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>note('promise: '+String(e.reason)))}";
 
+        // Spotify doesn't let games use its account login (rule III.2 of its developer policy), so the Store version
+        // leaves that part out. Finding songs and controlling the Spotify app doesn't use the login and stays.
+        const string HideSpotifyLogin = "if(location.host==='127.0.0.1:5173'&&self===top)addEventListener('DOMContentLoaded',()=>{" +
+            "const s=document.createElement('style');s.textContent='.bar.spot{display:none!important}';document.head.append(s)})";
+
         async Task ShowStartScreen()
         {
             await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(ErrorCatcher);
+            if (App.IsStore) await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(HideSpotifyLogin);
             var loaded = new TaskCompletionSource<bool>();
             void Done(object s, CoreWebView2NavigationCompletedEventArgs e) => loaded.TrySetResult(true);
             web.CoreWebView2.NavigationCompleted += Done;

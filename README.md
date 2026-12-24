@@ -170,7 +170,8 @@ Click **Theme** to switch between **Classic** (the default), **Cute**, **Night g
 | `index.html` | A copy of `game.html`, so the website opens the game straight away. Keep the two the same. |
 | `version.txt` | The game's version number. The Mac and Windows apps check this to see if there is an update. |
 | `mac-app/` | Everything used to build the Mac app. |
-| `windows-app/` | Everything used to build the Windows app and its installer. |
+| `windows-app/` | Everything used to build the Windows app and its installer, and the Microsoft Store version (`windows-app/store/`). |
+| `privacy.html` | The privacy policy, which the Microsoft Store page links to. |
 | `downloads/` | A copy of the Mac app zip. |
 | `docs/screenshots/` | Pictures of the game. |
 | `.github/workflows/` | Builds and tests the Mac and Windows apps automatically. |

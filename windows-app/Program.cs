@@ -19,9 +19,15 @@ namespace MelodyMeadow
 
         /// The game file and version number that came with the app.
         public static readonly string InstallDir = AppDomain.CurrentDomain.BaseDirectory;
-        /// Saves, updates and settings. Kept when the app is updated or uninstalled.
+        static readonly string LocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        static readonly string NormalDataDir = Path.Combine(LocalAppData, Name);
+        static readonly string StoreFamily = PackageFamily();
+        /// True for the Microsoft Store version. Store games may only be updated by the Store, so the app's own updater is off.
+        public static readonly bool IsStore = StoreFamily != null;
+        /// Saves, updates and settings. Kept when the app is updated. Uninstalling keeps them too, except in the
+        /// Store version, whose folder belongs to Windows and is deleted with the app.
         public static readonly string DataDir = Environment.GetEnvironmentVariable("MM_DATA")
-            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
+            ?? (IsStore ? Path.Combine(LocalAppData, "Packages", StoreFamily, "LocalState") : NormalDataDir);
         public static readonly string UpdateDir = Path.Combine(DataDir, "update");
         /// Used by the build checks only.
         public static readonly string SelfTestOut = Environment.GetEnvironmentVariable("MM_SELFTEST");
@@ -60,6 +66,24 @@ namespace MelodyMeadow
             catch (Exception) { /* a full disk must not stop the game */ }
         }
 
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int GetCurrentPackageFamilyName(ref int length, System.Text.StringBuilder name);
+
+        /// The Store package's name for its folder, or null for the normal app.
+        static string PackageFamily()
+        {
+            var length = 256;
+            var name = new System.Text.StringBuilder(length);
+            return GetCurrentPackageFamilyName(ref length, name) == 0 ? name.ToString() : null;
+        }
+
+        /// The first time the Store version opens, it starts with a copy of the normal app's garden, if there is one.
+        static void BringGardenAlong()
+        {
+            string from = Path.Combine(NormalDataDir, "saves.json"), to = Path.Combine(DataDir, "saves.json");
+            try { if (IsStore && !File.Exists(to) && File.Exists(from)) WriteSafely(to, File.ReadAllBytes(from)); }
+            catch (Exception e) { Log("could not copy the garden: " + e.Message); }
+        }
+
         [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processId);
 
         [STAThread]
@@ -75,6 +99,7 @@ namespace MelodyMeadow
                     showWindow.Set();
                     return;
                 }
+                BringGardenAlong();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.Run(new MainForm(showWindow));

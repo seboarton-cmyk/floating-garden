@@ -20,6 +20,8 @@ namespace MelodyMeadow
         /// An update that turned out blank is listed in skip.txt and not used.
         public static (string File, long Version) Current()
         {
+            // Even an update left behind by the normal Windows app must not be used in the Store version.
+            if (App.IsStore) return (Built("game.html"), App.ReadVersion(Built("version.txt")));
             long built = App.ReadVersion(Built("version.txt")), saved = App.ReadVersion(Saved("version.txt"));
             return saved > built && saved != App.ReadVersion(Saved("skip.txt")) && File.Exists(Saved("game.html"))
                 ? (Saved("game.html"), saved) : (Built("game.html"), built);
@@ -36,6 +38,7 @@ namespace MelodyMeadow
 
         public static async Task Run(Action<string> status)
         {
+            if (App.IsStore) return;
             try { await Check(status); }
             catch (Exception e) { App.Log("update skipped: " + e.Message); }
         }
