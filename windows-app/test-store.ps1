@@ -36,7 +36,7 @@ try {
     Add-AppxPackage "$Out\signed-for-test.msix"
     $pkg = Get-AppxPackage $id.Name
     Check 'the Store package installs' ($null -ne $pkg)
-    $mine = "$env:LOCALAPPDATA\Packages\$($pkg.PackageFamilyName)\LocalCache\Local\Melody Meadow"
+    $mine = "$env:LOCALAPPDATA\Packages\$($pkg.PackageFamilyName)\LocalState"
 
     '--- A PC that already has the normal app: its garden, and an update it downloaded ---'
     New-Item -ItemType Directory -Force "$normal\update" | Out-Null
@@ -89,6 +89,7 @@ try {
     '--- Uninstalling ---'
     Remove-AppxPackage $pkg.PackageFullName
     Check 'it is removed' (-not (Get-AppxPackage $id.Name))
+    Check "the normal app's garden is still there" ((Get-FileHash "$normal\saves.json").Hash -eq $before)
     'ALL CHECKS PASSED'
 }
 catch { "$_"; exit 1 }

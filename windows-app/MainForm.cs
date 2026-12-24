@@ -52,7 +52,7 @@ namespace MelodyMeadow
             try
             {
                 var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");   // music can start on its own
-                var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(App.DataDir, App.IsStore ? "WebView2-Store" : "WebView2"), options);
+                var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(App.DataDir, "WebView2"), options);
                 await web.EnsureCoreWebView2Async(env);
             }
             catch (WebView2RuntimeNotFoundException)
