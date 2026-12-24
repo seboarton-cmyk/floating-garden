@@ -1,0 +1,48 @@
+# Builds the Melody Meadow Windows app on a Windows PC, installs it, checks that it
+# opens, plays, saves and updates, and puts the installer on the "windows-app-latest"
+# release page for downloading.
+name: Windows app
+
+on:
+  push:
+    paths: ['windows-app/**', 'game.html', 'version.txt', '.github/workflows/windows-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the app and its installer
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          windows-app\build.ps1 "$env:RUNNER_TEMP\out"
+
+      - name: Install and test it like a player would
+        run: windows-app\test.ps1 "$env:RUNNER_TEMP\out"
+
+      - name: Put the installer on the release page
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          TAG=windows-app-latest
+          [ "$GITHUB_REF_NAME" = main ] || TAG=windows-app-test   # test builds don't replace the real download
+          # A build that failed its checks never replaces the real download.
+          if [ "$TAG" = windows-app-latest ] && [ "${{ job.status }}" != success ]; then echo "Not publishing a failed build"; exit 0; fi
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease \
+            --title "Melody Meadow for Windows ($TAG)" --target "$GITHUB_SHA" \
+            --notes "Built automatically from the windows-app folder. Download Melody-Meadow-Setup.exe."
+          for F in Melody-Meadow-Setup.exe test-log.txt *.png; do
+            [ -f "$F" ] && gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$F" || true
+          done
